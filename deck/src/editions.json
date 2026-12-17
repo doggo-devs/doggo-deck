@@ -28,6 +28,7 @@
 		"case-render",
 		"case-ops",
 		"interfaces",
+		"ade",
 		"deploy",
 		"closing"
 	]

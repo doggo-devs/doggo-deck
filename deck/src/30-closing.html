@@ -39,7 +39,9 @@
 // A corner shows its kind once its five edges are in: three members, each beside a device of their own, and six agents
 const PIECES = 30, R = 265, EL = 0.22, SPIN = 0.12, STILL = 9.5, BAR = 0.85, T0 = 1.0, STEP = 0.15, FLY = 1.7, COOL = 0.5, FRONT = 8
 const ME = [0, 8, 10], OWN = [2, 4, 6]
-const slide = document.querySelector('#s-30'), I = slides.indexOf(slide)
+const slide = document.querySelector('#s-30')
+// the pages that are edges, this one last: a page marked data-aside (it compares doggo with others) takes none, and its piece of the bar goes with the bar
+const PAGE = slides.slice(0, slides.indexOf(slide) + 1).filter(s => !s.hasAttribute('data-aside')), cut = PAGE.map(s => cuts[slides.indexOf(s)])
 const CAM = { pos: V(0, Math.sin(EL), Math.cos(EL)).multiplyScalar(REF), look: V(), fov: 30, shift: [0, -168] }
 // a member on top and the agent opposite at the bottom, on the vertical axis the body turns about; at the still the user FRONT of the lower ring faces the viewer,
 // so the outline stands mirror-symmetric (turning in place, the body never reaches the text)
@@ -71,7 +73,7 @@ const sx = (v, t) => vertex(v, t, V()).project(eye).x
 const open = edges.map((_, k) => k), ORDER = LAND.map((t, k) => {
 	const e = open.reduce((best, e) => (sx(edges[e][0], t) + sx(edges[e][1], t) < sx(edges[best][0], t) + sx(edges[best][1], t) ? e : best))
 	open.splice(open.indexOf(e), 1)
-	const [a, b] = edges[e], A = vertex(a, t, V()), B = vertex(b, t, V()), from = onStage(CAM, (cuts[k][0] + cuts[k][1]) / 2, 1078.5, V())
+	const [a, b] = edges[e], A = vertex(a, t, V()), B = vertex(b, t, V()), from = onStage(CAM, (cut[k][0] + cut[k][1]) / 2, 1078.5, V())
 	return B.clone().sub(A).dot(A.add(B).multiplyScalar(0.5).sub(from)) >= 0 ? [b, a] : [a, b]
 })
 // a corner rides on the end that reaches it first, and shows once the last of its five lands
@@ -89,7 +91,7 @@ ORDER.forEach(([a, b], k) => F.link(ids[b], ids[a], 1, 0, { on: LAND[k], pace: 4
 const joint = () => F.add(PIECES * 2, { kind: 4, size: 0 })
 const bar = joint(), fly = joint()
 // each page's title (its first line) as it stands in the deck, hung from the tail of its piece
-const trails = slides.slice(0, I).map((s, k) => {
+const trails = PAGE.slice(0, -1).map((s, k) => {
 	const h = s.querySelector('.h'), line = [...h.childNodes].findIndex(n => n.nodeName === 'BR')
 	const el = Object.assign(document.createElement('div'), { className: 'lab trail', textContent: [...h.childNodes].slice(0, line < 0 ? undefined : line).map(n => n.textContent).join('').trim() })
 	Object.assign(el.dataset, { node: fly[2 * k + 1], dx: -11, dy: 10 })
@@ -116,8 +118,8 @@ const stage = (t, c) => {
 	for (let k = 0; k < PIECES; k++) {
 		const s = clamp01((t - LIFT[k]) / FLY), u = ease(s), cool = ease((t - LAND[k]) / COOL), off = ease(s / 0.12)
 		// the middle of the piece runs a cubic from the bar up and into the line of its edge; the handles scale with the reach, so every flight has one shape
-		const HALF = (cuts[k][1] - cuts[k][0]) / 2
-		onStage(c, cuts[k][0] + HALF, 1078.5, S)
+		const HALF = (cut[k][1] - cut[k][0]) / 2
+		onStage(c, cut[k][0] + HALF, 1078.5, S)
 		vertex(ORDER[k][0], t, H); vertex(ORDER[k][1], t, E)
 		const half = H.distanceTo(E) / 2
 		E.add(H).multiplyScalar(0.5); H.sub(E).normalize() // E: the edge's middle; H: toward the head's vertex
