@@ -1,0 +1,151 @@
+<section class="slide night" id="s-14" data-chapter="自有设备" data-hold="12" data-still="7.85">
+	<div class="head low">
+		<div class="h" data-split>原生操作设备 UI<br>并发投送操作指令<sup>1</sup></div>
+		<div class="sub" data-split style="--steps: 3.3s 5.9s">操作自动存为可复用脚本，能同时控制多台设备<br>操作前自动校验每一步确实为欲操作界面才执行</div>
+	</div>
+	<div class="note" data-split>部分应用可能拦截控制指令</div>
+	<div class="lab me" data-split data-mark="me" data-dx="-54" data-dy="26">用户<small>随时叫停接手<br></small></div>
+	<div class="lab" data-split data-mark="pc" data-dx="-150" data-dy="-62" style="--at: 700ms">Windows 电脑</div>
+	<div class="lab" data-split data-mark="phone" data-dx="-6" data-dy="-50" style="--at: 900ms">Android 手机</div>
+	<div class="lab" data-split data-mark="desk" data-dx="16" data-dy="-22" style="--at: 2200ms">桌面</div>
+	<div class="lab" data-split data-mark="win" data-dx="16" data-dy="-22" style="--at: 2500ms">窗口</div>
+	<div class="lab" data-split data-mark="ctl" data-dx="8" data-dy="-48" style="--at: 2800ms">控件</div>
+	<div class="lab" data-split data-mark="agent" data-dx="-222" data-dy="2" style="--at: 3100ms">智能体<small>远程指令</small></div>
+	<div class="lab" data-split data-mark="script" data-dx="44" data-dy="-28" style="--at: 3300ms">脚本<small>统一投送</small></div>
+	<div class="lab" data-split data-mark="pass" data-dx="22" data-dy="-30" style="--at: 4900ms">核对后输入</div>
+	<div class="lab" data-split data-mark="stop" data-dx="-360" data-dy="56" style="--at: 6200ms; --until: 9.76s">窗口变化时取消后续调用</div>
+</section>
+
+<style>
+#s-14 .lab.me small { display: block; margin: 0; }
+</style>
+
+<script>
+// one computer's screen and two phones, drawn face on as a person sees them, then turned: the computer's screen comes apart in depth as the agent reads it (the desktop at the back, its windows before it, one window's controls before that), and the phones stand before it at their own depths. The agent stands in front with a script of four lines, a line a step. Each step goes to the three devices at once; every device is read first, then acted on. A dialog comes up on the computer: its third step stops at the dialog and is left undone, while the phones finish the script. The agent rewrites that line and runs it again on the computer: the dialog's button is pressed and the dialog closes, then the computer reads the window and does the third and the fourth step, and every device has done every line
+const F = figure(), RAD = Math.PI / 180, D = 300, HOP = 0.22
+const T = { turn: 1.9, agent: 2.9, step: [3.3, 4.15, 5.9, 6.75], pop: 5.1, edit: 8.4, again: 8.75, shut: 9.76, idle: 12.8 }, EVERY = 8
+const at = id => V().fromArray(F.pos, id * 3)
+const pt = (p, stem, opt = { kind: 4, size: 0 }) => { const [id] = F.add(1, opt); F.at(id, p); if (stem !== undefined) F.stem(id, stem); return id }
+// a line in short even steps from the particle `last` to b, so that it is drawn at one pace; returns the steps' ids
+const run = (last, b, cls) => { const a = at(last), n = Math.max(1, Math.round(a.distanceTo(b) / 40)); return Array.from({ length: n }, (_, k) => { const id = pt(a.clone().lerp(b, (k + 1) / n), last); F.link(last, id, cls); return (last = id) }) }
+// a rectangle on the plane z, about (cx, cy): one pen draws it from its top left corner, which comes out of the particle `from`
+const rect = ({ cx, cy, w, h }, z, from, cls = 1) => {
+	const ids = [pt(V(cx - w / 2, cy + h / 2, z), from)]
+	for (const [sx, sy] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) ids.push(...run(ids.at(-1), V(cx + (sx * w) / 2, cy + (sy * h) / 2, z), cls))
+	return ids
+}
+// a rule across a rectangle, `down` under its top edge, drawn from the left
+const bar = ({ cx, cy, w, h }, z, down, from) => run(pt(V(cx - w / 2, cy + h / 2 - down, z), from), V(cx + w / 2, cy + h / 2 - down, z), 0)
+// the computer and its user; the desktop is drawn from the computer, the task bar along its foot
+const DESK = { cx: 0, cy: 0, w: 840, h: 470 }
+const [me] = F.add(1, { kind: 0 }), [pc] = F.add(1, { kind: 3, size: 2.4 })
+F.at(pc, -500, 115, 0); F.at(me, -565, 25, 0); F.stem(me, pc); F.link(pc, me, 1); F.focus = pc
+const desk = run(pc, V(-420, 115, 0), 0)
+for (const [x, y] of [[-420, 235], [420, 235], [420, -235], [-420, -235], [-420, 115]]) desk.push(...run(desk.at(-1), V(x, y, 0), 0))
+bar(DESK, 0, 430, desk.at(-5))
+// two windows before the desktop, each with its title bar, the one the agent works in drawn stronger; then that window's controls: two input boxes and a button
+const A = { cx: 60, cy: 30, w: 470, h: 320 }, B = { cx: -240, cy: 105, w: 300, h: 220 }
+const winB = rect(B, D, desk[8], 0), winA = rect(A, D, desk[14])
+bar(B, D, 34, winB[0])
+const title = bar(A, D, 34, winA[0])
+const BOX = { cx: 40, cy: 125, w: 300, h: 40 }, BTN = { cx: 200, cy: -40, w: 110, h: 40 }
+const box = rect(BOX, 2 * D, winA[3])
+rect({ ...BOX, cy: BOX.cy - 70 }, 2 * D, winA[3])
+const btn = rect(BTN, 2 * D, winA[9])
+// two phones before the computer: each a single upright screen with the list of its elements, four rows; a dot stands where a row has been acted on
+const PW = 150, PH = 300
+const phones = [{ cx: 700, cy: 60, z: 640 }, { cx: 900, cy: 30, z: 980 }].map(({ cx, cy, z }) => {
+	const edge = rect({ cx, cy, w: PW, h: PH }, z, undefined), [dev] = F.add(1, { kind: 3, size: 1.5 })
+	F.at(dev, at(edge[0])); F.stem(edge[0], dev)
+	const rows = [90, 35, -20, -75].map(dy => { run(pt(V(cx - 30, cy + dy, z), edge.at(-1 - Math.round((PH / 2 - dy) / 37.5))), V(cx + 50, cy + dy, z), 0); return pt(V(cx - 50, cy + dy, z), undefined, { kind: 4, size: 1.3, hot: 1 }) })
+	return { dev, rows, entry: pt(V(cx, cy - PH / 2, z)) }
+})
+// the agent in front, and beside it the script: four lines, and after each line a dot for every device that has done the step
+const [agent] = F.add(1, { kind: 1, size: 1.5, hot: 1 }), AG = V(135, -230, 3 * D + 450), STEPS = [230, 170, 210, 150], PITCH = 46
+F.at(agent, AG); F.when(agent, { on: T.agent })
+const line = (k, len) => [pt(V(AG.x - 50, AG.y - 75 - k * PITCH, AG.z)), pt(V(AG.x - 50 + len, AG.y - 75 - k * PITCH, AG.z))]
+const script = STEPS.map((len, k) => {
+	const [a, b] = line(k, len)
+	// the line is there with the agent; it is lit while its step runs. The third line is rewritten later
+	F.link(a, b, 1, 0, { on: T.agent + 0.2 + k * 0.08, off: k === 2 ? T.edit : 1e9 }); F.link(a, b, 3, 0, { on: T.step[k], off: k === 3 ? T.edit : T.step[k] + 0.78 })
+	return [a, b]
+})
+// device d has done step k at t: its dot stands after the line
+const did = (k, d, t, life = { on: t }) => F.when(pt(V(AG.x + 250 + d * 36, AG.y - 75 - k * PITCH, AG.z), undefined, { kind: 4, size: 1.7, hot: 1 }), life)
+// a dot is one message along a straight way: a question goes out and the answer comes back
+const dot = (a, b, t, every = 0) => { F.link(a, b, 0, 1 / HOP, { on: t, off: 0, every }); return t + HOP }
+const ask = (to, t, every) => dot(to, agent, dot(agent, to, t, every), every)
+// the computer, step 1: the agent reads the front window and finds the box and the button: a line of its own to each, drawn by the answer
+const boxEnd = pt(V(BOX.cx + BOX.w / 2, BOX.cy, 2 * D)), btnMid = pt(V(BTN.cx, BTN.cy, 2 * D))
+// a dialog will come up before the window and stand across the line to the button
+const DLG = { cx: 150, cy: -135, w: 320, h: 190 }, OK = { cx: 245, cy: -197, w: 100, h: 38 }, Z = 3 * D
+const stop = pt(AG.clone().lerp(at(btnMid), (AG.z - Z) / (AG.z - 2 * D)), undefined, { kind: 4, size: 1.5 }), NEAR = 0.6 * HOP
+const found = ask(title.at(-1), T.step[0])
+F.link(agent, boxEnd, 1, 1 / HOP, { on: found })
+F.link(agent, stop, 1, 1 / NEAR, { on: found, off: T.step[2] + NEAR }); F.link(stop, btnMid, 1, 1 / (HOP - NEAR), { on: found + NEAR, off: T.step[2] + NEAR })
+did(0, 0, found + HOP)
+// step 2: the check passes, the input goes in, and the characters fill the box one by one
+// n characters stand in the box from the place `from`, one by one from t
+const type = (from, n, t, gap) => { for (let k = 0; k < n; k++) F.when(pt(V(BOX.cx - BOX.w / 2 + 24 + (from + k) * 26, BOX.cy, 2 * D), undefined, { kind: 4, size: 1.3, hot: 1 }), { on: t + k * gap }) }
+const typed = dot(agent, boxEnd, ask(boxEnd, T.step[1]) + 0.05)
+type(0, 7, typed, 0.09); did(1, 0, typed)
+// a card that comes up at t and is there until T.shut: its top and left edge are drawn from the top left corner, then the other two
+const card = ({ cx, cy, w, h }, t) => {
+	const c = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => pt(V(cx + (sx * w) / 2, cy + (sy * h) / 2, Z)))
+	for (const [a, b, wait] of [[0, 1, 0], [0, 3, 0], [1, 2, 0.28], [3, 2, 0.28]]) F.link(c[a], c[b], 1, 0, { on: t + wait, off: T.shut })
+	return c
+}
+const dlg = card(DLG, T.pop)
+F.link(pt(V(DLG.cx - DLG.w / 2, DLG.cy + DLG.h / 2 - 28, Z)), pt(V(DLG.cx + DLG.w / 2, DLG.cy + DLG.h / 2 - 28, Z)), 0, 0, { on: T.pop + 0.28, off: T.shut })
+F.link(pt(V(DLG.cx - DLG.w / 2 + 20, DLG.cy + 12, Z)), pt(V(DLG.cx + 40, DLG.cy + 12, Z)), 0, 0, { on: T.pop + 0.4, off: T.shut })
+const ok = card(OK, T.pop + 0.45), okMid = pt(V(OK.cx, OK.cy, Z), undefined, { kind: 4, size: 1.8, hot: 1 })
+// step 3, to the button behind the dialog: the check stops at the dialog and comes back, the line it came along is left dashed, and the step's dot in the script stays faint
+F.link(agent, stop, 0, 1 / NEAR, { on: T.step[2], off: 0 }); F.when(stop, { on: T.step[2] + NEAR - 0.05, off: T.shut }); F.link(stop, agent, 2, 1 / NEAR, { on: T.step[2] + NEAR, off: T.shut })
+did(2, 0, 0, { on: T.step[2] + 2 * NEAR, off: T.step[2] + 2 * NEAR + 0.3, dim: 0.3 })
+// the phones take the same four steps at the same time: the screen is read, then a row is acted on
+phones.forEach(({ rows, entry }, i) => T.step.forEach((t, k) => {
+	t += 0.07 * (i + 1)
+	if (k) dot(agent, entry, t); else F.link(agent, entry, 1, 1 / HOP, { on: t })
+	const tap = dot(agent, entry, dot(entry, agent, t + HOP) + 0.05)
+	F.when(rows[k], { on: tap }); did(k, i + 1, tap)
+}))
+// the agent rewrites the third line and runs it again on the computer: it checks the dialog's button and presses it; the button sinks, and the dialog closes
+const hit = dot(agent, okMid, dot(okMid, agent, T.again + HOP) + 0.05)
+F.link(agent, okMid, 3, 1 / HOP, { on: T.again, off: T.shut })
+F.when(okMid, { on: T.again + HOP - 0.05, off: T.shut, flash: hit })
+F.kick([...ok, okMid], { at: hit, by: V(0, 0, -46) })
+// with the dialog gone the third step goes to the window's button again: the question draws the line to it, the answer comes back, and the button is pressed
+F.link(agent, btnMid, 1, 1 / HOP, { on: T.shut })
+const press = dot(agent, btnMid, dot(btnMid, agent, T.shut + HOP) + 0.05), btnDot = pt(at(btnMid), undefined, { kind: 4, size: 1.8, hot: 1 })
+F.when(btnDot, { on: press })
+F.kick([...btn, btnMid, btnDot], { at: press, by: V(0, 0, -46) })
+did(2, 0, press)
+// the fourth step: the box is checked, and more input goes in
+const more = dot(agent, boxEnd, ask(boxEnd, press + 0.02) + 0.05)
+type(7, 3, more, 0.04); did(3, 0, more)
+// the new third line is lit until its step is done, then the fourth
+const third = line(2, 270)
+F.link(...third, 3, 1 / 0.28, { on: T.edit + 0.05, off: press + 0.1 }); F.link(...third, 1, 0, { on: T.edit + 0.33 }); F.link(...script[3], 3, 0, { on: press, off: more + 0.05 })
+// afterwards the script runs again now and then: a question and an input to each device
+for (const [i, to] of [boxEnd, ...phones.map(p => p.entry)].entries()) dot(agent, to, ask(to, T.idle + 0.07 * i, EVERY) + 0.05, EVERY)
+seal(F)
+const S = '#s-14', mark = { me, pc, phone: phones[1].dev, desk: desk[25], win: winA[12], ctl: box[8], agent, script: agent, pass: boxEnd, stop: dlg[0] }
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// face on until the screens are drawn and have stood a moment; then it turns to the side: the computer's layers stand apart in depth and the phones move off by their own depths. A long lens keeps the near things from growing larger than the desktop; the fog lies between the layers, so the desktop is the faintest and the controls the clearest
+const FOV = 16, FAR = 540 / Math.tan((FOV / 2) * RAD), LENS = FAR / REF
+const cam = t => {
+	const u = seg(t, T.turn, T.turn + 1.2), e = u * u * (3 - 2 * u), az = -0.62 * e - 0.003 * drift(t), el = 0.16 * e
+	const look = V(0, 0, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(FAR / 0.84)), look, fov: FOV, shift: [-340 - 60 * e, -250] }
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [0.8, 1.4, 1.1, 1.9].map(x => x * LENS), uLnAlpha: [0.9, 1, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(3900, 4700), uFogMax: 0.3 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.45, 1.6)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+	},
+})
+</script>

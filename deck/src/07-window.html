@@ -1,0 +1,169 @@
+<section class="slide night" id="s-07" data-chapter="团队使用" data-hold="10.5" data-still="6.5">
+	<div class="head low" style="bottom: 80px">
+		<div class="h" data-split>通过 Doggo 应用客户端<br>批量管理外部平台群组</div>
+		<div class="sub" data-split style="--steps: 2.5s 6s 6.1s">操作外部平台聊天的体验如同网关原生会话<br>智能体和用户可群发消息、附件、管理群组<br>平台消息<sup>1</sup>于网关留档<b>可查可控</b></div>
+	</div>
+	<div class="note" data-split style="left: 900px">可访问消息范围受平台本身政策制约</div>
+	<!-- the image: the sidebar's conversations as the app lists them (shell/sidebar/tree.tsx ChatRow): the name, the platform's mark, the time; the last word, the unread count -->
+	<div class="lab row cap">对话</div>
+	<div class="lab row chat"><p><b>设计评审</b><svg data-g="discord"></svg><small>16:21</small></p><p><span class="pv">用户 A：新图标放在频道置顶了</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>海外社区</b><svg data-g="discord"></svg><small>16:18</small></p><p><span class="pv">用户 B：Is the v2.4 changelog out?</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>运维值班</b><svg data-g="slack"></svg><small>16:31</small></p><p><span class="pv">用户 C：机房的证书已换好</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>发布协调</b><svg data-g="slack"></svg><small>15:47</small></p><p><span class="pv">你：v2.4 今晚 22:00 发布</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>客户成功</b><svg data-g="feishu"></svg><small>15:58</small></p><p><span class="pv">你：续约合同我下午发出</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>销售周会</b><svg data-g="feishu"></svg><small>15:32</small></p><p><span class="pv">用户 D：周会改到周四上午</span><em class="n"></em></p></div>
+	<div class="lab row chat"><p><b>产品群</b><svg data-g="feishu"></svg><small>15:20</small></p><p><span class="pv">你：需求文档已更新</span><em class="n"></em></p></div>
+	<div class="lab" data-split data-mark="p0" data-dx="-90" data-dy="-20" style="--at: 900ms">飞书</div>
+	<div class="lab" data-split data-mark="p1" data-dx="-100" data-dy="-20" style="--at: 1100ms">Slack</div>
+	<div class="lab" data-split data-mark="p2" data-dx="-130" data-dy="-20" style="--at: 1300ms">Discord</div>
+	<div class="lab" data-split data-mark="gate" data-dx="-30" data-dy="-56" style="--at: 700ms">网关</div>
+	<div class="lab me" data-split data-mark="user" data-dx="22" data-dy="-18" style="--at: 1300ms">用户</div>
+	<div class="lab via" data-split data-mark="gate" data-dx="70" data-dy="-52" style="--at: 6100ms"><small>通过 Slack 适配器发送</small></div>
+	<div class="lab" data-split data-mark="gate" data-dx="70" data-dy="-52" style="--at: 9200ms"><small>智能体一次发到三个平台</small></div>
+</section>
+
+<style>
+/* a conversation's row: its first line over its last word, in the app's faces at the stage's label sizes */
+#s-07 .lab.chat { display: grid; gap: 0; }
+#s-07 .chat p { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#s-07 .chat p:first-child { height: 30px; }
+#s-07 .chat b { color: var(--paper); }
+#s-07 .chat.unread b { font-weight: 600; }
+#s-07 .chat small { margin-left: auto; color: var(--mute); }
+#s-07 .lab.row svg { width: 22px; height: 22px; fill: currentColor; stroke: none; color: var(--mute); }
+#s-07 .chat p + p { height: 26px; font-size: 22px; }
+/* the last word: texture unless this beat speaks of the row */
+#s-07 .pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--mute) 45%, transparent); }
+#s-07 .chat.lit .pv { color: var(--paper); font-size: 24px; }
+/* the unread count's pill (ui/status-dot.tsx) */
+#s-07 .n { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: var(--acc); color: var(--night); font-style: normal; font-size: 20px; line-height: 28px; font-weight: 500; text-align: center; }
+#s-07 .n:empty { display: none; }
+#s-07 .cap { font-size: 22px; }
+</style>
+
+<script>
+// an optical bench: a conversation on a platform is an object point that sends one ray parallel to the axis; the gateway is the lens, every ray passes the focus and lands on the left end of its own row
+// in the App's list of conversations, which is the image; from the row's right end the rays gather at the user. A message from Slack lights its row and its path, and the path fades once the user's words are back on Slack
+const f = 300, s = 500, s2 = f + ((s * f) / (s - f) - f) * 0.92, mag = (f - s2) / f // the screen stands 8% nearer the focus than the image, so the rows leave room for the user
+const R = 185, SAG = 44, W = 480, GAP = 14, XE = 1716, USER = [1805, 500] // the rows' right ends stand on one vertical line of the stage
+const GROUPS = [[165, 127, 89], [13, -25], [-101, -139]] // Feishu's three groups, Slack's two channels, Discord's two
+const T = { plat: 0.8, user: 1.2, ray: 1.3, land: 4.6, gate: 6.5, lap: 9.2 }, LAP = 8 // gate: the answer passes the lens, the still; the gateway's note and the sub's last line enter as it leaves the row (6.1 s), to stand by then
+const VPEN = 1100, VIN = 1480, VOUT = 1800 // world units a second: the pen that draws, a message in, the user's words out
+const S = '#s-07', slide = document.querySelector(S)
+
+// the eye is on the screen's side and a little above: the platforms stand far, the list near
+const cam = t => {
+	const az = 0.6 + 0.004 * drift(t), el = 0.22, look = V(125, 0, -W * 0.3)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.94)), look, fov: 30, shift: [-150, -199] }
+}
+// a point of the stage back onto a plane x = const, as the eye stands at the still
+const eye = (() => {
+	const c = cam(8), e = new THREE.PerspectiveCamera(c.fov, 16 / 9, 20, 20000)
+	e.setViewOffset(1920, 1080, -c.shift[0], -c.shift[1], 1920, 1080)
+	e.position.copy(c.pos); e.lookAt(c.look); e.updateProjectionMatrix(); e.updateMatrixWorld()
+	return e
+})()
+const px = p => { const v = p.clone().project(eye); return [(v.x * 0.5 + 0.5) * 1920, (-v.y * 0.5 + 0.5) * 1080] }
+const onto = ([x, y], plane) => {
+	const d = V((x / 1920) * 2 - 1, 1 - (y / 1080) * 2, 0.5).unproject(eye).sub(eye.position).normalize()
+	return eye.position.clone().addScaledVector(d, (plane - eye.position.x) / d.x)
+}
+
+const F = figure()
+const [user] = F.add(1, { kind: 0 })
+const at = i => V(F.pos[i * 3], F.pos[i * 3 + 1], F.pos[i * 3 + 2])
+const hid = p => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); return id }
+const dot = (p, size = 1) => { const [id] = F.add(1, { kind: 4, size }); F.at(id, p); return id }
+// one pen along a path at speed v, from page second `on`; answers when it arrives
+const pen = (path, cls, v, on, opt) => path.slice(1).reduce((t, b, k) => { const len = at(path[k]).distanceTo(at(b)); F.link(path[k], b, cls, v / len, { on: t, ...opt }); return t + len / v }, on)
+
+// the lens: its rim and its section in the plane of the rays, two arcs that give the glass its thickness; it opens from its centre
+const O = hid(V()), FOC = hid(V(f, 0, 0))
+const curve = (n, p, cls, close) => { const ids = Array.from({ length: n }, (_, k) => { const id = hid(p(k / (close ? n : n - 1))); F.stem(id, O); return id }); ids.forEach((id, k) => (close || k + 1 < n) && F.link(id, ids[(k + 1) % n], cls)); return ids }
+const ring = curve(72, u => V(0, R * Math.cos(u * 2 * Math.PI), R * Math.sin(u * 2 * Math.PI)), 1, true)
+for (const sg of [-1, 1]) curve(25, u => { const q = 2 * u - 1; return V(sg * SAG * (1 - q * q), R * q, 0) }, 0)
+
+// the user stands right of the rows, there before them
+F.at(user, onto(USER, s2 + 110))
+
+// a platform is a short bar, its groups or channels the points on it; each sends its ray, the ray's landing shows its row, and from the row's right end it runs on to the user who reads it
+const rows = [...slide.querySelectorAll('.chat')].reverse() // the image stands upside down: Feishu's first group is the lowest row
+const bars = [], conv = []
+GROUPS.forEach((g, gi) => {
+	const on = T.plat + gi * 0.2, top = g[0] + 20, bottom = g.at(-1) - 20, barTime = 0.3
+	bars.push(hid(V(-s, top, 0)))
+	F.link(bars[gi], hid(V(-s, bottom, 0)), 1, 0, { on, pace: 1 / barTime })
+	g.forEach((y, k) => {
+		const P = dot(V(-s, y, 0), 1.5), L = hid(V(0, y, 0)), Ip = V(s2, mag * y, 0), I = dot(Ip, 1.2), E = dot(onto([XE, px(Ip)[1]], s2), 1.2)
+		const land = pen([P, L, FOC, I], 1, VPEN, T.ray + gi * 0.4 + k * 0.1)
+		F.when([I, E], { on: land })
+		pen([E, user], 0, VPEN, land + 0.1)
+		conv.push({ P, L, I, E, on: on + barTime * (top - y) / (top - bottom), land, row: rows[conv.length] })
+	})
+})
+// one thing happens: a message comes from Slack's upper channel, lands at T.land and runs on to the user; the user answers in that row, and the words run back the same way, through the lens at T.gate
+// the message lights each leg as it passes, and the whole path stays lit until the answer is back on Slack, then fades where it is (dispatch's run)
+const c = conv[4], ray = [c.P, c.L, FOC, c.I]
+const len = path => path.slice(1).reduce((d, b, k) => d + at(path[k]).distanceTo(at(b)), 0)
+const say = T.gate - (len([user, c.E]) + len([c.I, FOC, c.L])) / VOUT
+F.when(user, { on: T.user, flash: say })
+const told = pen([user, c.E], 3, VOUT, say, { off: 0 }) // the row takes the user's words, and they leave the row's left end for Slack
+const out = pen([c.I, FOC, c.L, c.P], 3, VOUT, told, { off: 0 })
+const land = pen(ray, 3, VIN, T.land - len(ray) / VIN, { off: out })
+pen([c.E, user], 3, VIN, land + 0.15, { off: out })
+for (const k of conv) F.when(k.P, { on: k.on, flash: k === c ? out : -1 })
+F.when([c.I, c.E], { on: c.land, flash: land })
+F.kick(c.P, { at: out, by: V(-14, 0, 0) })
+// steady state: 发版 sends one message to a group on each platform at once (one message call, three targets); dots leave the three rows together
+const FAN = [conv[6], conv[3], conv[0]]
+for (const k of FAN) pen([k.I, FOC, k.L, k.P], 1, VOUT, T.lap, { off: 0, every: LAP })
+seal(F)
+const mark = { p0: bars[0], p1: bars[1], p2: bars[2], gate: ring[0], user }
+for (const el of slide.querySelectorAll('.lab[data-mark]')) el.dataset.node = mark[el.dataset.mark]
+// a row hangs on its left end, its first line level with the ray; the list's heading stands over the top row
+for (const k of conv) {
+	const el = k.row
+	el.dataset.node = k.I; el.dataset.dx = GAP; el.dataset.dy = -15
+	el.style.width = `${XE - GAP - px(at(k.I))[0] - GAP}px`; el.style.setProperty('--at', `${k.land * 1000}ms`)
+}
+Object.assign(slide.querySelector('.cap').dataset, { node: conv[6].I, dx: GAP, dy: -64 })
+slide.querySelector('.cap').style.setProperty('--at', `${conv[6].land * 1000}ms`)
+
+// the rows on the page clock: the message is the row's last word, unread, until the user answers in it; then 发版's message is the last word of the three rows it went to
+const ui = (() => {
+	// brand marks as the app draws them (node/source.tsx), each its owner's trademark
+	const GLYPH = {
+		discord: ['-3 -3 30 30', '<path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/>'],
+		slack: ['-2 -2 20 20', '<path d="M3.362 10.11c0 .926-.756 1.681-1.681 1.681S0 11.036 0 10.111S.756 8.43 1.68 8.43h1.682zm.846 0c0-.924.756-1.68 1.681-1.68s1.681.756 1.681 1.68v4.21c0 .924-.756 1.68-1.68 1.68a1.685 1.685 0 0 1-1.682-1.68zM5.89 3.362c-.926 0-1.682-.756-1.682-1.681S4.964 0 5.89 0s1.68.756 1.68 1.68v1.682zm0 .846c.924 0 1.68.756 1.68 1.681S6.814 7.57 5.89 7.57H1.68C.757 7.57 0 6.814 0 5.89c0-.926.756-1.682 1.68-1.682zm6.749 1.682c0-.926.755-1.682 1.68-1.682S16 4.964 16 5.889s-.756 1.681-1.68 1.681h-1.681zm-.848 0c0 .924-.755 1.68-1.68 1.68A1.685 1.685 0 0 1 8.43 5.89V1.68C8.43.757 9.186 0 10.11 0c.926 0 1.681.756 1.681 1.68zm-1.681 6.748c.926 0 1.682.756 1.682 1.681S11.036 16 10.11 16s-1.681-.756-1.681-1.68v-1.682h1.68zm0-.847c-.924 0-1.68-.755-1.68-1.68s.756-1.681 1.68-1.681h4.21c.924 0 1.68.756 1.68 1.68c0 .926-.756 1.681-1.68 1.681z"/>'],
+		feishu: ['-6 -6 60 60', '<path d="M5.648 15.867a2 2 0 1 0-3.296 2.266zM36.002 35.73a2 2 0 0 0-2.004-3.462zM2.352 18.133c2.892 4.206 8.447 10.011 14.535 14.09c3.047 2.044 6.33 3.723 9.562 4.51c3.246.789 6.596.71 9.553-1.002l-2.004-3.462c-1.793 1.038-4.005 1.209-6.603.577c-2.612-.636-5.454-2.05-8.282-3.945c-5.662-3.795-10.856-9.24-13.465-13.034z"/><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 29c4 0 8-2.066 11-5.593C36 14 41.424 16.817 44 18c-5.5 3-3.5 11.623-11 18c-4.618 3.926-9.506 5.014-14 5c-6.477-.02-12.138-3.236-15-5.594V17"/><path d="M33.595 17c-.755-2.297-2.74-7.06-6-10h-16C15.217 10.676 23 16 27 24"/></g>'],
+	}
+	for (const el of slide.querySelectorAll('[data-g]')) el.setAttribute('viewBox', GLYPH[el.dataset.g][0]), el.innerHTML = GLYPH[el.dataset.g][1]
+	const parts = k => ({ k, pv: k.row.querySelector('.pv'), time: k.row.querySelector('small'), n: k.row.querySelector('.n') })
+	const ev = parts(c), fan = FAN.map(parts), note = slide.querySelector('.via')
+	for (const p of [ev, ...fan]) p.was = [p.pv.textContent, p.time.textContent]
+	const show = (p, [said, time], unread, lit) => {
+		p.pv.textContent = said; p.time.textContent = time; p.n.textContent = unread || ''
+		p.k.row.classList.toggle('unread', unread > 0); p.k.row.classList.toggle('lit', lit)
+	}
+	return t => {
+		// The user reads and replies. The sidebar gets the reply only after Slack accepts the post.
+		const said = t >= out ? ['你：还是 22:00，我来盯。', '16:43'] : t >= land ? ['用户 E：今晚还是 22:00 吗？', '16:42'] : ev.was
+		show(ev, said, +(t >= land && t < say), t >= land && t < T.lap)
+		// in the steady state 发版's message is the last word in each of the three rows, one more unread there each lap
+		note.style.opacity = t < T.lap ? '' : 0 // the gateway's note gives way to the fan's
+		const sent = t < T.lap ? 0 : Math.floor((t - T.lap) / LAP) + 1, clock = 44 + sent
+		for (const p of fan) show(p, sent ? ['发版：附件是更新说明，v2.4.0 今晚 22:00 发布', `${16 + Math.floor(clock / 60)}:${String(clock % 60).padStart(2, '0')}`] : p.was, sent, sent > 0)
+	}
+})()
+
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [24, 15, 12, 9, 6, 12], uLnWidth: [1.1, 1.3, 1, 2.2], uLnAlpha: [0.85, 0.8, 0.7, 1], uLnDot: [3, 3, 3, 4.5], uDof: 4 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the rows follow only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = prev ? mixCam(prev.cam, cam(t), inOutExpo(seg(t, 0, 0.7))) : cam(t), g = seg(t, 0.1, 1.0)
+		return prev ? { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: c } : { A: F, gA: g, cam: c }
+	},
+})
+</script>

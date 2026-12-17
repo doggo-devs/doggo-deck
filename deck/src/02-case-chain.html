@@ -1,0 +1,255 @@
+<section class="slide paper" id="s-02" data-chapter="场景" data-hold="16" data-still="8.4">
+	<div class="head right" style="left: 128px; top: 80px">
+		<div class="who" data-split>客服和工单</div>
+		<div class="h" data-split>从单个智能体到作业网络<br>我们的系统可自主负责</div>
+		<div class="sub" data-split style="--steps: 0.8s 1.3s">用户为集群交代任务背景和最终目标<br>监督智能体根据复杂度设计通讯拓扑<sup>1</sup></div>
+	</div>
+	<div class="note" data-split style="left: 1200px">需要高权限智能体才能创建</div>
+	<div class="quote" style="left: 128px; top: 620px; width: 800px"></div>
+	<div class="lab me" data-split data-mark="cust" data-dx="-72" data-dy="-18" style="--at: 1700ms">客户</div>
+	<div class="lab" data-split data-mark="rc" data-dx="-26" data-dy="10" style="--at: 14200ms">回执</div>
+	<div class="lab" data-split data-mark="front" data-dx="12" data-dy="-50" style="--at: 5800ms">前台</div>
+	<div class="lab" data-split data-mark="router" data-dx="40" data-dy="-36" style="--at: 5900ms">路由</div>
+	<div class="lab" data-split data-mark="mail" data-dx="22" data-dy="-14" style="--at: 7700ms">邮箱</div>
+	<div class="lab" data-split data-mark="fb" data-dx="-75" data-dy="16" style="--at: 7750ms">意见反馈库</div>
+	<div class="lab" data-split data-mark="hot" data-dx="-110" data-dy="94" style="--at: 2200ms">热修组</div>
+	<div class="lab" data-split data-mark="hot" data-dx="-10" data-dy="98" style="--at: 6300ms"><small>快速响应模型</small></div>
+	<div class="lab" data-split data-mark="test" data-dx="13" data-dy="-104" style="--at: 2800ms">测试组</div>
+	<div class="lab" data-split data-mark="prod" data-dx="-140" data-dy="-150" style="--at: 3400ms">产品项目组</div>
+	<div class="lab" data-split data-mark="prod" data-dx="20" data-dy="-146" style="--at: 6200ms"><small>协同处理复杂任务</small></div>
+	<div class="lab" data-split data-mark="sup" data-dx="-80" data-dy="-20" style="--at: 500ms">监督</div>
+	<div class="lab" data-split data-mark="sup" data-dx="-184" data-dy="18" style="--at: 7950ms"><small>定时核对进度</small></div>
+</section>
+
+<style>
+/* the quote's rows open with the full gap and fold away to nothing */
+#s-02:is(.active, .leaving) .quote > .tail { animation-name: s02-open, s02-shut; }
+/* a code row's nested calls: tool rows one step in, 6 px apart, under it */
+#s-02:is(.active, .leaving) .quote > .tail.nested { animation-name: s02-sub-open, s02-sub-shut; animation-duration: 0.12s; }
+#s-02 .quote > .tail.nested { align-self: stretch; }
+@keyframes s02-sub-open { to { grid-template-rows: 1fr; margin-top: -22px; } }
+@keyframes s02-sub-shut { from { grid-template-rows: 1fr; margin-top: -22px; } to { grid-template-rows: 0fr; margin-top: -28px; opacity: 0; } }
+/* a row folding away at the top goes under the quote's top edge, not up toward the customer's line */
+#s-02 .quote { clip-path: inset(0 -60px -60px -60px); }
+#s-02 .quote .nested > .row { padding-left: 34px; }
+@keyframes s02-open { to { grid-template-rows: 1fr; margin-top: 0; } }
+@keyframes s02-shut { from { grid-template-rows: 1fr; margin-top: 0; } to { grid-template-rows: 0fr; margin-top: -28px; } }
+#s-02 .quote .row { width: 100%; }
+/* a code row's summary is cut where the quote ends and faded there: the excerpt is the left of a wider column; the running state stays at its right */
+#s-02 .quote .cut { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+#s-02 .quote .st { display: flex; align-items: center; gap: 8px; margin-left: 0; }
+#s-02 .quote .st:empty { display: none; }
+#s-02 .quote svg.spin { width: 20px; height: 20px; stroke: var(--acc); stroke-width: 1.6; }
+</style>
+
+<script>
+// one sentence builds the ticket chain. The user tells the supervisor in the app; each of its tool calls is a row in that conversation and a dot from the supervisor to the part it makes: the Feishu group with the customer and the front agent, the router, three projects as discs with their chats, the agents in them, the heavy lines between, the inputs, the timer
+// then the first tickets run it. The interchange is seen from a slant: the front agent and the router on the ground; the hotfix group on the ground, the test group raised 110, the product group a storey up; the customer's line and the receipt's way run out to the right
+// the supervisor hangs at the left, on no ticket's way, and a line drops from it into its conversation
+const LAP = 10, STILL = 8.4, EL = 0.55, NEAR = 0.75, XF = 908, Y0 = 574, TAU = 2 * Math.PI, FAINT = 0.6
+const F = figure()
+// the world: the front agent is the origin, x runs right, y up, z toward the viewer; the groups lie left of it, the customer right and back
+const at = i => V().fromArray(F.pos, i * 3)
+const stop = (kind, p, opt) => { const [id] = F.add(1, { kind, ...opt }); F.at(id, p); return id }
+const bend = (p, alpha = 1) => stop(4, p, { size: 0, alpha })
+const round = (c, r, deg) => c.clone().add(V(Math.cos((deg * TAU) / 360) * r, 0, Math.sin((deg * TAU) / 360) * r))
+const ink = (a, b, cls, on, opt) => F.link(a, b, cls, 0, { on, ...opt })
+// a road of several stops drawn by one pen in `dur` seconds: each stretch starts where the last one ends
+const road = (ids, cls, on, dur = 0.3) => {
+	const len = ids.slice(1).map((b, k) => at(b).distanceTo(at(ids[k]))), all = len.reduce((x, y) => x + y)
+	len.reduce((t, l, k) => { F.link(ids[k], ids[k + 1], cls, 0, { on: t, pace: all / (dur * l) }); return t + (dur * l) / all }, on)
+}
+const LEAD = { size: 1.15 }
+
+// the supervisor first: everything else is its doing
+const sup = stop(1, V(590, 150, 45), LEAD)
+F.when(sup, { on: 0.45 })
+// a tool call: a dot from the supervisor reaches the spot it changes at `t`
+const call = (id, t) => F.link(sup, id, 2, 1 / 0.22, { on: t - 0.22, off: 0 })
+// a chat is a dot until its agent is set, then the agent's ring; once the agent's definition is written, a faint ring grows out of the dot and waits (docs/dev/agents.md: an edit takes effect at /reload)
+// the set ring fades in over the faint one, which goes 0.2 s later, so the change neither dims nor jumps
+const faint = []
+const chat = (p, made, def, set, size = 0.9) => {
+	const d = stop(4, p, { size: 1.3 }), k = stop(1, p, { size, alpha: 0.35 }), a = stop(1, p, { size })
+	F.when(d, { on: made, off: set }); F.when(k, { on: def, off: set + 0.2 }); F.when(a, { on: set }); call(d, made)
+	faint.push([k, def, size])
+	return a
+}
+// a faint circle of unseen bends, drawn round from its first bend
+const circle = (c, r, n, on) => {
+	const rim = Array.from({ length: n }, (_, q) => bend(round(c, r, (q * 360) / n), FAINT))
+	rim.forEach((id, q) => ink(id, rim[(q + 1) % n], 0, on + (q / n) * 0.3))
+	return rim
+}
+// a project: its disc's rim and, raised, a rod to a small ring on the ground; then its chats, one call each
+const project = (c, R, made, spots, gap) => {
+	const hub = bend(c, FAINT)
+	call(hub, made); circle(c, R, 40, made)
+	if (c.y) { const base = bend(V(c.x, 0, c.z), FAINT); ink(hub, base, 0, made); circle(V(c.x, 0, c.z), 16, 12, made + 0.1) }
+	return { hub, spots: spots.map(([deg, r], k) => [round(c, r, deg), made + 0.15 + k * gap]) }
+}
+
+// the Feishu group joins the project: the customer and the front agent's chat, their conversation both ways
+// the seconds of the supervisor's calls; each definition written waits faint on its chats, /reload loads them, each /agent sets its agents, which then join their group's net
+const T = { bind: 1.55, router: 1.85, hot: 2.15, test: 2.75, prod: 3.35, defs: [4.3, 4.55, 4.8, 5.05, 5.3], cfg: 5.6, reload: 5.65, agents: [5.75, 5.85, 5.95, 6.05, 6.15], model: 6.25, cables: 6.4, inputs: 7.65, timer: 7.9 }
+const cust = stop(0, V(-680, 0, 0)), front = chat(V(), T.bind, T.defs[0], T.agents[0])
+F.when(cust, { on: T.bind }); call(cust, T.bind)
+const fd = bend(V(-70, 0, -95)), cd = bend(V(-610, 0, -95)), rc = stop(5, V(-340, 0, -95))
+// the front agent talks to the customer once it is set; the receipt's way is drawn by the first receipt
+road([front, cust], 1, T.agents[0] + 0.05, 0.5)
+// the router beside it
+const router = chat(V(200, 0, 0), T.router, T.defs[1], T.agents[1], 1.15)
+// the three projects and their twelve chats
+const hotP = project(V(540, 0, 200), 120, T.hot, [[180, 78], [60, 78], [300, 78]], 0.12)
+const testP = project(V(820, 110, -70), 105, T.test, [[150, 70], [270, 70], [30, 70]], 0.12)
+const prodP = project(V(450, 300, -140), 175, T.prod, [[180, 132], [240, 132], [300, 132], [0, 132], [120, 132], [60, 132]], 0.12)
+const SET = { hot: [T.defs[2], T.agents[2]], test: [T.defs[3], T.agents[3]], prod: [T.defs[4], T.agents[4]] }
+const [h0, h1, h2] = hotP.spots.map(([p, t]) => chat(p, t, ...SET.hot))
+const [t0, t1, t2] = testP.spots.map(([p, t]) => chat(p, t, ...SET.test))
+const [p0, p1, p2, p3, p5, p4] = prodP.spots.map(([p, t]) => chat(p, t, ...SET.prod))
+// the agents set: each group's agents can reach each other
+const net = (pairs, on) => pairs.forEach(([a, b], k) => ink(a, b, 0, on + 0.05 + k * 0.04))
+net([[h0, h1], [h1, h2], [h0, h2]], T.agents[2])
+net([[t0, t1], [t1, t2], [t0, t2]], T.agents[3])
+net([[p0, p1], [p1, p2], [p2, p3], [p0, p5], [p5, p4], [p4, p3], [p1, p5], [p2, p4]], T.agents[4])
+// the supervisor joins the route, one cable a call; the line runs from the end it names first
+const b1 = bend(V(640, 0, 417)), b2 = bend(V(220, 0, 417))
+const cables = [[[front, router], 0], [[router, h0], 1], [[router, p0], 2], [[h2, t0], 3], [[p3, t1], 4], [[t2, b1, b2, front], 5]]
+for (const [ids, k] of cables) { const t = T.cables + k * 0.2; call(ids[0], t); road(ids, 1, t, ids.length > 2 ? 0.6 : 0.3) }
+// the line pulls the raised disc it reaches: it swings once and settles
+const disc = (P, ids) => [P.hub, ...ids]
+F.kick(disc(prodP, [p0, p1, p2, p3, p4, p5]), { at: T.cables + 0.4 + 0.25, by: V(-10, -8, 0) })
+F.kick(disc(testP, [t0, t1, t2]), { at: T.cables + 0.8 + 0.25, by: V(-9, -6, 0) })
+// the mailbox and the feedback store come in to the router
+const mail = stop(5, V(140, 0, 180)), fb = stop(5, V(290, 0, 200))
+for (const [id, k] of [[mail, 0], [fb, 1]]) { const t = T.inputs + k * 0.1; F.when(id, { on: t }); call(id, t); ink(id, router, 1, t + 0.1) }
+// the timer: the supervisor asks one agent of each project
+const asked = [p4, h2, t0]
+asked.forEach((id, k) => { call(id, T.timer + 0.1 * k); ink(sup, id, 2, T.timer + 0.1 * k) })
+// the tickets, as before. A run of a ticket walks a chain of stops at an even pace
+const legs = (ids, t0, t1, each) => {
+	const len = ids.slice(1).map((b, n) => at(b).distanceTo(at(ids[n]))), v = len.reduce((a, b) => a + b) / (t1 - t0)
+	len.reduce((t, l, n) => { each(ids[n], ids[n + 1], t, l / v); return t + l / v }, t0)
+}
+const dot = (ids, t0, t1, opt, cls = 3) => legs(ids, t0, t1, (a, b, t, d) => F.link(a, b, cls, 1 / d, { on: t, off: 0, ...opt }))
+// the dot inks its way until `end`, in short steps on a long stretch so no line jumps ahead of it
+const trace = (ids, t0, t1, end) => legs(ids, t0, t1, (a, b, t, d) => {
+	if (d <= 0.3) return F.link(a, b, 3, 1 / d, { on: t, off: end })
+	const n = Math.ceil(d / 0.25), pa = at(a), pb = at(b)
+	for (let k = 0, from = a; k < n; k++) {
+		const to = k === n - 1 ? b : bend(pa.clone().lerp(pb, (k + 1) / n))
+		F.link(from, to, 3, n / d, { on: t + (k * d) / n, off: t + d + 0.1 }); from = to
+	}
+	F.link(a, b, 3, 0, { on: t + d - 0.3, off: end })
+})
+const ticket = (runs, { end, every }) => runs.forEach(([ids, t0, t1], k) => {
+	if (every) dot(ids, t0, t1, { every }); else trace(ids, t0, t1, end)
+	if (!runs[k + 1]) return
+	const last = ids.at(-1)
+	dot([last, bend(at(last).add(V(0.04, 0, 0)))], t1, runs[k + 1][1], { every })
+})
+const home = [t2, b1, b2, front], receipt = [front, fd, rc, cd, cust]
+const simple = t => [[[router, h0], t + 0.3, t + 0.8], [[h0, h1], t + 0.95, t + 1.15], [[h1, h2], t + 1.3, t + 1.5], [[h2, t0], t + 1.6, t + 2.05], [[t0, t1], t + 2.2, t + 2.4], [[t1, t2], t + 2.55, t + 2.75], [home, t + 2.85, t + 3.85], [receipt, t + 4.05, t + 4.85]]
+// the first ticket: the customer asks in the Feishu group, the router sends it to the hotfix group, the test group passes it, the front agent answers with the receipt
+const GO = 8.8
+ticket([[[cust, front], GO, GO + 0.6], [[front, router], GO + 0.75, GO + 1.0], ...simple(GO + 1.0)], { end: GO + 5.85 })
+F.when(front, { on: T.agents[0], flash: GO + 0.6 }); F.when(router, { on: T.agents[1], flash: GO + 1.0 })
+// the first receipt draws its way
+const RC = GO + 1.0 + 4.05
+road([front, fd, rc, cd, cust], 1, RC, 0.8)
+F.when(rc, { on: RC + 0.35, flash: GO + 5.45 }); F.when(cust, { on: T.bind, flash: GO + 5.85 })
+// the second comes from the feedback store, climbs to the product group, splits round its net and meets again, and comes back by the test group
+const C = t => 9.4 + (t - 3.15) * 0.78, END = C(11.2)
+ticket([[[fb, router], C(3.15), C(3.4)], [[router, p0], C(3.8), C(4.55)], [[p0, p1], C(4.75), C(5.15)], [[p1, p2], C(5.45), C(5.85)], [[p2, p3], C(6.15), C(6.55)], [[p3, t1], C(7.0), C(7.75)], [[t1, t0], C(8.0), C(8.25)], [[t0, t2], C(8.85), C(9.1)], [home, C(9.2), C(10.2)], [receipt, C(10.4), END]], { end: END })
+ticket([[[p0, p5], C(4.75), C(5.2)], [[p5, p4], C(5.55), C(6.0)], [[p4, p3], C(6.35), C(6.8)]], { end: END })
+F.when(stop(0, at(cust)), { on: END - 0.05, flash: END })
+// the timer: from the first round on, the supervisor asks one agent of each project every 4 s and gets the progress back
+for (const id of asked) { dot([sup, id], 8.45, 8.8, { every: 4 }, 2); dot([id, sup], 8.95, 9.3, { every: 4 }, 2) }
+// after that a simple ticket makes the run once a lap, by turns from the mailbox and from the customer
+ticket([[[mail, router], 16.8, 17], ...simple(17)], { every: 2 * LAP })
+ticket([[[cust, front], 26, 26.6], [[front, router], 26.75, 27], ...simple(27)], { every: 2 * LAP })
+F.focus = sup
+seal(F)
+const mark = { cust, front, router, hot: hotP.hub, prod: prodP.hub, test: testP.hub, sup, mail, fb, rc }
+const S = '#s-02'
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// the quote: 沈嘉禾's goal, then the supervisor's calls, a row each, and its reply. Calls of one kind in a batch are one code cell; each definition is a write,
+// the inputs and the timer each an edit of a config file, named in words a customer reads. While a cell runs, its nested calls hang under it, a command row each as its part of the figure
+// grows, the last three in sight (the App lists a cell's nested calls before release). The quote keeps the rows open at once within about
+// 370 px, so the oldest folds away at the top
+const slide = document.querySelector(S), quote = slide.querySelector('.quote')
+const GAP = 28, MAX = 370
+const WRENCH = '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>'
+const PENCIL = '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/>'
+const FILE = '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M9 15h6"/><path d="M12 18v-6"/>'
+// a code row's summary is its source flattened to one line: two comment lines, then the code, cut at the quote's edge
+// and under it its nested calls, a command row each, its slash command as the App sums one up (src/shared/wire/tool-desc.ts), names for the keys
+const code = (at, run, end, say, more, calls) => {
+	const cell = { at, run, end, h: 39, gap: GAP, html: `<div class="row"><svg viewBox="0 0 24 24">${WRENCH}</svg><span class="cut">code // ${say} // ${more} const cmd = tools.command</span><small class="st"></small></div>` }
+	return [cell, ...calls.map(([t, c]) => ({ at: t, h: 39, gap: 6, of: cell, html: `<div class="row"><svg viewBox="0 0 24 24">${WRENCH}</svg><span class="cut">command ${c}</span></div>` }))]
+}
+const edit = (at, what) => ({ at, h: 39, gap: GAP, html: `<div class="row"><svg viewBox="0 0 24 24">${PENCIL}</svg><span>修改 ${what}</span></div>` })
+const write = (at, id) => ({ at, h: 39, gap: GAP, html: `<div class="row"><svg viewBox="0 0 24 24">${FILE}</svg><span>写入 ${id}.md</span><small>prompts/agents</small></div>` })
+const say = (at, who, text) => ({ at, h: 75, gap: GAP, html: `<p><small>${who}</small>${text}</p>` })
+const ROWS = [
+	say(0.75, '沈嘉禾 · 11:58:02', '把飞书客服群的工单交给智能体，从受理做到发回执。'),
+	...code(1.3, 1.45, 4.1, '接飞书群，建三个项目组和十三个对话', '路由一个；热修、测试各三个，产品六个', [
+		[T.bind, '/channel active=on → 飞书客服群'], [T.router, '/create name=路由'],
+		...[['热修组', '热修', 3, T.hot], ['测试组', '测试', 3, T.test], ['产品项目组', '产品', 6, T.prod]].flatMap(([group, chat, n, t]) => [
+			[t, `/create name=${group} type=project`], ...Array.from({ length: n }, (_, q) => [t + 0.15 + q * 0.12, `/create name=${chat} ${q + 1} parent=${group}`]),
+		]),
+	]),
+	...['前台', '路由', '热修', '测试', '产品'].map((id, k) => write(T.defs[k], id)),
+	...code(T.cfg - 0.1, T.cfg, 6.3, '给各组配智能体和快速响应模型', '前台、路由、热修、测试、产品；热修组改用快速响应模型', [
+		[T.reload, '/reload'],
+		...[['前台', '飞书客服群'], ['路由', '路由'], ['热修', '热修组'], ['测试', '测试组'], ['产品', '产品项目组']].map(([id, to], k) => [T.agents[k], `/agent agent=${id} → ${to}`]),
+		[T.model, '/model model=快速响应模型 → 热修组'],
+	]),
+	...code(T.cables - 0.1, T.cables, 7.5, '接六条连线', '前台 → 路由，路由 → 热修、产品，热修 → 测试，产品 → 测试，测试 → 前台',
+		[['前台', '路由'], ['路由', '热修 1'], ['路由', '产品 1'], ['热修 3', '测试 1'], ['产品 4', '测试 2'], ['测试 3', '前台']].map(([a, b], k) => [T.cables + k * 0.2, `/cables action=open from=${a} to=${b}`])),
+	edit(T.inputs - 0.1, '接入配置文件'),
+	edit(T.timer - 0.1, '定时任务配置'),
+	say(8.1, '监督 · 11:59:12', '链路搭好了：三个项目组、十四个智能体、六条连线。'),
+]
+// the rows open at their second; when the rows open then pass the height, the oldest folds at that second
+// a cell's nested calls show three at most, and fold when the next cell starts; a cell folds only once none of its calls shows
+const shown = (o, t) => o.at <= t && !(o.until <= t)
+for (const r of ROWS) {
+	const open = () => ROWS.filter(o => shown(o, r.at)), height = () => open().reduce((h, o, k) => h + o.h + (k ? o.gap : 0), 0)
+	if (r.run) for (const o of open()) if (o.of) o.until = r.at
+	if (r.of) open().filter(o => o.of === r.of).slice(0, -3).forEach(o => { o.until = r.at })
+	for (const o of ROWS) if (o !== r && shown(o, r.at) && !open().some(c => c.of === o) && height() > MAX) o.until = r.at
+}
+quote.innerHTML = ROWS.map(r => `<div class="tail${r.of ? ' nested' : ''}" style="--at: ${Math.round(r.at * 1000)}ms; --until: ${r.until ? Math.round(r.until * 1000) + 'ms' : '9999s'}">${r.html}</div>`).join('')
+// a running call: the spinner's eight spokes, stepped an eighth of a turn each 1/8 s, and the time it has run
+const spokes = Array.from({ length: 8 }, (_, q) => `<line x1="7" y1="1.5" x2="7" y2="4" transform="rotate(${q * 45} 7 7)" opacity="${0.3 + q * 0.1}"/>`).join('')
+const marks = [...quote.querySelectorAll('.st')], runs = ROWS.filter(r => r.run)
+const ui = t => runs.forEach((r, k) => {
+	const on = t >= r.run && t < r.end, st = marks[k], key = on ? Math.floor(t * 8) : -1
+	if (st.dataset.k === String(key)) return
+	st.dataset.k = key
+	st.innerHTML = on ? `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:0${Math.floor(t - r.run)}` : ''
+})
+
+// the camera comes from the page before and settles on a slant; then it turns very slowly about the upright line through the front agent
+const FOV = (360 / Math.PI) * Math.atan(Math.tan(Math.PI / 12) / NEAR)
+const cam = t => {
+	const az = 0.002 * (drift(t) - drift(STILL))
+	return { pos: V(Math.sin(az) * Math.cos(EL), Math.sin(EL), Math.cos(az) * Math.cos(EL)).multiplyScalar(REF * NEAR), look: V(), fov: FOV, shift: [XF - 960, Y0 - 540] }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [26, 20, 20, 12, 6, 13].map(x => x * NEAR * 0.9), uLnWidth: [1.1, 2.6, 1.2, 4.6].map(x => x * NEAR * 0.9), uLnAlpha: [0.6, 0.95, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 6], uFog: new THREE.Vector2(2700, 3700), uFogMax: 0.4, uDof: 3 },
+	pose(t, prev) {
+		if (slide.classList.contains('active')) ui(t)
+		// the faint rings grow from nothing in 0.2 s; the figure is uploaded again only when a size changed
+		let grew = false
+		for (const [k, on, full] of faint) { const s = Math.fround(full * (1 - (1 - seg(t, on, on + 0.2)) ** 2)); if (F.size[k] !== s) { F.size[k] = s; grew = true } }
+		if (grew) restage(F)
+		const c = cam(t)
+		if (!prev) return { A: F, gA: 1, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: 1, m: seg(t, 0, 0.5), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.0))) }
+	},
+})
+</script>

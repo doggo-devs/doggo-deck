@@ -1,0 +1,111 @@
+<section class="slide paper" id="s-10" data-chapter="团队使用" data-hold="11.3" data-still="8.5">
+	<div class="head low">
+		<div class="h" data-split>项目间数据隔离<br>仅放行批准的特定信道</div>
+		<div class="sub" data-split style="--steps: 1.9s 4.2s">跨项目的智能体不直接访问对方机密数据<br>用户批准后，才建立信道发送消息或文件</div>
+	</div>
+	<div class="lab" data-split data-mark="A" data-dx="76" data-dy="-70" style="--at: 1000ms">客服团队<br>持敏感资料</div>
+	<div class="lab" data-split data-mark="B" data-dx="-138" data-dy="-4" style="--at: 1300ms">研发团队<br>持私有代码</div>
+	<div class="lab" data-split data-mark="ask" data-dx="-40" data-dy="-90" style="--at: 4900ms">被批准的通信请求</div>
+	<div class="lab" data-split data-mark="answer" data-dx="-145" data-dy="54" style="--at: 8000ms">被放行的响应</div>
+	<div class="lab" data-split data-mark="title" style="--at: 2600ms">批准频道通讯？<br><small style="margin: 0">前台 → 研发值守</small></div>
+	<div class="lab" data-split data-mark="o0" style="translate: -50% -50%; --at: 2700ms; --until: 4.2s">允许</div>
+	<div class="lab ok" data-split data-mark="o0" style="translate: -50% -50%; --at: 4200ms">允许</div>
+	<div class="lab" data-split data-mark="o1" style="translate: -50% -50%; --at: 2770ms; --until: 4.2s">永久连线</div>
+	<div class="lab" data-split data-mark="o2" style="translate: -50% -50%; --at: 2840ms; --until: 4.2s">拒绝</div>
+	<div class="lab" data-split data-mark="o1" style="translate: -50% -50%; --at: 4200ms; color: var(--mute)">永久连线</div>
+	<div class="lab" data-split data-mark="o2" style="translate: -50% -50%; --at: 4200ms; color: var(--mute)">拒绝</div>
+</section>
+
+<script>
+// two round tables, each inside its own wall; one line joins one agent of each through a gate in either wall and a card on the way, where the far owner lets it through. A question crosses, the far team works on it round its own table, the conclusion comes back; then the two teams take turns to ask
+const F = figure()
+// from above and in front of the near table; the far one stands small at the upper left. The drift dies out, so a long stay keeps the near wall clear of the title
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = -0.25 + 0.25 * (1 - e) + 0.006 * drift(t), el = 0.62 + 0.25 * (1 - e)
+	const look = V(60, 0, -60)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.27)), look, fov: 30, shift: [60, -84] }
+}
+const CA = V(520, 0, 330), CB = V(-640, 0, -700), WALL = 330, TABLE = 200
+const T = { req: 1.9, card: 2.2, pick: 4.2, open: 4.5, ask: 4.9, work: 5.7, done: 7.8, answer: 7.9 }, TURN = 9, LAP = 2 * TURN
+const toward = (from, to) => Math.atan2(to.x - from.x, to.z - from.z)
+const on = (c, r, a) => V(c.x + r * Math.sin(a), 0, c.z + r * Math.cos(a))
+// people first: two in the near team, one in the far one
+const people = F.add(3, { kind: 0 })
+const disc = (c, seats, mine, phase) => {
+	// wall: a closed circle of unseen bend points, grown out of the gate
+	const wall = F.add(72, { kind: 4, size: 0 })
+	wall.forEach((id, q) => { F.at(id, on(c, WALL, phase + (q / 72) * 2 * Math.PI)); F.link(id, wall[(q + 1) % 72], 1); if (q) F.stem(id, wall[q <= 36 ? q - 1 : (q + 1) % 72]) })
+	// table: the seats, with six bend points between neighbours
+	const per = 6, ring = []
+	const seat = Array.from({ length: seats }, (_, k) => mine.includes(k) ? people[mine.indexOf(k) + (c === CA ? 0 : 2)] : F.add(1, { kind: 1 })[0])
+	seat.forEach((s, k) => {
+		ring.push(s)
+		F.at(s, on(c, TABLE, phase + (k / seats) * 2 * Math.PI))
+		for (let q = 1; q < per; q++) { const [b] = F.add(1, { kind: 4, size: 0 }); F.at(b, on(c, TABLE, phase + ((k + q / per) / seats) * 2 * Math.PI)); ring.push(b) }
+	})
+	ring.forEach((id, q) => { F.link(id, ring[(q + 1) % ring.length], 0); if (q) F.stem(id, ring[q <= ring.length / 2 ? q - 1 : (q + 1) % ring.length]) })
+	const [gate] = F.add(1, { kind: 5 })
+	F.at(gate, on(c, WALL, phase)); F.stem(gate, seat[0])
+	// a message goes once round the table
+	const lap = (t0, dur, every) => ring.forEach((id, q) => F.link(id, ring[(q + 1) % ring.length], 2, ring.length / dur, { on: t0 + (q / ring.length) * dur, off: t0 + ((q + 1) / ring.length) * dur, every }))
+	return { seat, gate, wall, lap }
+}
+const A = disc(CA, 7, [2, 5], toward(CA, CB)), B = disc(CB, 6, [3], toward(CB, CA))
+// the card is the line's checkpoint: it hangs on the line facing the still camera, and the line runs on straight through it, in at its right side and out at its left
+const still = cam(+document.querySelector('#s-10').dataset.still), ahead = still.look.clone().sub(still.pos).normalize()
+const right = V(-ahead.z, 0, ahead.x).normalize(), up = right.clone().cross(ahead)
+const px = P => { const q = P.clone().sub(still.pos), d = q.dot(ahead); return [(REF * q.dot(right)) / d, (-REF * q.dot(up)) / d] }
+const G0 = V().fromArray(F.pos, A.gate * 3), G1 = V().fromArray(F.pos, B.gate * 3), C = G0.clone().lerp(G1, 0.5)
+const [x0, y0] = px(G0), [x1, y1] = px(G1), W = 280, H = 300, k = C.clone().sub(still.pos).dot(ahead) / REF
+const frame = { at: C.clone().addScaledVector(right, (-W / 2) * k).addScaledVector(up, (H / 2) * k), u: right, v: up.clone().negate(), w: W * k, h: H * k }
+const lift = ((W / 2) * (y0 - y1)) / (x0 - x1) / H, [inn, out] = F.add(2, { kind: 4, size: 0 })
+F.at(inn, plane(F, frame).p(1, 0.5 + lift)); F.at(out, plane(F, frame).p(0, 0.5 - lift))
+const card = plane(F, { ...frame, from: inn })
+// the request stops where the line meets the card, and one pen draws the card from there: up, across, down and back; then the options. The far owner picks 允许, which goes heavy in the ok colour
+card.path([[1, 0.5 + lift], [1, 0], [0, 0], [0, 1], [1, 1], [1, 0.5 + lift]], 1, { on: T.card, speed: 2400 })
+const PAD = 24 / W, OPT = [108, 170, 232].map(y => y / H), OH = 50 / H
+const opts = OPT.map((q, n) => card.box(PAD, q, 1 - PAD, q + OH, 0, { on: T.card + 0.4 + n * 0.07, speed: 2400 }))
+opts[0].forEach((id, n) => F.link(id, opts[0][(n + 1) % 4], 3, 0, { on: T.pick, tone: 1 }))
+// an option's words stand at the middle of its box
+const anchor = { title: card.bend(PAD, 16 / H), ...Object.fromEntries(OPT.map((q, n) => [`o${n}`, card.bend(0.5, q + OH / 2)])) }
+// the one line: agent, gate, the card, gate, agent. The request lays it up to the card and stops; once allowed it goes on from the card to the far agent. Nothing is drawn inside the card
+const path = [A.seat[0], A.gate, inn, out, B.gate, B.seat[0]], SPAN = [0, 0.1, 0.45, 0.55, 0.9, 1], REQ = [0, 0.06, 0.3]
+for (let k = 0; k < 2; k++) F.link(path[k], path[k + 1], 1, 0, { on: T.req + REQ[k], pace: 1 / (REQ[k + 1] - REQ[k]) })
+for (let k = 3; k < 5; k++) F.link(path[k], path[k + 1], 1, 0, { on: T.open + (SPAN[k] - SPAN[3]), pace: 1 / (SPAN[k + 1] - SPAN[k]) })
+const run = (ids, t0, dur) => ids.slice(1).forEach((id, k) => k !== 2 && F.link(ids[k], id, 2, 1 / (dur * (SPAN[k + 1] - SPAN[k])), { on: t0 + SPAN[k] * dur, off: t0 + SPAN[k + 1] * dur, every: LAP }))
+// what travels lights the line behind it, as in dispatch, and the light goes out when it is settled: the request's half until 允许 is picked, the first question's whole way until its answer is back
+const lit = (ids, t0, span, off) => ids.slice(1).forEach((id, k) => k !== 2 && F.link(ids[k], id, 3, 1 / (span[k + 1] - span[k]), { on: t0 + span[k], off }))
+lit(path.slice(0, 3), T.req, REQ, T.pick)
+lit(path, T.ask, SPAN.map(x => 0.8 * x), T.answer + 0.8)
+// the line admits traffic both ways: each team asks once a lap, a turn apart; the first to ask is the near team
+;[[path, B, 0], [path.toReversed(), A, TURN]].forEach(([way, far, t]) => {
+	run(way, T.ask + t + (t ? 0 : LAP), 0.8)
+	far.lap(T.work + t, T.done - T.work, LAP)
+	run(way.toReversed(), T.answer + t, 0.8)
+})
+for (const t of [0.9, 7.1]) A.lap(t, 2.6)
+F.when(B.seat[0], { flash: T.work }); F.when(A.seat[0], { flash: T.answer + 0.8 })
+// the far conversation's owner answers the card: a dot from the owner to 允许
+F.link(people[2], opts[0][0], 3, 1 / 0.25, { on: T.pick - 0.25, off: 0 })
+F.when(people[2], { flash: T.pick - 0.3 })
+seal(F)
+const S = '#s-10'
+const mark = { A: A.wall[54], B: B.wall[54], ask: `${A.gate},${inn}`, answer: `${out},${B.gate}`, ...anchor }
+for (const el of document.querySelectorAll(`${S} .lab`)) {
+	const m = mark[el.dataset.mark]
+	if (typeof m === 'string') { el.dataset.edge = m; el.dataset.at = 0.5 } else el.dataset.node = m
+}
+
+// each project's own floor, a shade lighter than the night inside its wall and fading out before it; it fills in as the wall closes. Between the two walls the night stays bare
+const ease = x => x * x * (3 - 2 * x)
+const floors = t => [CA, CB].map(c => ({ c, u: V(WALL - 10, 0, 0), v: V(0, 0, WALL - 10), round: true, soft: 110, color: PAPER.pt, alpha: 0.035 * ease(seg(t, 1.7, 2.7)) }))
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.2, 1.0, 2.0], uLnAlpha: [0.55, 0.9, 0, 0.95], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2400, 4600), uFogMax: 0.5 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.4, 2.1), under = floors(t)
+		if (!prev) return { A: F, gA: g, cam: c, under }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))), under }
+	},
+})
+</script>

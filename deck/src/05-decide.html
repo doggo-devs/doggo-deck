@@ -1,0 +1,135 @@
+<section class="slide night" id="s-05" data-chapter="集群协作" data-hold="14" data-still="7.6">
+	<div class="head" style="top: 96px">
+		<div class="h" data-split>团队共同决策<br>降低沟通成本</div>
+		<div class="sub" data-split style="--steps: 2.5s 5.8s; max-width: 900px">报告作为一张可更新、带演示的卡片，发到项目收件箱<br>用户作答后，智能体获得接续该任务所需上下文</div>
+	</div>
+	<div class="lab" data-split data-mark="agent" data-dx="-45" data-dy="-66" style="--at: 1500ms">发版</div>
+	<div class="lab me" data-split data-mark="member" data-dx="-44" data-dy="22" style="--at: 900ms">用户 A</div>
+	<div class="lab" data-split data-mark="title" style="--at: 2500ms; --until: 8.2s">v2.4 发布范围</div>
+	<div class="lab" data-split data-mark="title" data-dx="-10" data-dy="40" style="--at: 2650ms; --until: 8.2s"><small>这次发布带上哪几项？</small></div>
+	<div class="lab" data-split data-mark="o0" data-dy="-25" style="--at: 3000ms; --until: 5.8s">升级窗口跨零点修复</div>
+	<div class="lab ok" data-split data-mark="o0" data-dy="-25" style="--at: 5800ms; --until: 8.3s">升级窗口跨零点修复</div>
+	<div class="lab" data-split data-mark="o1" data-dy="-25" style="--at: 3060ms; --until: 8.35s">CSV 导出</div>
+	<div class="lab" data-split data-mark="o2" data-dy="-25" style="--at: 3120ms; --until: 7.0s">中文帮助文档</div>
+	<div class="lab ok" data-split data-mark="o2" data-dy="-25" style="--at: 7000ms; --until: 8.4s">中文帮助文档</div>
+	<div class="lab" data-split data-mark="n0" data-dy="-17" style="--at: 3170ms; --until: 8.3s; translate: -100% 0"><small>12/12</small></div>
+	<div class="lab" data-split data-mark="n1" data-dy="-17" style="--at: 3230ms; --until: 8.35s; translate: -100% 0"><small>21/24</small></div>
+	<div class="lab" data-split data-mark="n2" data-dy="-17" style="--at: 3290ms; --until: 8.4s; translate: -100% 0"><small>6/8</small></div>
+	<div class="lab" data-split data-mark="line" style="--at: 8850ms">v2.4 发布范围</div>
+	<div class="lab" data-split data-mark="line" data-dx="-10" data-dy="35" style="--at: 8950ms"><small class="ok">已答 · 用户 A</small></div>
+	<div class="lab" data-split data-mark="answer" data-at="0.5" data-dx="24" data-dy="14" style="--at: 8500ms">第一个答复</div>
+	<div class="lab" data-split data-mark="told" data-at="0.5" data-dx="-84" data-dy="-64" style="--at: 8500ms">项目内答复透明可见</div>
+</section>
+
+<script>
+// a task line broken at one place: the two ends of the break and the three members between them make a triangular bipyramid, so the only ways across run through a member. The card goes to all three and a pen draws it up from the break's far end, where the task waits; the file it draws changes once, and the change runs out to all three; one answers, the card folds into its foot as one line, word of it runs round the triangle, and the line goes on from the card's foot
+const F = figure()
+const HALF = 640, R = 255, STEP = 120, N = 12, K = 1 // K: the member who answers
+const T = { card: 2.1, update: 4.6, pick: [5.8, 7.0], answer: 8.2, go: 8.5, lap: 15.8 }, TRIP = 0.45, SEG = 0.16, LAP = 9
+const SETTLE = T.card + TRIP + 0.35 // the card stands
+const SIZE = [38, 27, 12, 9, 8, 12]
+// the camera starts nearly along the task line, where the team is a triangle round the break, then swings out until the line crosses the stage and the triangle still shows as a face
+const cam = t => {
+	const e = outExpo(seg(t, 0.2, 2.2)), az = -0.72 - 0.45 * (1 - e) - 0.005 * drift(t), el = 0.36, d = REF * (1.2 + 0.25 * (1 - e))
+	return { pos: V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d), look: V(), fov: 22, shift: [40, 150] }
+}
+const people = F.add(3, { kind: 0 })
+const [agent] = F.add(1, { kind: 1, size: 1.5, hot: 1 })
+const [next] = F.add(1, { kind: 4, size: 2.4 })
+const A = V(-HALF, 0, 0), spot = people.map((_, i) => { const a = (i * 2 * Math.PI) / 3 + 1.0; return V(0, R * Math.cos(a), R * Math.sin(a)) })
+F.at(agent, A); F.at(next, HALF, 0, 0)
+people.forEach((p, i) => F.at(p, spot[i]))
+// a line to the agent stops at the rim of its ring, as the settled camera sees it
+const rim = (() => {
+	const c = cam(4.2), eye = new THREE.PerspectiveCamera(c.fov, 16 / 9, 20, 20000)
+	eye.position.copy(c.pos); eye.lookAt(c.look); eye.updateMatrixWorld()
+	const px = p => { const v = p.clone().project(eye); return new THREE.Vector2(v.x * 960, v.y * 540) }
+	const r = 0.45 * SIZE[1] * 1.5 * 1.3 * REF / A.clone().sub(c.pos).dot(c.look.clone().sub(c.pos).normalize())
+	return to => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, A.clone().lerp(to, r / px(to).distanceTo(px(A)))); return id }
+})()
+// the team stands as a triangle across the break
+people.forEach((p, i) => F.link(p, people[(i + 1) % 3], 1))
+// the steps done run in from the left and stop at the agent; the steps to come wait beyond the break, until the card stands there
+const done = F.add(N, { kind: 4, size: 1.3, hot: 1 }), todo = F.add(N, { kind: 4, size: 1.6, hot: 1 })
+done.forEach((d, k) => { F.at(d, -HALF - STEP * (N - k), 0, 0); if (k) { F.stem(d, done[k - 1]); F.link(done[k - 1], d, 3) } })
+const arrive = rim(V(-HALF - STEP, 0, 0))
+F.stem(agent, done[N - 1]); F.stem(arrive, done[N - 1]); F.link(done[N - 1], arrive, 3)
+todo.forEach((d, k) => F.at(d, HALF + STEP * (k + 1), 0, 0))
+const [far] = F.add(1, { kind: 4, size: 0 })
+F.at(far, HALF + STEP * (N + 1), 0, 0); F.link(next, far, 2, 0, { off: SETTLE - 0.12 })
+// the card: one question to every member, who each may answer
+const out = spot.map(rim)
+people.forEach((p, i) => {
+	F.link(out[i], p, 1, 1 / TRIP, { on: T.card })
+	F.kick(p, { at: T.card + TRIP, by: spot[i].clone().sub(A).setLength(12) })
+	F.link(p, next, 2, 0, { on: T.card + TRIP, off: i === K ? T.go : T.answer + TRIP })
+})
+// the agent rewrites the file the card draws: the change runs out along the card's ways, and every member's card draws it anew
+people.forEach((p, i) => F.link(out[i], p, 1, 1 / TRIP, { on: T.update - TRIP, off: 0 }))
+// one member answers: the other two learn who gave it and their ways close; once the card has folded, the answer crosses to the far end
+const others = people.filter((_, i) => i !== K)
+F.when(people[K], { flash: T.answer }); F.link(people[K], next, 3, 1 / TRIP, { on: T.go })
+F.link(out[K], people[K], 3, 0, { on: T.answer }) // the task's way now runs through this member
+for (const p of others) { F.link(people[K], p, 1, 1 / TRIP, { on: T.answer, off: 0 }); F.when(p, { flash: T.answer + TRIP }) }
+F.when(next, { flash: T.go + TRIP }); F.kick(next, { at: T.go + TRIP, by: V(18, 0, 0) })
+// the task goes on: step after step turns solid
+const line = [next, ...todo]
+line.slice(1).forEach((d, k) => { const on = T.go + TRIP + k * SEG; F.link(line[k], d, 3, 1 / SEG, { on }); F.when(d, { on: on + SEG - 0.1 }) })
+// later laps, as dots on the standing lines
+const lap = { off: 0, every: LAP }
+for (let k = N - 3; k < N; k++) F.link(done[k - 1], done[k], 3, 1 / SEG, { on: T.lap + (k - N + 3) * SEG, ...lap })
+F.link(done[N - 1], arrive, 3, 1 / SEG, { on: T.lap + 3 * SEG, ...lap })
+people.forEach((p, i) => F.link(out[i], p, 1, 1 / TRIP, { on: T.lap + 0.8, ...lap }))
+F.link(people[K], next, 3, 1 / TRIP, { on: T.lap + 2.4, ...lap })
+for (const p of others) F.link(people[K], p, 1, 1 / TRIP, { on: T.lap + 2.4, ...lap })
+line.slice(1).forEach((d, k) => F.link(line[k], d, 3, 1 / SEG, { on: T.lap + 2.4 + TRIP + k * SEG, ...lap }))
+// the card: a pen draws it up its left post from the foot at the far end of the break, facing the viewer and turned a little along the task line; head, demo and options, as the inbox lays a question (feed/review/review-ask.tsx)
+const CW = 590, CH = 470, POST = 0.42, HEAD = 96 / CH, LOW = 384 / CH, M = 30 / CW, SPEED = 2400, FAST = 4800, FOLD = 0.3, DROP = (LOW * CH) / FOLD
+const u = V(Math.cos(0.64), 0, Math.sin(0.64)), Y = y => y / CH
+const card = plane(F, { at: V(HALF, 0, 0).addScaledVector(u, -POST * CW).setY(CH), u, v: V(0, -1, 0), w: CW, h: CH, from: next })
+// answered, the card folds into its foot (review.tsx Line): from T.answer a front falls from the top to LOW in FOLD seconds, and each line withdraws as it passes, an upright one down into its foot
+// at the front's speed, a level one left into its left end; what stays is the cell left of the foot and below LOW, closed after the rest by a pen that ends at the foot, so the task goes on from the cell's corner
+const passes = q => T.answer + (FOLD * q) / LOW
+let clear = 0 // the second the last withdrawing line is gone
+const pen = (pts, cls, { on, speed = SPEED, ...opt }) => pts.slice(1).reduce((t, [s1, q1], k) => {
+	const [s0, q0] = pts[k], up = q0 !== q1, top = Math.min(q0, q1), goes = top < LOW - 1e-6 || Math.max(s0, s1) > POST + 1e-6, v = up && goes ? DROP : speed
+	const len = up ? Math.abs(q1 - q0) * CH : Math.abs(s1 - s0) * CW
+	if (goes) clear = Math.max(clear, passes(top) + len / v)
+	card.line(s0, q0, s1, q1, cls, { ...opt, on: t, speed: v, ...(goes && { off: passes(top), ahead: up ? q1 > q0 : s1 < s0 }) })
+	return t + len / v
+}, on)
+// a box opens from its top left corner, two pens meeting at the bottom right
+const box = (q0, q1, cls, opt) => { pen([[M, q0], [1 - M, q0], [1 - M, q1]], cls, opt); pen([[M, q0], [M, q1], [1 - M, q1]], cls, opt) }
+const left = pen([[POST, 1], [0, 1]], 1, { on: T.card, speed: FAST }), rise = left + ((1 - LOW) * CH) / SPEED
+pen([[1, 1], [POST, 1]], 1, { on: pen([[0, 1], [0, LOW], [0, 0], [1, 0], [1, 1]], 1, { on: left }), speed: FAST })
+pen([[0, HEAD], [1, HEAD]], 1, { on: rise + ((LOW - HEAD) * CH) / DROP })
+// the demo: the file's frame and its three bars, the share of each choice retested; the new version reloads them, and the help docs' bar runs full
+const BAR = [Y(141), Y(166), Y(191)], BX = M + 20 / CW, BW = 1 - 2 * BX
+box(Y(118), Y(214), 0, { on: 2.5 })
+;[1, 0.875, 0.75].forEach((r, n) => pen([[BX, BAR[n]], [BX + r * BW, BAR[n]]], 1, { on: 2.8 + n * 0.05 }))
+;[1, 0.875, 1].forEach((r, n) => pen([[BX, BAR[n]], [BX + r * BW, BAR[n]]], 1, { on: T.update }))
+// the options; the member ticks two, which go heavy in the ok colour
+const ROW = [Y(236), Y(296), Y(356)], RH = Y(50)
+ROW.forEach((q, n) => box(q, q + RH, 0, { on: 2.95 + n * 0.06 }))
+T.pick.forEach((t, n) => box(ROW[2 * n], ROW[2 * n] + RH, 3, { on: t, speed: 4000, tone: 1 }))
+// the cell closes once nothing else is left, its pen ending at the foot
+pen([[0, LOW], [POST, LOW], [POST, 1]], 1, { on: clear })
+const anchor = { title: card.bend(M, Y(16)), line: card.bend(M, LOW + Y(3)) }
+ROW.forEach((q, n) => { anchor[`o${n}`] = card.bend(M + 18 / CW, q + RH / 2); anchor[`n${n}`] = card.bend(1 - M - 18 / CW, q + RH / 2) })
+seal(F)
+const S = '#s-05'
+const mark = { agent, member: people[K], answer: `${people[K]},${next}`, told: `${people[2]},${people[0]}`, ...anchor }
+for (const el of document.querySelectorAll(`${S} .lab`)) { const m = String(mark[el.dataset.mark]); el.dataset[m.includes(',') ? 'edge' : 'node'] = m }
+// the help docs' count on the page clock: 6/8 until the new version, 8/8 after
+const six = document.querySelector(`${S} [data-mark="n2"] .ch`)
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: SIZE, uLnWidth: [1.1, 1.8, 1.9, 2.7], uLnAlpha: [0.42, 0.95, 1, 1], uLnDash: [0, 0, 12, 0], uFog: new THREE.Vector2(3500, 6000), uFogMax: 0.85 },
+	pose(t, prev) {
+		six.textContent = t >= T.update ? '8' : '6'
+		const c = cam(t), g = seg(t, 0.3, 1.8)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

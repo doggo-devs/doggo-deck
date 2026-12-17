@@ -1,0 +1,173 @@
+<section class="slide night" id="s-12" data-chapter="自有设备" data-hold="12.6" data-still="7.7">
+	<div class="head">
+		<div class="h" data-split>流量最小化的同时<br>确保分布式一致性</div>
+		<div class="sub" data-split style="--steps: 3.6s 7.1s">执行命令与读写文件只往返最小二进制流<br>写者持锁，写前校验，确保数据安全可恢复</div>
+	</div>
+	<div class="lab" data-split data-mark="dev" data-dx="-166" data-dy="22" style="--at: 900ms">自有设备</div>
+	<div class="lab" data-split data-mark="book" data-dx="-262" data-dy="-30" style="--at: 1700ms">设备文件</div>
+	<div class="lab" data-split data-mark="gw" data-dx="-6" data-dy="-44" style="--at: 700ms">网关</div>
+	<div class="lab" data-split data-mark="link" data-at="0.5" data-dx="-105" data-dy="-64" style="--at: 2900ms">设备发起加密连接</div>
+	<div class="lab" data-split data-mark="read" data-dx="-66" data-dy="-64" style="--at: 5400ms">需回传字节</div>
+	<div class="lab" data-split data-mark="wait" data-dx="-104" data-dy="-74" style="--at: 7120ms; --until: 8.35s">等待写锁</div>
+	<div class="lab" data-split data-mark="agent2" data-dx="-36" data-dy="32" style="--at: 9110ms; --until: 10.55s">内容已变，重读</div>
+	<div class="lab icon" data-mark="lock" data-at="0.05" data-dx="-20" data-dy="-46"><svg viewBox="0 0 24 24"><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/><rect x="5" y="11" width="14" height="10" rx="2"/></svg></div>
+	<div class="lab icon warn" data-mark="stale" data-at="0.05" data-dx="-20" data-dy="-46"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7.5 10h9M7.5 14h9M14.5 6.5l-5 11"/></svg></div>
+	<div class="lab icon ok" data-mark="fresh" data-at="0.05" data-dx="-20" data-dy="-46"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg></div>
+</section>
+
+<style>
+/* one icon at a time stands over the connection at the device, the gate a write passes before it reaches the file: a lock while a writer holds the file, then the check before a write: changed, then current */
+#s-12 .lab.icon { width: 40px; height: 40px; opacity: 0; }
+#s-12 .lab.icon svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px var(--halo)); overflow: visible; }
+</style>
+
+<script>
+// an open book that lies on the device: the book is the working directory, a page is a file, a rule on a page is a line. One thin line, drawn from the device, joins it to the gateway. A call comes along the line; the book turns a page where it lies, three rules light up, and only three dots go back. A second call rewrites one rule in place, while a second agent's edit of the same rule waits for the file, finds the rule changed, reads it again and then lands
+const W = 500, H = 620, M = 50, PITCH = 50, ROWS = 11, RAD = Math.PI / 180
+const REST = [177, 173.5, 170, 166.5, 17, 13.5, 10, 6.5, 3]  // nine pages about the spine, in degrees up from the right-hand side
+const TURN = 4, LANDS = 163, FRAMES = 8, FLAT = 0.5          // page TURN goes over to the left; FLAT: the share of the turn at which it stands edge-on to the viewer
+// a page's rules from the top: [indent, length] in shares of the text width, null an empty row. The text of a left-hand page starts at its fore-edge
+const TEXT = {
+	left: [[0, 0.9], [0, 1], [0, 0.72], null, [0.08, 0.92], [0, 1], [0, 0.95], [0, 0.4], null, [0.08, 0.8], [0, 0.6]],
+	front: [[0, 1], [0, 0.86], [0, 0.93], [0, 0.3], null, [0.08, 0.92], [0, 1], [0, 0.78], [0, 0.97], [0, 0.55], null],
+	back: [[0, 0.95], [0, 0.62], null, [0.08, 0.88], [0, 1], [0, 0.9], [0, 0.97], [0, 0.45], null, [0.08, 0.7], [0, 0.35]],
+	next: [[0, 0.84], [0, 0.5], [0, 0.72], null, [0.08, 0.9], [0, 1], [0, 0.82], [0, 0.38], null, [0.08, 0.85], [0, 0.6]],
+}
+const READ = [0, 1, 2], EDIT = 1, LONGER = 0.8, MERGED = 0.62, LOCK = 0.25, QUICK = 2            // the rows of the next page that the call reads; the row the second call rewrites, its new length, and its length after the second agent's edit
+const TAIL = 6, CUT = 0.25                                                                     // the second agent's edit withdraws the rule's tail in TAIL pieces within CUT seconds
+const DEV = V(0, 0, H / 2 + 84), GATE = V(-1063, 0, 869), AGENT = V(-1243, 0, 882), AGENT2 = V(-1180, 0, 1010), SPEED = 1700, HOPS = 30, EVERY = 8
+const WAY = (AGENT.distanceTo(GATE) + GATE.distanceTo(DEV)) / SPEED
+const T = { rules: 1.3, link: 1.9, call: 2.8, again: 6.3, other: 6.4 }
+T.turn = T.call + WAY; T.land = T.turn + 0.9; T.read = T.land + 0.15; T.write = T.again + WAY; T.put = T.write + LOCK; T.free = T.write + 1; T.go = T.free + LOCK
+const make = deg => {
+	const F = figure(), at = id => V().fromArray(F.pos, id * 3)
+	// a place on page k: u out from the spine, z along it
+	const on = (k, u, z) => { const a = (k === TURN ? deg : REST[k]) * RAD; return V(u * Math.cos(a), u * Math.sin(a), z) }
+	// a line in short even steps from the particle `last` to b, so that it is drawn at one pace; returns the steps' ids
+	const run = (last, b, n, cls) => { const a = at(last); return Array.from({ length: n }, (_, k) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, a.clone().lerp(b, (k + 1) / n)); F.stem(id, last); F.link(last, id, cls); return (last = id) }) }
+	// the steps of a path that a dot runs, as [from, to, length]
+	const legs = path => path.slice(1).map((id, k) => [path[k], id, at(path[k]).distanceTo(at(id))]).filter(([, , len]) => len >= 1)
+	// one dot along a path, leaving at t, again each `every` seconds; returns when it arrives. With `lit` the dot draws a line of class 3 behind it, which stays until lit and then fades
+	const send = (path, t, every = 0, v = SPEED, lit = 0) => { for (const [a, b, len] of legs(path)) { F.link(a, b, lit ? 3 : 0, v / len, { on: t, off: lit, every }); t += len / v } return t }
+	const [dev] = F.add(1, { kind: 3, size: 2.6 }), [gw] = F.add(1, { kind: 5, size: 1.6 }), [agent, agent2] = F.add(2, { kind: 1, size: 1.3 })
+	F.at(dev, DEV); F.at(gw, GATE); F.at(agent, AGENT); F.at(agent2, AGENT2); F.focus = dev
+	// the spine runs from the device away from the viewer; every page is drawn out of its near end: along the foot, up the fore-edge and back along the top
+	const spine = run(dev, V(0, 0, H / 2), 3, 0).slice(-1)
+	spine.push(...run(spine[0], V(0, 0, -H / 2), 20, 1))
+	const pages = REST.map((_, k) => { const foot = run(spine[0], on(k, W, H / 2), 16, 1), fore = run(foot.at(-1), on(k, W, -H / 2), 20, 1), top = run(fore.at(-1), V(0, 0, -H / 2), 16, 1); return { fore, top, ring: [spine[0], ...foot, ...fore, ...top, ...spine.slice(0, -1).reverse()], all: [...foot, ...fore, ...top] } })
+	// the rules of the pages that lie open. The page that turns shows its front until it stands edge-on, then its back; it uncovers the next page and covers the one it lands on
+	const rules = (k, text, left, life) => text.map((row, i) => {
+		if (!row) return null
+		const [a, b] = F.add(2, { kind: 4, size: 0 }), w = W - 2 * M, u = left ? W - M - row[0] * w : M + row[0] * w, z = (i - (ROWS - 1) / 2) * PITCH
+		F.at(a, on(k, u, z)); F.at(b, on(k, u + (left ? -1 : 1) * row[1] * w, z))
+		pages[k].all.push(a, b)
+		const { on: t = -1, off = 1e9 } = life(i)
+		F.link(a, b, 0, 0, { on: t, off })
+		return { a, b, z }
+	})
+	const edge = T.turn + FLAT * (T.land - T.turn)
+	rules(TURN - 1, TEXT.left, true, i => ({ on: T.rules + i * 0.05, off: T.land - 0.1 }))
+	rules(TURN, TEXT.front, false, i => ({ on: T.rules + i * 0.05, off: edge - 0.06 }))
+	rules(TURN, TEXT.back, true, i => ({ on: edge + i * 0.012 }))
+	const next = rules(TURN + 1, TEXT.next, false, i => ({ on: T.turn + 0.2 + i * 0.04, off: i === EDIT ? T.put : 1e9 }))
+	// the page that has come over lands with a small bounce, hinged on the spine
+	if (deg === LANDS) for (const id of pages[TURN].all) { const p = at(id); F.kick(id, { at: T.land, by: V(Math.sin(deg * RAD), -Math.cos(deg * RAD), 0).multiplyScalar(Math.hypot(p.x, p.y) * 0.07) }) }
+	// the connection: a dot leaves the device and draws the line to the gateway, which has stood there all along with its agent
+	const hops = [dev, ...F.add(HOPS - 1, { kind: 4, size: 0 }), gw], hop = DEV.distanceTo(GATE) / HOPS
+	for (let k = 1; k <= HOPS; k++) { F.at(hops[k], DEV.clone().lerp(GATE, k / HOPS)); F.link(hops[k - 1], hops[k], 1, SPEED / hop, { on: T.link + ((k - 1) * hop) / SPEED }) }
+	F.when(gw, { on: 0.6, flash: T.link + (HOPS * hop) / SPEED }); F.when([agent, agent2], { on: 0.8 })
+	F.link(gw, agent, 1, 0, { on: 0.8 }); F.link(gw, agent2, 1, 0, { on: 0.8 })
+	// a call: one dot from the agent through the gateway and along the line to the device
+	const call = (t, every, lit) => send([agent, ...hops.toReversed()], t, every, SPEED, lit), call2 = t => send([agent2, ...hops.toReversed()], t, 0, SPEED * QUICK)
+	// what goes back: one dot per rule, from the rule to the spine, down the spine to the device and along the line to the agent
+	const home = i => [next[i].a, ...spine.slice(0, Math.round((H / 2 - next[i].z) / (H / 20)) + 1).reverse(), ...hops, agent]
+	const back = (i, t, every) => send(home(i), t, every)
+	// the first call: the device answers, the page turns, then the three rules light up one after another and go.
+	// The call's way stays lit until the last rule's dot is back at the agent; it is drawn before the dots that go back, so they run over it
+	const reads = READ.map((i, j) => T.read + j * 0.18), lit = Math.max(...READ.map((i, j) => reads[j] + 0.3 + legs(home(i)).reduce((s, l) => s + l[2], 0) / SPEED))
+	call(T.call, 0, lit); F.when(dev, { flash: T.turn })
+	READ.forEach((i, j) => {
+		F.link(next[i].a, next[i].b, 3, 0, { on: reads[j], off: i === EDIT ? T.put : 1e9 })
+		back(i, reads[j] + 0.3)
+	})
+	// the second call: the device rewrites one rule where it stands, and one dot goes back. The rule runs to end2, where the second agent's edit cuts it, and on in a tail of short pieces
+	call(T.again)
+	const old = next[EDIT], [end2, ...tail] = F.add(1 + TAIL, { kind: 4, size: 0 })
+	const along = s => at(old.a).lerp(at(old.b), s / TEXT.next[EDIT][1])
+	F.at(end2, along(MERGED))
+	tail.forEach((id, k) => F.at(id, along(MERGED + ((LONGER - MERGED) * (k + 1)) / TAIL)))
+	// the second agent's edit of the same rule: changes to one file run one at a time, so it waits at the device while the first edit holds the file.
+	// An edit holds the file: a line runs round its page from the spine's foot in LOCK seconds, and runs back when it lets go
+	const ring = pages[TURN + 1].ring, len = ring.slice(1).map((id, k) => at(ring[k]).distanceTo(at(id))), all = len.reduce((a, b) => a + b)
+	const hold = (on, off) => { let s = 0; len.forEach((l, k) => { F.link(ring[k], ring[k + 1], 3, 0, { on: on + (LOCK * s) / all, off: off + (LOCK * (all - s - l)) / all, pace: all / (LOCK * l) }); s += l }) }
+	const down = [old.a, ...spine.slice(0, Math.round((H / 2 - old.z) / (H / 20)) + 1).toReversed(), ...hops]
+	const [wait] = F.add(1, { kind: 4, size: 1.5, hot: 1 }); F.at(wait, at(hops[3]))
+	T.wait = send([agent2, ...hops.toReversed().slice(0, -3)], T.other)
+	F.when(wait, { on: T.wait, off: T.go })
+	hold(T.write, T.free)
+	// once the file is free it takes it and checks the rule it read: the rule has changed, so it writes nothing, lets go and is refused
+	T.in = send(hops.slice(0, 4).toReversed(), T.go)
+	hold(T.in, T.in + 0.3)
+	// its exchanges from here run at QUICK times the pace: the refusal, a fresh read of the rule, and the next edit, which lands on what is there now
+	T.told = send([dev, ...hops.slice(1), agent2], T.in + 0.3, 0, SPEED * QUICK)
+	T.ask = call2(T.told)
+	T.know = send([...down, agent2], T.ask + 0.05, 0, SPEED * QUICK)
+	// each edit writes only inside its hold and answers as it lets go. The second agent's edit checks the rule first and withdraws the tail once the check has passed
+	T.write2 = call2(T.know); T.fresh = T.write2 + 0.7; T.cut = T.fresh + 0.15; T.free2 = T.cut + CUT
+	const pen = LONGER / 0.3 // the first edit draws the whole rule in 0.3 s, at one pace across its pieces
+	F.link(old.a, end2, 3, 0, { on: T.put, pace: pen / MERGED })
+	tail.forEach((id, k) => F.link(k ? tail[k - 1] : end2, id, 3, 0, { on: T.put + (MERGED + ((LONGER - MERGED) * k) / TAIL) / pen, off: T.cut + (CUT * (TAIL - 1 - k)) / TAIL, pace: (pen * TAIL) / (LONGER - MERGED) }))
+	hold(T.write2, T.free2)
+	back(EDIT, T.free)
+	T.done = send([...down, agent2], T.free2, 0, SPEED * QUICK)
+	// afterwards a call comes along now and then and a few dots go back; the book lies still
+	T.idle = T.done + 0.8
+	const t = call(T.idle, EVERY)
+	READ.forEach((i, j) => back(i, t + 0.3 + j * 0.18, EVERY))
+	return { F, dev, gw, agent, agent2, wait, book: pages[0].fore[4], read: pages[TURN + 1].top[5] }
+}
+const K = Array.from({ length: FRAMES }, (_, k) => make(REST[TURN] + ((LANDS - REST[TURN]) * k) / (FRAMES - 1)))
+for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-12', k0 = K[0], slide = document.querySelector(S)
+// a label with data-at stands on the connection, that share of the way from the device to the gateway
+for (const el of document.querySelectorAll(`${S} .lab`)) {
+	if (el.dataset.at) el.dataset.edge = `${k0.dev},${k0.gw}`
+	else el.dataset.node = k0[el.dataset.mark]
+}
+
+// the icons on the page clock, one at a time over the connection. The lock shows while an edit holds the file, and opens as it lets go: the first edit, the second agent's check, its edit after the fresh read.
+// A check's outcome takes the lock's place: the rule has changed since the second agent read it, so it lets go first; after the fresh read the rule is as it read it
+const STALE = T.in + 0.4, HELD = [[T.write, T.free, T.free + 0.1], [T.in, T.in + 0.3, STALE], [T.write2, T.free2, T.fresh]] // takes the file, lets it go, the lock gives way
+const [lock, stale, fresh] = ['lock', 'stale', 'fresh'].map(m => slide.querySelector(`.icon[data-mark="${m}"]`)), shackle = lock.querySelector('.shackle')
+const ui = t => {
+	const held = HELD.find(([a, , gone]) => t >= a && t < gone + 0.15)
+	lock.style.opacity = held ? seg(t, held[0], held[0] + 0.15) * (1 - seg(t, held[2], held[2] + 0.15)) : 0
+	shackle.style.transform = `translateY(${held ? -3 * seg(t, held[1], held[1] + 0.1) : 0}px)`
+	stale.style.opacity = seg(t, STALE, STALE + 0.15) * (1 - seg(t, T.write2, T.write2 + 0.15))
+	fresh.style.opacity = seg(t, T.fresh, T.fresh + 0.15)
+}
+
+// it comes in from straight above, where the book is a flat plan, and drops to a slanted view in which the pages stand off the desk; the book lies turned, right of the text, so that the page that turns clears it
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.52 + 0.004 * drift(t), el = 0.85 + 0.6 * (1 - e)
+	const look = V(0, 40, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.34)), look, fov: 30, shift: [341, 72] }
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [26, 16, 13, 12, 5, 13], uLnWidth: [0.9, 1.3, 1.0, 2.0], uLnAlpha: [0.9, 0.95, 0.8, 1] },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the icons follow only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t)
+		if (t < T.turn) {
+			const g = seg(t, 0.45, 1.9)
+			if (!prev) return { A: K[0].F, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: K[0].F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		}
+		// the page turns about the spine: frames a fixed angle apart, so it keeps its width on the way over
+		const u = seg(t, T.turn, T.land), p = u * u * (3 - 2 * u) * (FRAMES - 1), i = Math.min(FRAMES - 2, Math.floor(p))
+		return { A: K[i].F, B: K[i + 1].F, m: linear(p - i), cam: c }
+	},
+})
+</script>

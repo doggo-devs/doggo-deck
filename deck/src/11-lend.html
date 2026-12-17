@@ -1,0 +1,101 @@
+<section class="slide paper" id="s-11" data-chapter="自有设备" data-hold="9" data-still="7.45">
+	<div class="head right">
+		<div class="h" data-split>设备按能力授权，<br>权限可<b>即时撤回</b></div>
+		<div class="sub" data-split style="--steps: 2.4s 3.7s 7s">服务器、电脑、手机等设备被显式授权后<br>智能体才可调用用户指定的能力<br>调用前即阻拦人、智能体、项目越界意图</div>
+	</div>
+	<div class="lab me" data-split data-mark="me" data-dx="-30" data-dy="27">用户</div>
+	<div class="lab" data-split data-mark="own" data-dx="112" data-dy="-18" style="--at: 1700ms">用户的设备</div>
+	<div class="lab" data-split data-mark="zone" data-dx="-12" data-dy="-62" style="--at: 1500ms">项目</div>
+	<div class="lab ok" data-split data-mark="lent" data-dx="24" data-dy="-20" style="--at: 2500ms">授权</div>
+	<div class="lab" data-split data-mark="agent" data-dx="18" data-dy="-36" style="--at: 3700ms">智能体</div>
+	<div class="lab" data-split data-mark="back" data-dx="24" data-dy="-20" style="--at: 6200ms">收回</div>
+	<div class="lab bad" data-split data-mark="miss" data-dx="16" data-dy="-2" style="--at: 7000ms">被拒绝</div>
+</section>
+
+<script>
+// an abacus: one rod per member, the member at its near end, his devices as beads; past the beam is the project. A bead pushed past the beam is lent and stays on its owner's rod; the owner pulls one back, and the next call to it runs to an empty place
+const RODS = 8, PITCH = 132, NEAR = 290, BEAM = -110, FAR = -500, BEAD = 70
+const OWN = [2, 3, 2, 4, 3, 2, 3, 2]                                                  // devices per member, nearest first
+const LEND = [[0, 1], [1, 2], [2, 1], [3, 2], [3, 3], [4, 2], [6, 1], [6, 2]]         // [rod, bead]; a rod's farthest beads go first, rod after rod from the left
+const USE = [[0, 0], [0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 6], [4, 7]], BACK = 5 // [agent, index into LEND]; BACK: the lent bead its owner pulls back, the only one its agent uses
+const T = { lend: 2.1, in: 3.6, back: 5.6, home: 6.2, miss: 7.0 }, LAP = 7
+const GIVERS = [...new Set(LEND.map(([r]) => r))], PUSH = (T.in - T.lend) / GIVERS.length
+const x = r => (r - (RODS - 1) / 2) * PITCH
+const slot = li => BEAM - 76 - LEND.slice(0, li).filter(([r]) => r === LEND[li][0]).length * BEAD
+// stage: how many members have pushed their beads over; one more for the bead pulled back
+const make = stage => {
+	const F = figure(), W = (RODS * PITCH) / 2 + 10, ZN = NEAR + 40, ALONG = 26, UP = 20
+	// a line in short even steps from the particle `last` to b, so that it is drawn at one pace; returns the steps' ids
+	const run = (last, b, n, cls) => { const a = V().fromArray(F.pos, last * 3); return Array.from({ length: n }, (_, k) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, a.clone().lerp(b, (k + 1) / n)); F.stem(id, last); F.link(last, id, cls); return (last = id) }) }
+	const people = F.add(RODS, { kind: 0 })
+	const agents = F.add(5, { kind: 1, size: 1.6 })
+	// the frame, two lines thick: from the near left corner one pen goes along the members' edge and up the right side, the other up the left side and along the far edge
+	const [near, left, far] = [0, 16].map(o => {
+		const [c] = F.add(1, { kind: 4, size: 0 })
+		F.at(c, -W - o, 0, ZN + o)
+		const near = run(c, V(W + o, 0, ZN + o), ALONG, 1), left = run(c, V(-W - o, 0, FAR - o), UP, 1)
+		run(near.at(-1), V(W + o, 0, FAR - o), UP, 1)
+		return [near, left, run(left.at(-1), V(W + o, 0, FAR - o), ALONG, 1)]
+	})[0]
+	// the beam, two lines thick, leaves the left side where the pen passes it
+	for (const z of [BEAM, BEAM - 16]) { const [c] = F.add(1, { kind: 4, size: 0 }); F.at(c, -W, 0, z); F.stem(c, left[Math.round(((ZN - z) / (ZN - FAR)) * UP) - 1]); run(c, V(W, 0, z), ALONG, 1) }
+	// a member stands on the near edge where the pen passes; his rod runs from him to the far edge
+	const edge = px => Math.max(0, Math.round(((px + W) / (2 * W)) * ALONG) - 1)
+	const rods = people.map((p, r) => { F.at(p, x(r), 0, ZN); F.stem(p, near[edge(x(r))]); return run(p, V(x(r), 0, FAR), UP, 0) })
+	// beads: at home they stack up from the member; a lent one keeps the place past the beam it took. Each comes to rest with a small swing where it stops
+	const beads = OWN.map(n => F.add(n, { kind: 3, size: 3.4 }))
+	OWN.forEach((n, r) => beads[r].forEach((id, b) => {
+		const li = LEND.findIndex(([lr, lb]) => lr === r && lb === b), turn = GIVERS.indexOf(r)
+		const away = li >= 0 && turn < stage && !(stage > GIVERS.length && li === BACK)
+		const home = NEAR - 40 - b * BEAD
+		F.at(id, x(r), 0, away ? slot(li) : home)
+		F.stem(id, rods[r][Math.ceil((ZN - home) * UP / (ZN - FAR)) - 1])
+		if (away) F.kick(id, { at: T.lend + (turn + 1) * PUSH, by: V(0, 0, -13.5) })
+		else if (li === BACK && stage > GIVERS.length) F.kick(id, { at: T.home, by: V(0, 0, 12) })
+	}))
+	agents.forEach((a, k) => { const px = (k - 2) * 1.6 * PITCH; F.at(a, px, 0, FAR + 80); F.stem(a, far[edge(px)]) })
+	// calls: each agent's line to a lent bead, drawn once the beads are in. A call is one dot down the line, twice before the bead goes back and then once a lap
+	const [gap] = F.add(1, { kind: 4, size: 0 })
+	F.at(gap, x(LEND[BACK][0]), 0, slot(BACK))
+	USE.forEach(([a, li], k) => {
+		const gone = li === BACK, id = beads[LEND[li][0]][LEND[li][1]], lag = (k % 3) * 0.14
+		const tone = li === 0 ? 1 : 0 // the call to the bead the grant's label names
+		F.link(agents[a], id, 3, 0, { on: T.in + 0.1 + k * 0.06, off: gone ? T.back : 1e9, tone })
+		for (const t of [T.in + 0.4, T.in + 1.5]) F.link(agents[a], id, 0, 2.2, { on: t + lag, off: 0, tone })
+		// the bead pulled back: the next call draws a dashed line to the place it left and ends there; so does every later one
+		if (gone) F.link(agents[a], gap, 2, 2.2, { on: T.miss, tone: 2 })
+		F.link(agents[a], gone ? gap : id, 0, 2.2, { on: T.miss + (gone ? LAP : 0.2 + lag), off: 0, every: LAP, tone: gone ? 2 : tone })
+	})
+	F.when(people[LEND[BACK][0]], { flash: T.back - 0.1 })
+	return { F, people, agents, beads, corner: left.at(-1), gap }
+}
+const K = Array.from({ length: GIVERS.length + 2 }, (_, s) => make(s))
+for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-11', k0 = K[0]
+const mark = { me: k0.people[0], own: k0.beads[7][0], zone: k0.corner, lent: k0.beads[0][1], agent: k0.agents[1], back: k0.beads[LEND[BACK][0]][LEND[BACK][1]], miss: k0.gap }
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// almost straight down on the board, from the members' side: it comes in tilted and stands up to face the viewer; the shift lens keeps it square while it stands in the left of the stage
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.2)), az = -0.3 * (1 - e), el = 1.17 - 0.45 * (1 - e) - 0.004 * drift(t)
+	const look = V(0, 0, -85)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.12)), look, fov: 30, shift: [-385, -28] }
+}
+const ease = u => linear(u * u * (3 - 2 * u))
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [24, 15, 12, 10, 5, 12], uLnWidth: [1.2, 2.0, 1.3, 1.8], uLnAlpha: [0.62, 0.9, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.4 },
+	pose(t, prev) {
+		const c = cam(t), F0 = K[0].F
+		if (t < T.lend) {
+			const g = seg(t, 0.45, 1.95)
+			if (!prev) return { A: F0, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		}
+		// the members push their beads over one after another; later one of them pulls a bead back
+		if (t < T.in) { const p = (t - T.lend) / PUSH, i = Math.floor(p); return { A: K[i].F, B: K[i + 1].F, m: ease(p - i), cam: c } }
+		const n = GIVERS.length
+		return { A: K[n].F, B: K[n + 1].F, m: ease(seg(t, T.back, T.home)), cam: c }
+	},
+})
+</script>

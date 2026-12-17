@@ -1,0 +1,128 @@
+<section class="slide paper" id="s-17" data-chapter="安全可控" data-hold="12" data-still="9.4">
+	<div class="head low" style="left: 1040px">
+		<div class="h" data-split>配置和指令链逐级继承</div>
+		<div class="sub" data-split style="--steps: 2s 3.1s 4s">网关设定默认值和可用区间后<br>平台、项目、对话各层级自动继承<br>或由该层级所有者与管理员按需覆盖</div>
+	</div>
+	<div class="lab" data-split data-plate="0" style="--at: 600ms">网关</div>
+	<div class="lab" data-split data-plate="1" style="--at: 850ms">平台</div>
+	<div class="lab" data-split data-plate="2" style="--at: 1100ms">空间</div>
+	<div class="lab" data-split data-plate="3" data-corner="0" data-dx="-75" data-dy="12" style="--at: 1350ms">项目</div>
+	<div class="lab" data-split data-plate="4" data-corner="0" data-dx="-75" data-dy="-20" style="--at: 1600ms">对话</div>
+	<div class="lab" data-split data-mark="cwd" data-dx="16" data-dy="-26" style="--at: 2100ms">工作目录</div>
+	<div class="lab" data-split data-mark="agent" data-dx="-160" data-dy="-52" style="--at: 2000ms">默认智能体</div>
+	<div class="lab" data-split data-mark="memo" data-dx="40" data-dy="18" style="--at: 2950ms">备忘录</div>
+	<div class="lab" data-split data-mark="project" data-dx="-312" data-dy="-20" style="--at: 4100ms">项目另设默认智能体</div>
+	<div class="lab" data-mark="head" data-dy="-20">对话 · 空 · 沿用「项目」</div>
+</section>
+
+<script>
+// five plates from the gateway down to one conversation; a setting is a plumb line that falls from the plate that sets it, and a nearer plate that sets its own stops the line
+// the memo tab is a line card standing in the figure's space at the upper right; it reads the conversation's chain one layer at a time: the conversation inherits the project's memo,
+// its owner writes one for it, and one layer up the project's is covered. The card's head names the layer and its state; its body draws each line of the memo as a short line, without words
+const F = figure()
+const SIZE = [[756, 516], [618, 424], [488, 336], [364, 250], [244, 168]], GAP = 145, T1 = 4.0, T2 = 7.4
+const people = F.add(2, { kind: 0 })
+const y = k => -k * GAP
+// plates: unseen corners, each stemming from the corner above, so the stack unfolds downward
+const corner = SIZE.map(([w, d], k) => {
+	const ids = F.add(4, { kind: 4, size: 0 })
+	ids.forEach((id, c) => { F.at(id, (c === 0 || c === 3 ? -1 : 1) * w / 2, y(k), (c < 2 ? 1 : -1) * d / 2); F.link(id, ids[(c + 1) % 4], 1) })
+	return ids
+})
+corner.forEach((ids, k) => k && ids.forEach((id, c) => F.stem(id, corner[k - 1][c])))
+// a faint ruling gives each plate a surface: lines across at even steps, grown out of the plate's first corner
+SIZE.forEach(([w, d], k) => {
+	for (const [n, ax] of [[8, 0], [5, 1]]) for (let q = 1; q < n; q++) {
+		const [a, b] = F.add(2, { kind: 4, size: 0 }), u = (q / n - 0.5) * (ax ? d : w)
+		if (ax) { F.at(a, -w / 2, y(k), u); F.at(b, w / 2, y(k), u) } else { F.at(a, u, y(k), d / 2); F.at(b, u, y(k), -d / 2) }
+		F.stem(a, corner[k][0]); F.stem(b, corner[k][0]); F.link(a, b, 0)
+	}
+})
+// plumb lines: where each one crosses each plate
+const P = 3, A = 4 // the project's plate and the conversation's
+const AT = [[-84, 38], [0, -44], [84, 38]], FROM = [0, 0, P] // the plate that first sets each one
+const START = [2, 2.1, 2.6], HOP = 0.34, reaches = (j, k) => START[j] + (k - FROM[j]) * HOP
+const pass = AT.map(([x, z], j) => SIZE.map((_, k) => {
+	const [id] = F.add(1, { kind: 4, size: 1, alpha: k < FROM[j] ? 0 : 0.75 })
+	F.at(id, x, y(k), z); F.when(id, { on: reaches(j, k) }); return id
+}))
+const value = (j, k, opt) => { const [id] = F.add(1, { kind: 4, size: 2.4, ...opt }); F.at(id, AT[j][0], y(k), AT[j][1]); return id }
+const drop = (j, k, off) => F.link(pass[j][k], pass[j][k + 1], 1, 1 / HOP, { on: reaches(j, k), off })
+// 1 the working directory: the gateway's default reaches the conversation untouched
+const top1 = value(1, 0); F.when(top1, { on: START[1] })
+for (let k = 0; k < A; k++) drop(1, k)
+const end1 = value(1, A); F.when(end1, { on: reaches(1, A) })
+// 0 the default agent: the gateway's, until the project sets its own; from then the project's value runs down
+const top0 = value(0, 0); F.when(top0, { on: START[0] })
+for (let k = 0; k < A; k++) drop(0, k, k === P ? T1 : undefined)
+const own0 = value(0, P, { hot: 1 }); F.when(own0, { on: T1, flash: T1 + 0.05 })
+F.link(pass[0][P], pass[0][A], 3, 1.6, { on: T1 + 0.15 })
+const end0 = value(0, A); F.when(end0, { on: reaches(0, A), flash: T1 + 0.75 })
+// 2 the memo: the project's, until the conversation's owner writes one for it; the line from above stays but no longer counts
+const top2 = value(2, P)
+drop(2, P, T2)
+F.link(pass[2][P], pass[2][A], 2, 0, { on: T2 })
+const own2 = value(2, A, { hot: 1 }); F.when(own2, { on: T2, flash: T2 + 0.05 })
+// the panel shows a layer, and the memo line lights where it crosses that plate: the conversation's layer as the panel opens, the project's when it steps there
+const U = { open: 4.8, edit: 6.2, type: [6.6, 7.1], up: 8.6 }
+F.when(pass[2][A], { on: reaches(2, A), flash: U.open + 0.1 })
+// the members who set them stand at the plate's edge
+F.at(people[0], -SIZE[P][0] / 2 - 70, y(P), AT[0][1]); F.when(people[0], { on: T1 - 0.5 })
+F.link(people[0], pass[0][P], 3, 1.8, { on: T1 - 0.35, off: T1 + 0.5 })
+F.at(people[1], AT[2][0], y(A), SIZE[A][1] / 2 + 80); F.when(people[1], { on: U.edit - 0.2 })
+F.link(people[1], pass[2][A], 3, 2.2, { on: T2 - 0.35, off: T2 + 0.5 })
+// the card faces the camera at the still, beside the stack and above the gateway's plate; a leader in the frame's line ties its lower left corner to the layer it shows, where the memo line crosses that plate
+const AZ = 0.4 - 0.01 * drift(9.4), EL = 0.35, u = V(Math.cos(AZ), 0, -Math.sin(AZ)), v = V(Math.sin(EL) * Math.sin(AZ), -Math.cos(EL), Math.sin(EL) * Math.cos(AZ)), CW = 520, CH = 360, HEAD = 0.2, PEN = 2400
+const card = plane(F, { at: u.clone().multiplyScalar(630).setY(161), u, v, w: CW, h: CH }), foot = card.bend(0, 1)
+// a leader, one pen at PEN: from a crossing on plate k along the plate to its right corner, then up to the card's corner; at `off` it goes back from the card's end into the crossing; returns when it reaches the card
+const pt = id => V().fromArray(F.pos, id * 3)
+const leader = (from, k, on, off) => {
+	const [a, b] = [[from, corner[k][2]], [corner[k][2], foot]].map(([p, q]) => [p, q, pt(p).distanceTo(pt(q)) / PEN])
+	F.link(a[0], a[1], 1, 0, { on, off: off && off + b[2], pace: 1 / a[2] })
+	F.link(b[0], b[1], 1, 0, { on: on + a[2], off, pace: 1 / b[2] })
+	return on + a[2] + b[2]
+}
+// one pen runs from the conversation's crossing to the corner, up to the head's corner and round the frame, then draws the head's line;
+// it leaves from own2, which rests where pass[2][A] does, so the leader stays when that one swings loose; one layer up it goes back into the plate and a new one comes from the project's
+const lit = leader(own2, A, U.open, U.up), headed = lit + CH / PEN
+card.path([[0, 1], [0, 0], [1, 0], [1, 1]], 1, { on: lit, speed: PEN, close: true })
+card.line(0, HEAD, 1, HEAD, 0, { on: lit + 0.5, speed: PEN })
+F.when(top2, { on: START[2], flash: leader(top2, P, U.up) })
+// the edit opens on the project's three lines, and a fourth is typed; one layer up the fourth goes and the three are the project's, dashed as the memo line that no longer counts
+const ROW = [0.36, 0.52, 0.68, 0.84], LEN = [0.78, 0.6, 0.7, 0.66], line = k => [card.bend(0.08, ROW[k]), card.bend(0.08 + LEN[k], ROW[k])]
+;[0, 1, 2].forEach(k => { const [a, b] = line(k); F.link(a, b, 1, 0, { on: U.edit + k * 0.12, off: U.up }); F.link(a, b, 2, 0, { on: U.up }) })
+card.line(0.08, ROW[3], 0.08 + LEN[3], ROW[3], 1, { on: U.type[0], speed: (LEN[3] * CW) / (U.type[1] - U.type[0]), off: U.up })
+// what each change leaves moving: the project's new line sways once its value lands on the conversation's plate; the line the conversation no longer takes swings loose of the new value
+F.kick([pass[0][A], end0], { at: T1 + 0.75, by: V(22, 0, 0) })
+F.kick(pass[2][A], { at: T2 + 0.1, by: V(0, 0, -26) })
+seal(F)
+const S = '#s-17'
+for (const el of document.querySelectorAll(`${S} .lab`)) {
+	if (el.dataset.plate) { el.dataset.node = corner[+el.dataset.plate][el.dataset.corner ?? 2]; el.dataset.dx ??= 20; el.dataset.dy ??= -22 }
+	else el.dataset.node = { cwd: top1, agent: top0, memo: own2, project: people[0], head: card.bend(0.04, HEAD / 2) }[el.dataset.mark]
+}
+
+// the card's head on the page clock, in the tab's words (memo.tsx's status): the conversation inherits, its memo is live once saved, the project's is covered; each state types in
+const slide = document.querySelector(S), head = slide.querySelector(".lab[data-mark=head]")
+const HEADS = [[headed, '对话 · 空 · 沿用「项目」'], [T2, '对话 · 生效中'], [U.up, '项目 · 被「对话」覆盖']]
+const ui = t => {
+	const [at, text] = HEADS.findLast(([at]) => at <= t) ?? HEADS[0], typed = text.slice(0, Math.max(0, Math.floor((t - at) / 0.028)))
+	if (head.textContent !== typed) head.textContent = typed
+}
+// the camera starts level with the stack, where the plates are four lines, then rises until they open
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.4 - 0.01 * drift(t), el = 0.02 + 0.33 * e, d = REF * 1.0
+	const right = V(Math.cos(az), 0, -Math.sin(az)), look = V(0, -2 * GAP - 4, 0).addScaledVector(right, 356)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d)), look, fov: 30 }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.6, 1.1, 1.0, 1.7], uLnAlpha: [0.13, 0.7, 0.5, 1], uLnDash: [0, 0, 7, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
+	pose(t, prev) {
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t), g = seg(t, 0.65, 2.3)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

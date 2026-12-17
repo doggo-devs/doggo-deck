@@ -1,0 +1,161 @@
+<section class="slide night" id="s-26" data-chapter="场景" data-hold="10.5" data-still="7.4">
+	<div class="head low">
+		<div class="who" data-split>三维制作</div>
+		<div class="h" data-split>导演要求重做<br>主管智能体委派任务</div>
+		<div class="sub" data-split style="--mark: 6.5s; --steps: 3s 5.3s">执行智能体各自修改建模、灯光和字幕<br>再到空闲的工作站上重渲 S07，并<b>自主完成交付</b></div>
+	</div>
+	<div class="quote" style="left: 1040px; top: 170px; width: 780px">
+		<div class="tail"><p><small>调度 · 11:59:21</small>只涉及 S07 这 1 个镜头：建模、灯光、字幕各一条意见。</p></div>
+		<div class="tail"><p><small>温以宁 · 11:59:37</small>按这个办，三个环节分头改。</p></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9M12 12v3"/></svg><span>派出 worker <b>建模</b>：把手倒角</span><small class="st"></small></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9M12 12v3"/></svg><span>派出 worker <b>灯光</b>：压主光补侧光</span><small class="st"></small></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9M12 12v3"/></svg><span>派出 worker <b>字幕</b>：对齐接触帧</span><small class="st"></small></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>建模</b> 的报告：把手倒角</span></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>灯光</b> 的报告：压主光补侧光</span></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>字幕</b> 的报告：对齐接触帧</span></div></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><path d="M12 19h8M4 17l6-6-6-6"/></svg><span class="cut">在 渲染工作站 02 上运行 <code>bun tools/render.ts S07 &amp;&amp; bun tools/check.ts &amp;&amp; git diff --stat</code></span><small class="st"></small></div></div>
+		<div class="tail"><p><small>调度 · 12:00:10</small>S07 已重渲，其余镜头没有变。</p></div>
+		<div class="tail"><pre>S06  近景  未变
+S07  特写  已更新
+S08  中景  未变
+共 10 个镜头：已更新 1，未变 9</pre></div>
+	</div>
+	<i class="leader" data-mark="ws" data-to="1040,170"></i>
+	<div class="lab me" data-split data-mark="me" data-dx="-44" data-dy="18">温以宁</div>
+	<div class="lab" data-split data-mark="lead" data-dx="-44" data-dy="-58" style="--at: 900ms">调度</div>
+	<div class="lab" data-split data-mark="ws" data-dx="-96" data-dy="-58" style="--at: 1300ms">渲染工作站 02</div>
+	<div class="lab done" data-split data-mark="w0" data-dx="12" data-dy="-58" style="--at: 2800ms">建模</div>
+	<div class="lab done" data-split data-mark="w1" data-dx="12" data-dy="-58" style="--at: 2900ms">灯光</div>
+	<div class="lab done" data-split data-mark="w2" data-dx="12" data-dy="-58" style="--at: 3000ms">字幕</div>
+	<div class="lab" data-split data-mark="s07" data-dx="-26" data-dy="54" style="--at: 2000ms">S07</div>
+	<div class="lab" data-split data-mark="s07" data-dx="37" data-dy="58" style="--at: 2100ms; --until: 6.4s"><small class="bad">退回</small></div>
+	<div class="lab" data-split data-mark="s07" data-dx="37" data-dy="58" style="--at: 6500ms"><small class="ok">已更新</small></div>
+	<div class="lab" data-split data-mark="s01" data-dx="-22" data-dy="34" style="--at: 1200ms"><small>S01</small></div>
+	<div class="lab" data-split data-mark="s10" data-dx="-22" data-dy="46" style="--at: 1700ms"><small>S10</small></div>
+</section>
+
+<style>
+/* rows open with the full gap and fold away to nothing; the quote's line starts at the leader, so nothing above the quote's top shows */
+#s-26 .quote { clip-path: inset(0 -200px -400px -40px); }
+#s-26:is(.active, .leaving) .quote > .tail:not(:has(pre)) { animation-name: s26-open, s26-shut; }
+@keyframes s26-open { to { grid-template-rows: 1fr; margin-top: 0; } }
+@keyframes s26-shut { from { grid-template-rows: 1fr; margin-top: 0; } to { grid-template-rows: 0fr; margin-top: -28px; } }
+#s-26 .quote .row { width: 100%; }
+/* the command is cut where the quote ends and faded there; the running clock stays at its right */
+#s-26 .quote .cut { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+#s-26 .quote .st { display: flex; align-items: center; gap: 8px; margin-left: 0; color: var(--acc); }
+#s-26 .quote .st:empty { display: none; }
+#s-26 .quote svg.spin { width: 20px; height: 20px; stroke: var(--acc); stroke-width: 1.6; }
+#s-26 .lab small { margin: 0; }
+/* the three workers have reported: their names go quiet with them */
+#s-26.active .lab.done { color: var(--mute); transition: color 0.3s 4.6s; }
+</style>
+
+<script>
+// a film of ten frames runs toward the viewer under the conversation's line, which is level with the eye: the director, the lead agent and the render workstation stand on it
+// the director sends frame 7 back; three workers hang from the line and each changes one thing; their reports reach the lead agent together
+// frame 7 alone leaves the film and hooks onto the line at the workstation and is rendered again; then it drops back into its place and the checklist walks all ten.
+// The line runs on from the workstation as the leader and turns down into the quote of the conversation
+const LAP = 8, STILL = 7.4, PHI = 0.771, CU = Math.cos(PHI), SU = Math.sin(PHI)
+const P = 141, FW = 125, FH = 70.3, YB = 294, S0 = -1178, STEPS = 8
+const T = { back: 1.8, out: 2.3, edit: 3.0, rep: 4.2, go: 5.0, lift: 5.3, dock: 6.2, shot: 6.5, lit: 6.9, home: 8.4, in: 9.3, walk: 9.6 }
+const REP = T.rep + 0.5 // the reports reach the lead
+// q: how far frame 7 is on its way from its place in the film (0) to the workstation (1)
+const make = q => {
+	const F = figure()
+	// a point in the film's plane, which passes under the workstation: s along the film, y up from the line
+	const at = (s, y) => V(s * CU, y, s * SU)
+	const bend = (p, from) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); if (from !== undefined) F.stem(id, from); return id }
+	// when a dot that runs the chain between t0 and t1 at an even pace reaches each of its nodes
+	const times = (ids, t0, t1) => {
+		const len = ids.slice(1).map((b, k) => V().fromArray(F.pos, b * 3).distanceTo(V().fromArray(F.pos, ids[k] * 3))), v = len.reduce((a, b) => a + b) / (t1 - t0)
+		return len.reduce((ts, l) => [...ts, ts.at(-1) + l / v], [t0])
+	}
+	// one dot runs the chain and leaves no line; with `lit` it draws its last step as it goes, and that line stays until lit and then fades
+	const trip = (ids, t0, t1, opt, lit = 0) => times(ids, t0, t1).slice(1).forEach((t, k, ts) => {
+		const from = k ? ts[k - 1] : t0
+		F.link(ids[k], ids[k + 1], 3, 1 / (t - from), { on: from, off: k === ts.length - 1 ? lit : 0, ...opt })
+	})
+	const [me] = F.add(1, { kind: 0 }), [lead] = F.add(1, { kind: 1, size: 1.15 }), [ws] = F.add(1, { kind: 3, size: 1.6 })
+	F.at(me, -595, 0, 0); F.at(lead, -510, 0, 0); F.at(ws, 0, 0, 0)
+	F.stem(lead, me); F.stem(ws, lead)
+	F.link(me, lead, 1); F.link(lead, ws, 1)
+	// the film: two rails, the heaviest lines of the page, and between them ten frames with a dot in each, the shot's rendered clip
+	const centre = k => at(S0 + k * P + FW / 2, FH / 2 - YB), slot = centre(6), dock = V(0, -FH / 2, 0)
+	const rails = [FH + 10, -10].map(y => { const a = bend(at(S0 - 10, y - YB), me), b = bend(at(S0 + 9 * P + FW + 10, y - YB), a); F.link(a, b, 2); return a })
+	let last = [rails[1], rails[1], rails[0], rails[0]]
+	const frames = Array.from({ length: 10 }, (_, k) => {
+		const c = k === 6 ? V(slot.x + (dock.x - slot.x) * q * q, slot.y + (dock.y - slot.y) * (2 - q) * q, slot.z + (dock.z - slot.z) * q * q) : centre(k)
+		const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j], n) => bend(c.clone().add(at((i * FW) / 2, (j * FH) / 2)), last[n]))
+		corners.forEach((id, n) => F.link(id, corners[(n + 1) % 4], 1))
+		const dots = F.add(k === 6 ? 2 : 1, { kind: 4, size: 1.4 })
+		for (const id of dots) { F.at(id, c); F.stem(id, corners[0]) }
+		last = corners
+		return { corners, dots }
+	})
+	const seven = frames[6], [old, fresh] = seven.dots
+	// 1 the director sends frame 7 back: its clip goes pale
+	trip([me, lead], T.back, T.back + 0.25, { tone: 2 })
+	F.when(old, { off: T.back + 0.25, dim: 0.3 }); F.tone[old] = 2; F.tone[fresh] = 1
+	// 2 three workers hang from the line, one each for the model, the light and the caption; each change lands on frame 7, and the three reports reach the lead agent together.
+	// A worker's thread lights as its dispatch runs down and fades when the lead receives its report.
+	const workers = [-435, -353, -271].map((x, k) => {
+		const top = bend(V(x, 0, 0)), [w] = F.add(1, { kind: 2 }), on = T.out + 0.3 + k * 0.1
+		F.at(w, x, -80, 0)
+		F.link(top, w, 0, 0, { on })
+		trip([lead, top, w], T.out + k * 0.1, on + 0.1, {}, REP)
+		F.when(w, { on: on + 0.05, off: T.rep + 0.4, dim: 0.3, flash: T.rep })
+		trip([w, bend(slot.clone().add(at(((k - 1) * FW) / 3, FH / 2)))], T.edit + k * 0.25, T.edit + 0.4 + k * 0.25)
+		trip([w, top, lead], T.rep, REP)
+		return w
+	})
+	F.when(lead, { flash: REP })
+	// 3 the lead agent calls the workstation and frame 7 is rendered there; back in its place it bobs, and the checklist walks the ten frames, again every lap
+	trip([lead, ws], T.go, T.go + 0.4)
+	F.when(ws, { flash: T.dock + 0.1 })
+	F.when(fresh, { on: T.dock + 0.25, flash: T.dock + 0.3 })
+	F.kick([...seven.corners, old, fresh], { at: T.in, by: V(0, -12, 0) })
+	trip(frames.map(f => f.dots[0]), T.walk, T.walk + 1.2, { every: LAP })
+	return { F, me, lead, ws, w0: workers[0], w1: workers[1], w2: workers[2], s07: old, s01: frames[0].dots[0], s10: frames[9].dots[0] }
+}
+const K = Array.from({ length: STEPS + 1 }, (_, k) => make(k / STEPS)), k0 = K[0], FR = K.map(k => k.F)
+for (const F of FR) { F.edges = k0.F.edges; seal(F) }
+const S = '#s-26'
+for (const el of document.querySelectorAll(`${S} [data-mark]`)) el.dataset.node = k0[el.dataset.mark]
+
+// the camera comes down from the film's front to the height of the conversation's line, so the leader continues it level. Afterwards it only breathes in and out
+const cam = t => {
+	const e = outExpo(seg(t, 0.2, 2.6)), az = -0.5 * (1 - e), el = 0.45 * (1 - e), dist = REF * (1 + 0.25 * (1 - e) + 0.01 * Math.sin((t - STILL) / 4))
+	return { pos: V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist), look: V(), fov: 30, shift: [-200, -370] }
+}
+const ease = x => x * x * (3 - 2 * x)
+// the quote on the page clock, a row at its beat on the figure: the judgment as the figure stands, the go-ahead as it leaves the member, a dispatch as its worker hangs from the line;
+// the dispatches fold as the workers report and the reports come in as they reach the lead agent; the render's call as frame 7 lifts, the answer as it shows 已更新, the check after it.
+// A row folds at the top when a newer one would make the quote hold more than five; a clock runs RATE times the page's, so the clocks fit the stamps
+const RATE = 8
+const ROWS = [[1.2, T.lift], [T.back, T.shot], ...[0, 1, 2].map(k => [T.out + 0.3 + k * 0.1, T.rep + 0.4]), ...[0, 1, 2].map(() => [REP]), [T.lift], [T.shot], [T.lit]]
+const RUN = [...[0, 1, 2].map(k => [T.out + 0.3 + k * 0.1, T.rep + 0.4]), [T.lift, T.dock]]
+const slide = document.querySelector(S), quote = slide.querySelector('.quote'), marks = [...quote.querySelectorAll('.st')]
+;[...quote.children].forEach((el, k) => { el.style.setProperty('--at', `${ROWS[k][0]}s`); if (ROWS[k][1]) el.style.setProperty('--until', `${ROWS[k][1]}s`) })
+slide.querySelector('.leader').style.setProperty('--at', '1.2s')
+// a running call: the spinner's eight spokes, stepped an eighth of a turn each 1/8 s, and the time it has run
+const spokes = Array.from({ length: 8 }, (_, q) => `<line x1="7" y1="1.5" x2="7" y2="4" transform="rotate(${q * 45} 7 7)" opacity="${0.3 + q * 0.1}"/>`).join('')
+const ui = t => RUN.forEach(([a, b], k) => {
+	const st = marks[k], key = t >= a && t < b ? Math.floor(t * 8) : -1
+	if (st.dataset.k === String(key)) return
+	st.dataset.k = key
+	st.innerHTML = key < 0 ? '' : `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:${String(Math.floor((t - a) * RATE)).padStart(2, '0')}`
+})
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [28, 20, 24, 12, 6, 12], uLnWidth: [0.9, 1.5, 2.4, 1.6], uLnAlpha: [0.6, 0.95, 0.95, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2100, 4400), uFogMax: 0.6, uDof: 3 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the screen follows only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t), g = seg(t, 0.45, 1.6)
+		if (t >= T.lift) return { ...between(FR, STEPS * (t < T.home ? ease(seg(t, T.lift, T.dock)) : 1 - ease(seg(t, T.home, T.in)))), cam: c }
+		if (!prev) return { A: k0.F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: k0.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.8))) }
+	},
+})
+</script>

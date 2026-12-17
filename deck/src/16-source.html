@@ -1,0 +1,170 @@
+<section class="slide night" id="s-16" data-chapter="安全可控" data-hold="11" data-still="7.55">
+	<div class="head right" style="left: 1040px">
+		<div class="h" data-split>源码交付与<b>内网部署</b></div>
+		<div class="sub" data-split style="--steps: 1.6s 2.4s 4.4s">按 Apache-2.0 许可交付服务端源码部署<br>用户可在 SDK 接口以多种形式深度拓展<br>系统自动编译新版本二进制让设备更新</div>
+	</div>
+	<div class="lab" data-split data-mark="gate" data-dx="-48" data-dy="-84" style="--at: 3700ms; text-align: center">网关<br><small style="margin: 0">全部源码</small></div>
+	<div class="lab" data-split data-mark="free" data-dx="-163" data-dy="-22" style="--at: 3900ms">网关可在内网独立运行</div>
+	<div class="lab" data-split data-mark="host" data-at="0.56" data-dx="-105" data-dy="40" style="--at: 800ms">私有或内网服务端</div>
+	<div class="lab" data-split data-mark="dev0" data-dx="-66">Linux x64</div>
+	<div class="lab" data-split data-mark="dev1" data-dx="-88">Linux ARM64</div>
+	<div class="lab" data-split data-mark="dev2" data-dx="-90">Windows x64</div>
+	<div class="lab" data-split data-mark="bin" data-at="0.5" data-dx="-55" data-dy="62">设备程序</div>
+	<div class="lab" data-split data-mark="check" data-dx="-168" data-dy="181">校验 sha256 后换上新版</div>
+	<div class="lab tick" data-mark="tick0"><svg data-i="ok"></svg></div>
+	<div class="lab tick" data-mark="tick1"><svg data-i="ok"></svg></div>
+	<div class="lab tick" data-mark="tick2"><svg data-i="ok"></svg></div>
+	<div class="lab" data-split data-stone="0" style="--at: 1600ms"><small>平台接入</small></div>
+	<div class="lab" data-split data-stone="1" style="--at: 2000ms"><small>模型接口</small></div>
+	<div class="lab" data-split data-stone="2" style="--at: 2400ms"><small>新增工具</small></div>
+	<div class="lab" data-split data-stone="3" style="--at: 2800ms"><small>服务端插件</small></div>
+	<div class="lab" data-split data-stone="4" style="--at: 3700ms"><small>对话引擎</small></div>
+	<div class="lab" data-split data-stone="5" style="--at: 2800ms"><small>权限规则</small></div>
+	<div class="lab" data-split data-stone="6" style="--at: 2400ms"><small>MCP, Skill</small></div>
+	<div class="lab" data-split data-stone="7" style="--at: 2000ms"><small>端侧应用</small></div>
+	<div class="lab" data-split data-stone="8" style="--at: 1600ms"><small>UI 界面</small></div>
+</section>
+
+<style>
+#s-16 .lab[data-stone] { width: 200px; margin-left: -100px; text-align: center; }
+#s-16 .lab[data-stone] small { margin: 0; }
+/* the check that the bytes match the sha256 the gateway gave */
+#s-16 .tick { opacity: 0; text-shadow: none; }
+#s-16 .tick svg { display: block; width: 38px; height: 38px; fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+
+<script>
+// a stone arch on a slab, the enterprise's own machine: nine stones, each a part of the system, laid from both feet up along a dashed centering
+// the keystone drops in, the centering fades from the crown outward, and the arch stands by itself; then three devices stand in a row to its right, each asks
+// the 端侧应用 stone for its build, a binary leaves that stone along the same line, waits on the device while its sha256 is checked, and takes the old one's place
+const RI = 320, RE = 470, PH = 200, D = 130, N = 9, STEP = 180 / N, LIFT = 150, DEG = Math.PI / 180
+const T = { lay: 1.3, rise: 2.95, key: 3.6, strike: 4.0, dev: 4.5 }
+const PAW = 7, VDOT = 900, VBIN = 1400, MAKE = 0.3, WAIT = 0.4, DROP = 0.25, EVERY = 1 // the 端侧应用 stone; dots and binaries in world units a second; a binary's drawing, its wait for the check, its drop
+const H = 18, CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => V(i & 1 ? H : -H, i & 2 ? H : -H, i & 4 ? H : -H)) // a binary: a cube, half its edge
+const ROW = [1260, 1490, 1720], TOP = 640, SIDE = 100 // the devices on the stage at the still: their middles, the top of their frames, a frame's side
+const at = (r, deg, z = D / 2) => V(-r * Math.cos(deg * DEG), PH + r * Math.sin(deg * DEG), z) // deg runs from the left foot over the crown to the right foot
+
+// the camera comes down from above and settles a little to the right of the arch, so that the left soffit shows
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.3 - 0.004 * drift(t), el = 0.12 + 0.5 * (1 - e)
+	const look = V(0, 330, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * (1.1 + 0.2 * (1 - e)))), look, fov: 30, shift: [-390, -20] }
+}
+// a point of the stage back onto the arch's front plane, as the eye stands at the still
+const onto = (() => {
+	const c = cam(7), e = new THREE.PerspectiveCamera(c.fov, 16 / 9, 20, 20000)
+	e.setViewOffset(1920, 1080, -c.shift[0], -c.shift[1], 1920, 1080)
+	e.position.copy(c.pos); e.lookAt(c.look); e.updateProjectionMatrix(); e.updateMatrixWorld()
+	return (x, y) => { const d = V((x / 1920) * 2 - 1, 1 - (y / 1080) * 2, 0.5).unproject(e).sub(e.position).normalize(); return e.position.clone().addScaledVector(d, (D / 2 - e.position.z) / d.z) }
+})()
+// each device: the corners of its frame, the top's middle where its line ends, and where its binary sits
+const DEV = ROW.map(x => ({ frame: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => onto(x + (a * SIDE) / 2, TOP + SIDE / 2 + (b * SIDE) / 2)), end: onto(x, TOP), mid: onto(x, TOP + SIDE / 2), wait: onto(x, TOP - 26) }))
+// the binary leaves the middle of the stone's back
+const FROM = at(RE + 8, PAW * STEP + STEP / 2)
+// the timetable: a device stands, asks along its line; the binary is made at the stone and runs out, waits for the check and drops in; the three finish EVERY apart
+DEV.forEach((d, k) => {
+	const ask = d.end.distanceTo(FROM) / VDOT, run = FROM.distanceTo(d.wait) / VBIN
+	d.done = (k ? DEV[0].done : T.dev + 0.35 + ask + MAKE + run + WAIT + DROP) + k * EVERY
+	d.stand = d.done - (0.35 + ask + MAKE + run + WAIT + DROP)
+	d.asked = d.stand + 0.35; d.made = d.asked + ask; d.go = d.made + MAKE; d.land = d.go + run; d.swap = d.land + WAIT
+})
+T.still = (DEV[2].go + DEV[2].land) / 2
+
+const make = stage => {
+	const F = figure()
+	const bend = (p, stem) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); if (stem !== undefined) F.stem(id, stem); return id }
+	// a binary: a small cube on hidden corners; drawn out from one corner, three edges a step, and withdrawn the same way
+	const cube = (c, cls, { on, off = 1e9, pace = 12 }) => {
+		const ids = CORNERS.map(o => bend(c.clone().add(o), slab[0][0]))
+		const layer = i => (i & 1) + ((i >> 1) & 1) + (i >> 2)
+		ids.forEach((a, i) => [1, 2, 4].forEach(bit => i & bit || F.link(a, ids[i | bit], cls, 0, { on: on + layer(i) * 0.08, off: off + layer(i) * 0.04, pace })))
+		return ids
+	}
+	// the slab
+	const SX = RE + 70, SZ = D / 2 + 110
+	const slab = [0, -30].map(y => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => bend(V(sx * SX, y, sz * SZ))))
+	slab.forEach(r => r.forEach((id, c) => F.link(id, r[(c + 1) % 4], 1)))
+	slab[0].forEach((id, c) => { F.link(id, slab[1][c], 1); F.stem(slab[1][c], id); if (c) F.stem(id, slab[0][0]) })
+	// the two feet: the front face in full, the rest light
+	for (const s of [-1, 1]) {
+		const face = z => [[RE, 0], [RI, 0], [RI, PH], [RE, PH]].map(([x, y], c, a) => bend(V(s * x, y, z), c > 1 ? undefined : slab[0][0]))
+		const front = face(D / 2), back = face(-D / 2)
+		for (const f of [front, back]) { F.stem(f[2], f[1]); F.stem(f[3], f[0]) }
+		front.forEach((id, c) => { F.link(id, front[(c + 1) % 4], 1); F.link(id, back[c], 0) })
+		back.forEach((id, c) => c !== 3 && F.link(id, back[(c + 1) % 4], 0))
+	}
+	// a stone between two joints: the pen runs up the inner curve, across the upper joint and down the outer curve; the soffit and the back are light
+	// `lift` raises the keystone until it drops; a stone beside the keystone lends its upper joint until the keystone brings its own
+	const stone = (k, t) => {
+		const key = k === (N - 1) / 2, right = k > (N - 1) / 2, lo = (right ? k + 1 : k) * STEP, up = (right ? k : k + 1) * STEP, mid = (lo + up) / 2
+		const lift = key && stage === 0 ? V(0, LIFT, 0) : V()
+		const ring = (r, z) => [lo, mid, up].map(deg => bend(at(r, deg, z).add(lift), slab[0][0]))
+		const inner = ring(RI, D / 2), outer = ring(RE, D / 2), innerBack = ring(RI, -D / 2), outerBack = ring(RE, -D / 2)
+		const path = [...inner, ...outer.toReversed()], PEN = 12
+		path.slice(1).forEach((id, j) => F.link(path[j], id, 1, PEN, { on: t + j / PEN, ...(j === 2 && Math.abs(k - (N - 1) / 2) === 1 ? { off: T.key } : {}) }))
+		if (key) F.link(outer[0], inner[0], 1, PEN, { on: t + 5 / PEN })
+		for (const [a, b] of [[innerBack[0], innerBack[1]], [innerBack[1], innerBack[2]], [outerBack[0], outerBack[1]], [outerBack[1], outerBack[2]], [inner[2], innerBack[2]], [outer[2], outerBack[2]]]) F.link(a, b, 0, 0, { on: t + 0.3 })
+		if (key || k === 0 || k === N - 1) for (const [a, b] of [[inner[0], innerBack[0]], [outer[0], outerBack[0]]]) F.link(a, b, 0, 0, { on: t + 0.3 })
+		return { ids: [...inner, ...outer, ...innerBack, ...outerBack], name: bend(at((RI + RE) / 2, mid).add(lift), slab[0][0]) }
+	}
+	const stones = Array.from({ length: N }, (_, k) => stone(k, k === (N - 1) / 2 ? T.rise : T.lay + Math.min(k, N - 1 - k) * 0.4))
+	// the centering: a dashed rib under the stones, on a tie and two posts; once the keystone is in, it fades from the crown outward
+	const RC = RI - 14, SEG = 16
+	const rib = Array.from({ length: SEG + 1 }, (_, q) => bend(at(RC, 8 + q * (164 / SEG), 0), slab[0][0]))
+	rib.slice(1).forEach((id, q) => F.link(rib[q], id, 2, 24, { on: 0.8 + q / 24, off: T.strike + Math.abs(q - SEG / 2 + 0.5) * 0.04 }))
+	F.link(rib[0], rib[SEG], 2, 0, { on: 1.0, off: T.strike + 0.4 })
+	for (const e of [rib[0], rib[SEG]]) F.link(e, bend(V(F.pos[e * 3], 0, 0), slab[0][0]), 2, 0, { on: 1.0, off: T.strike + 0.4 })
+	// the keystone lands: it shakes, and the two stones beside it take the push
+	const mid = (N - 1) / 2
+	F.kick([...stones[mid].ids, stones[mid].name], { at: T.key, by: V(0, -12, 0) })
+	for (const s of [-1, 1]) F.kick([...stones[mid + s].ids, stones[mid + s].name], { at: T.key, by: V(s * 5, -3, 0) })
+	// a device: a standing frame, drawn round from its top left, with the binary it runs; it asks on its line to the 端侧应用 stone, a dot that runs ahead of the pen
+	const from = bend(FROM, slab[0][0])
+	const devs = DEV.map(d => {
+		const fr = d.frame.map(p => bend(p, slab[0][0])), end = bend(d.end, slab[0][0])
+		fr.forEach((id, c) => F.link(id, fr[(c + 1) % 4], 1, 0, { on: d.stand + c * 0.06, pace: 6 }))
+		const len = d.end.distanceTo(FROM)
+		F.link(end, from, 1, 0, { on: d.asked, pace: VDOT / len }); F.link(end, from, 1, VDOT / len, { on: d.asked, off: 0 })
+		return { end, old: cube(d.mid, 0, { on: d.stand + 0.15, off: d.swap, pace: 0 }), bin: cube(FROM, 1, { on: d.made }) }
+	})
+	return { F, stones, devs, mark: { gate: stones[mid].ids[5 - 1], free: bend(V(0, PH + 112, 0)), host: `${slab[0][0]},${slab[0][1]}`, from, ...Object.fromEntries(devs.map((d, k) => [`dev${k}`, d.end])) } }
+}
+const K = [0, 1].map(make)
+for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-16', slide = document.querySelector(S), M = K[0].mark
+for (const el of slide.querySelectorAll('.lab')) {
+	if (el.dataset.stone) { el.dataset.node = K[0].stones[+el.dataset.stone].name; el.dataset.dy = -16 }
+	else if (el.dataset.mark === 'host') el.dataset.edge = M.host
+	else if (el.dataset.mark === 'bin') { el.dataset.edge = `${M.from},${M.dev0}`; el.style.setProperty('--at', `${(DEV[0].go + 0.15) * 1000}ms`) }
+	else if (el.dataset.mark === 'check') { el.dataset.node = M.dev1; el.style.setProperty('--at', `${DEV[0].land * 1000}ms`) }
+	else if (/^dev\d$/.test(el.dataset.mark)) { el.dataset.node = M[el.dataset.mark]; el.dataset.dy = SIDE + 16; el.style.setProperty('--at', `${DEV[+el.dataset.mark[3]].stand * 1000}ms`) }
+	else if (el.dataset.mark?.startsWith('tick')) Object.assign(el.dataset, { node: M[`dev${el.dataset.mark[4]}`], dx: 30, dy: -45 })
+	else el.dataset.node = M[el.dataset.mark]
+}
+const ticks = [...slide.querySelectorAll('.tick')]
+for (const el of slide.querySelectorAll('[data-i="ok"]')) el.setAttribute('viewBox', '0 0 24 24'), el.innerHTML = '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'
+
+// each binary leaves the stone along its device's line, waits above the frame while its sha256 is checked, and drops into the frame
+const place = ({ F, devs }, t) => {
+	devs.forEach(({ bin }, k) => {
+		const d = DEV[k], c = FROM.clone().lerp(d.wait, inOutExpo(seg(t, d.go, d.land))).lerp(d.mid, outExpo(seg(t, d.swap, d.swap + DROP)))
+		bin.forEach((id, i) => F.at(id, c.clone().add(CORNERS[i])))
+	})
+	return restage(F)
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [22, 15, 12, 10, 5, 12], uLnWidth: [0.8, 1.4, 1.1, 1.6], uLnAlpha: [0.5, 1, 0.8, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2300, 4200), uFogMax: 0.5 },
+	pose(t, prev) {
+		if (slide.classList.contains('active')) ticks.forEach((el, k) => { el.style.opacity = seg(t, DEV[k].swap, DEV[k].swap + 0.15) })
+		const c = cam(t), F0 = K[0].F
+		if (t < T.rise) {
+			const g = seg(t, 0.3, 1.3)
+			if (!prev) return { A: F0, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		}
+		// the keystone falls faster and faster
+		return { A: F0, B: place(K[1], t), m: linear(seg(t, T.rise + 0.35, T.key) ** 2), cam: c }
+	},
+})
+</script>

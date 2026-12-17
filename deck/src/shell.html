@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doggo</title>
+<!-- Built by build.ts from deck/src; do not edit deck/index.html by hand. Everything loads from this folder: no CDN. -->
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<style>
+@font-face { font-family: "WenKai"; src: url("./fonts/LXGWWenKaiScreen.ttf"); font-display: block; }
+/* .app's faces, so every machine draws the product the same: the app's own Latin pair (fontsource variable woff2 from the gateway's src/app/public/fonts, split latin and latin-ext as there) and Source Han Sans CN for Chinese, whose 600 resolves to the real Bold */
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: block; src: url("./fonts/inter-latin-wght-normal.woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-display: block; src: url("./fonts/inter-latin-ext-wght-normal.woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 900; font-display: block; src: url("./fonts/jetbrains-mono-latin-wght-normal.woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 900; font-display: block; src: url("./fonts/jetbrains-mono-latin-ext-wght-normal.woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Source Han Sans CN"; font-weight: 400; font-display: block; src: url("./fonts/SourceHanSansCN-Regular.otf"); }
+@font-face { font-family: "Source Han Sans CN"; font-weight: 500; font-display: block; src: url("./fonts/SourceHanSansCN-Medium.otf"); }
+@font-face { font-family: "Source Han Sans CN"; font-weight: 700; font-display: block; src: url("./fonts/SourceHanSansCN-Bold.otf"); }
+:root {
+	--paper: #f3efe6; --night: #0c0b1a;
+	--ink: #171635; --ink-2: #515ca3; --ink-3: #a4aedd; --ink-4: #dfe4f8;
+	--accent: #d6432a;
+	--mono-latin: "JetBrains Mono"; /* bundled: a glyph it lacks (→) falls to the bundled face after it, not to a system mono */
+	--mono: var(--mono-latin), "WenKai", monospace; /* Chinese in the deck's own code lines stays in the deck's face */
+	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+	--ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+	--ease-in-out-expo: cubic-bezier(0.87, 0, 0.13, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+.deck-viewport { position: fixed; inset: 0; overflow: hidden; }
+.deck-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; font-family: "WenKai", serif; }
+#world { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; z-index: 0; }
+
+/* slides: .active is up; .leaving fades out over 0.28s under the flip's disc (render), then the runtime drops it */
+.slide { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: hidden; visibility: hidden; opacity: 0; pointer-events: none; z-index: 1; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; z-index: 2; }
+.slide.leaving { visibility: visible; opacity: 0; transition: opacity 0.28s var(--ease-in-expo); }
+.slide.night { color: var(--paper); --mute: var(--ink-3); --halo: var(--night); --ok: #5cc98d; --warn: #f0a94e; --bad: #f0785f; }
+.slide.paper { color: var(--ink); --mute: #4a4a6e; --halo: var(--paper); --ok: #007840; --warn: #925b00; --bad: #be222a; }
+/* the series: tones 4-9 of the engine's palettes, six quiet hues that tell kinds apart, not states */
+.slide.night { --t4: #9aa6dc; --t5: #72bfb6; --t6: #cc98c0; --t7: #d5aa7a; --t8: #a3bd8c; --t9: #93b2d0; }
+.slide.paper { --t4: #46589a; --t5: #2e7b74; --t6: #894c7d; --t7: #99683a; --t8: #5d784b; --t9: #4e7195; }
+.slide > * { position: absolute; }
+.slide > canvas.scene { inset: 0; width: 1920px; height: 1080px; display: block; }
+
+/* text entry: data-split wraps each character (Latin: each word; punctuation stays with its neighbour) in .ch with --i */
+.ch { display: inline-block; opacity: 0; transform: translateY(0.3em); }
+.slide.active .ch, .slide.leaving .ch { opacity: 1; transform: none; }
+.slide.active .ch { transition: opacity 0.8s var(--ease-out-expo), transform 0.8s var(--ease-out-expo); transition-delay: calc(var(--i) * var(--step, 28ms) + var(--at, 300ms)); }
+.sub { --at: 560ms; }
+.lab, .foot, .note { --at: 820ms; }
+
+/* the text block: title and sub in one column; each page stands it where its figure leaves room (top left unless a modifier moves it) */
+.head { left: 128px; top: 112px; display: flex; flex-direction: column; gap: 30px; }
+.head.low { top: auto; bottom: 150px; }
+.head.right { left: 1112px; }
+.head.mid { left: 0; right: 0; align-items: center; text-align: center; }
+.h { font-size: 80px; line-height: 1.24; letter-spacing: 0.01em; font-weight: 400; white-space: nowrap; }
+.sub { margin-left: 4px; max-width: 840px; font-size: 36px; line-height: 1.62; color: var(--mute); white-space: nowrap; } /* lines break only at <br> */
+.head.right .sub { max-width: 676px; }
+.head.mid .sub { margin-left: 0; max-width: 1200px; }
+/* <b> marks the one selling point of a page, in its title or sub: the page's own ink over a hairline rule; each character carries its piece of the rule, so it enters with the text.
+   With --mark on the .sub (style="--mark: 6.5s", the second of the page) the rule draws itself in 0.25s at that second instead */
+:is(.h, .sub) b { font-weight: 400; --rule: color-mix(in srgb, currentColor 55%, transparent); }
+.slide.paper .sub b { color: var(--ink); }
+.slide.night .sub b { color: var(--paper); }
+.sub b .ch { background: linear-gradient(var(--rule), var(--rule)) no-repeat 0 1.34em / 100% 2px; }
+.h b .ch { background: linear-gradient(var(--rule), var(--rule)) no-repeat 0 1.16em / 100% 3px; }
+.sub[style*='--mark'] b .ch { background: none; }
+.sub[style*='--mark'] b { padding-bottom: 1px; background: linear-gradient(var(--rule), var(--rule)) no-repeat 0 100% / 0 2px; }
+.slide.active .sub[style*='--mark'] b, .slide.leaving .sub[style*='--mark'] b { background-size: 100% 2px; }
+.slide.active .sub[style*='--mark'] b { transition: background-size 0.25s linear var(--mark); }
+/* a sub with --steps (style="--steps: 3.6s 7.1s", one second of the page per <br> line, top line first, each no earlier than the one above) lights each line at its second: the line turns to the page's ink
+   and a short rule grows at its head; a lit line stays lit to avoid a jump */
+.sub .ln { display: block; position: relative; }
+.head.mid .sub .ln { width: fit-content; margin-inline: auto; }
+.slide.paper .sub { --lit: var(--ink); }
+.slide.night .sub { --lit: var(--paper); }
+.sub .ln::before { content: ''; position: absolute; left: -24px; top: 0.36em; width: 3px; height: 0.9em; background: var(--lit); transform: scaleY(0); }
+.slide:is(.active, .leaving) .sub .ln[style*='--on'] { animation: ln-lit 0.3s var(--ease-out-quart) var(--on) forwards; }
+.slide:is(.active, .leaving) .sub .ln[style*='--on']::before { animation: ln-rule 0.3s var(--ease-out-quart) var(--on) forwards; }
+@keyframes ln-lit { to { color: var(--lit); } }
+@keyframes ln-rule { to { transform: none; } }
+.foot { left: 132px; right: 132px; bottom: 56px; display: flex; justify-content: space-between; font-size: 24px; color: var(--mute); letter-spacing: 0.04em; }
+/* a footnote, one a page: <sup>1</sup> after its word in a title, sub or label, and <div class="note" data-split>…</div> on the foot's empty left; a page whose figure holds that corner moves it (style="left: …").
+   The note's 1 is drawn here, so retyping the whole note in the preview cannot swallow it */
+.note { left: 132px; bottom: 56px; font-size: 22px; color: var(--mute); letter-spacing: 0.04em; white-space: nowrap; z-index: 1; } /* above the .foot that spans its line, so a click reaches it */
+sup { font-size: 0.5em; line-height: 0; vertical-align: 0.9em; margin-left: 0.1em; }
+.h sup { font-size: 0.36em; vertical-align: 1.3em; }
+.note::before { content: '1'; display: inline-block; font-size: 0.8em; vertical-align: 0.4em; margin-right: 0.35em; opacity: 0; }
+.slide:is(.active, .leaving) .note::before { opacity: 1; }
+.slide.active .note::before { transition: opacity 0.8s var(--ease-out-expo) var(--at); }
+/* a label knocks the lines under it out with a ground-coloured halo */
+.lab { font-size: 30px; white-space: nowrap; left: 0; top: 0; will-change: transform; text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 7px var(--halo); }
+.lab small { font-size: 24px; color: var(--mute); margin-left: 10px; }
+.lab.me { color: var(--accent); }
+/* a state on a label, or on its <small>: ok is granted or passed, warn is a warning or a wait, bad is broken or refused (the app's state-ok, state-warn and state-danger) */
+.lab.ok, .lab .ok { color: var(--ok); }
+.lab.warn, .lab .warn { color: var(--warn); }
+.lab.bad, .lab .bad { color: var(--bad); }
+.lab.t4, .lab .t4 { color: var(--t4); }
+.lab.t5, .lab .t5 { color: var(--t5); }
+.lab.t6, .lab .t6 { color: var(--t6); }
+.lab.t7, .lab .t7 { color: var(--t7); }
+.lab.t8, .lab .t8 { color: var(--t8); }
+.lab.t9, .lab .t9 { color: var(--t9); }
+/* a label whose thing goes leaves with it: style="--until: 8.4s", the second of the page */
+.slide.active .lab[style*='--until'], .slide.leaving .lab[style*='--until'] { opacity: 0; }
+.slide.active .lab[style*='--until'] { transition: opacity 0.3s var(--until); }
+/* a callout (.lab.call, no data-dx/dy): a leg runs up at 45° from its thing to a shelf the label stands on, so the label goes where the thing goes; .left runs it up to the left.
+   The leg draws, then the shelf, then the text */
+.lab.call { --leg: 34px; --ink: color-mix(in srgb, currentColor 70%, transparent); padding: 0 8px 5px; translate: var(--leg) calc(-100% - var(--leg)); }
+.lab.call.left { translate: calc(-100% - var(--leg)) calc(-100% - var(--leg)); }
+.lab.call::before, .lab.call::after { content: ''; position: absolute; height: 1.5px; background: var(--ink); transform-origin: 0 50%; }
+/* the leg keeps 12px clear of its thing */
+.lab.call::before { left: calc(-1 * var(--leg)); top: calc(100% + var(--leg)); width: calc(1.4142 * var(--leg)); background: linear-gradient(90deg, transparent 12px, var(--ink) 0); transform: rotate(-45deg) scaleX(0); }
+.lab.call.left::before { left: calc(100% + var(--leg)); transform: rotate(-135deg) scaleX(0); }
+.lab.call::after { left: 0; bottom: 0; width: 100%; transform: scaleX(0); }
+.lab.call.left::after { transform-origin: 100% 50%; }
+.slide:is(.active, .leaving) .lab.call::before { transform: rotate(-45deg); }
+.slide:is(.active, .leaving) .lab.call.left::before { transform: rotate(-135deg); }
+.slide:is(.active, .leaving) .lab.call::after { transform: none; }
+.slide.active .lab.call::before { transition: transform 0.25s var(--ease-out-quart) var(--at); }
+.slide.active .lab.call::after { transition: transform 0.3s var(--ease-out-quart) calc(var(--at) + 0.2s); }
+.slide.active .lab.call .ch { transition-delay: calc(var(--i) * var(--step, 28ms) + var(--at) + 0.35s); }
+/* case pages: the scene's name over the title; the product's screen upright in a hairline frame; <i> is a mark that lights beside the rows the figure points at */
+.head .who { margin: 0 0 -14px 4px; font-size: 30px; color: var(--mute); letter-spacing: 0.06em; --at: 200ms; }
+.shot { overflow: hidden; border-radius: 10px; outline: 1px solid color-mix(in srgb, currentColor 26%, transparent); opacity: 0; transform: translateY(14px); }
+.slide.active .shot, .slide.leaving .shot { opacity: 1; transform: none; }
+.slide.active .shot { transition: opacity 0.9s var(--ease-out-expo) 0.5s, transform 0.9s var(--ease-out-expo) 0.5s; }
+.shot img { display: block; width: 100%; }
+.shot > i { position: absolute; width: 2px; background: currentColor; transform: scaleY(0); transform-origin: 50% 100%; }
+.slide.active .shot > i, .slide.leaving .shot > i { transform: none; }
+.slide.active .shot > i { transition: transform 0.4s var(--ease-out-expo) var(--at); }
+/* a quote from the product's conversation: a few of its rows straight on the page's ground, in the app's faces, with no window around them. Each row carries its piece of the hairline down the left, so the line grows with the conversation.
+   Rows: p (what was said, under its <small>who · when</small>), .row (a tool call, a dispatch, a report: the app's icon, the text with <b>the name</b>, <small> at its right), pre (output: the tail of a running call, a result). A row enters at its --at; a .leader ties the quote to its thing in the figure */
+.slide.paper { --acc: oklch(48% 0.113 275); }
+.slide.night { --acc: oklch(76% 0.068 275); }
+.quote { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; padding-left: 30px; font: 28px/1.5 Inter, "Source Han Sans CN", sans-serif; --mono: var(--mono-latin), "Source Han Sans CN", monospace; --line: color-mix(in srgb, currentColor 70%, transparent); --at: 500ms; }
+.quote > * { position: relative; opacity: 0; translate: 0 10px; }
+.quote > *::before { content: ''; position: absolute; left: -30px; top: -14px; bottom: -14px; width: 1.5px; background: var(--line); transform: scaleY(0); transform-origin: 50% 0; }
+.quote > :first-child::before { top: 0; }
+.quote > :last-child::before { bottom: 0; }
+.slide:is(.active, .leaving) .quote > * { opacity: 1; translate: none; }
+.slide:is(.active, .leaving) .quote > *::before { transform: none; }
+.slide.active .quote > * { transition: opacity 0.5s var(--ease-out-expo) var(--at), translate 0.5s var(--ease-out-expo) var(--at); }
+.slide.active .quote > *::before { transition: transform 0.3s var(--ease-out-quart) var(--at); }
+.quote p > small:first-child { display: block; font-size: 22px; line-height: 1.5; color: var(--mute); }
+.quote .row, .lab.row { display: flex; align-items: center; gap: 12px; font-size: 26px; color: var(--mute); white-space: nowrap; }
+.quote .row b, .lab.row b { font-weight: 500; color: var(--lit, currentColor); }
+.quote .row small, .lab.row small { margin-left: 12px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.quote svg, .lab.row svg { flex: none; width: 28px; height: 28px; fill: none; stroke: var(--acc); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.quote pre { margin-top: -16px; font: 22px/1.5 var(--mono); color: var(--mute); }
+.quote code { font: 0.88em var(--mono); }
+/* one row on its own, as a label on its thing (.lab.row with data-node, no data-split): an entry of a list where the figure has a point for it */
+.lab.row { font-family: Inter, "Source Han Sans CN", sans-serif; opacity: 0; }
+.slide:is(.active, .leaving) .lab.row { opacity: 1; }
+.slide.active .lab.row { transition: opacity 0.5s var(--ease-out-expo) var(--at); }
+/* a row that comes and goes: <div class="tail" style="--at: …; --until: …"> around a pre (a running call's tail) or a .row (a task while it runs) opens under the row before it and folds away at --until, its piece of the line with it; the rows below make room and close up, as in the app */
+.quote > .tail { display: grid; grid-template-rows: 0fr; margin-top: -28px; }
+.quote > .tail > * { min-height: 0; margin: 0; overflow: hidden; }
+.slide:is(.active, .leaving) .quote > .tail { animation: tail-open 0.3s var(--ease-out-quart) var(--at) forwards, tail-shut 0.3s var(--ease-out-quart) var(--until, 9999s) forwards; }
+@keyframes tail-open { to { grid-template-rows: 1fr; margin-top: -16px; } }
+@keyframes tail-shut { from { grid-template-rows: 1fr; margin-top: -16px; } to { grid-template-rows: 0fr; margin-top: -28px; visibility: hidden; } }
+/* a leader: a hairline from a thing in the figure (data-node) to a spot of the stage (data-to="x,y"), the end of a quote's line; the engine lays it every frame, and it draws itself out of the thing at --at */
+.leader { left: 0; top: 0; height: 1.5px; transform-origin: 0 50%; background: linear-gradient(90deg, transparent 14px, color-mix(in srgb, currentColor 70%, transparent) 0); clip-path: inset(0 100% 0 0); --at: 500ms; }
+.slide:is(.active, .leaving) .leader { clip-path: inset(0); }
+.slide.active .leader { transition: clip-path 0.4s var(--ease-out-quart) var(--at); }
+/* a page's product interface: the app's own look (src/app/styles/tokens.css at its defaults), drawn at the app's px. The page gives .app.light or .app.dark its place, size and scale */
+.app { --mono: var(--mono-latin), "Source Han Sans CN", monospace; }
+/* code reads as typed, as in the app (tokens.css): no JetBrains Mono ligature turns => or != into one glyph; important, as a page's font shorthand resets it */
+:is(code, pre, kbd, samp) { font-feature-settings: "liga" 0, "calt" 0 !important; }
+.app:is(.light, .dark) {
+	position: absolute; transform-origin: 0 0; overflow: hidden; background: var(--base); color: var(--fg); pointer-events: none;
+	font: 14px/20px Inter, "Source Han Sans CN", sans-serif;
+}
+.app.light {
+	--base: oklch(99% 0.01 283); --sunken: oklch(96.8% 0.02 283); --chrome: oklch(95.4% 0.024 283); --raised: oklch(100% 0 0);
+	--muted-fill: oklch(20% 0.04 283 / 0.06); --selected: oklch(50% 0.113 275 / 0.1);
+	--faint-line: oklch(20% 0.04 283 / 0.07); --base-line: oklch(20% 0.04 283 / 0.12); --strong-line: oklch(20% 0.04 283 / 0.18); --heavy-line: oklch(20% 0.04 283 / 0.32);
+	--fg: oklch(22% 0.06 283); --fg-muted: oklch(42% 0.06 283); --fg-faint: oklch(51% 0.04 283); --fg-disabled: oklch(72% 0.04 283);
+	--acc: oklch(50% 0.113 275); --acc-text: oklch(48% 0.113 275); --acc-tint: oklch(95.5% 0.0158 275); --acc-line: oklch(82% 0.045 275);
+	--ok: oklch(50% 0.13 155); --warn: oklch(52% 0.12 72);
+}
+.app.dark {
+	--base: oklch(18% 0.01 275); --sunken: oklch(15% 0.01 275); --chrome: oklch(12.5% 0.01 275); --raised: oklch(22% 0.01 275);
+	--muted-fill: oklch(96% 0.01 275 / 0.07); --selected: oklch(72% 0.0791 275 / 0.18);
+	--faint-line: oklch(96% 0.01 275 / 0.07); --base-line: oklch(96% 0.01 275 / 0.11); --strong-line: oklch(96% 0.01 275 / 0.17); --heavy-line: oklch(96% 0.01 275 / 0.3);
+	--fg: oklch(96% 0.0035 275); --fg-muted: oklch(77% 0.008 275); --fg-faint: oklch(67% 0.01 275); --fg-disabled: oklch(46% 0.01 275);
+	--acc: oklch(56% 0.113 275); --acc-text: oklch(76% 0.068 275); --acc-tint: oklch(28% 0.0396 275); --acc-line: oklch(40% 0.0622 275);
+	--ok: oklch(76% 0.15 155); --warn: oklch(80% 0.14 72);
+}
+.bar { position: absolute; left: 0; bottom: 0; width: 1920px; height: 3px; background: var(--accent); transform-origin: 0 0; transform: scaleX(0); transition: transform 0.9s var(--ease-out-expo); z-index: 3; }
+/* the seek bar, live only (exports keep .bar): one segment per slide as wide as its data-hold, red up to the page clock, a hairline at it; it thickens under the pointer, and a press or drag scrubs */
+.seek { position: absolute; left: 0; bottom: 0; width: 1920px; height: 44px; z-index: 3; cursor: pointer; touch-action: none; color: var(--ink); --rest: color-mix(in srgb, var(--ink) 16%, transparent); --halo: var(--paper); }
+.seek.night { color: var(--paper); --rest: color-mix(in srgb, var(--paper) 18%, transparent); --halo: var(--night); }
+.seek b { position: absolute; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--accent) calc(var(--p, 0) * 100%), var(--rest) 0); transition: height 0.18s var(--ease-out-quart); }
+.seek i { position: absolute; left: 0; bottom: 0; width: 2px; height: 10px; background: currentColor; transition: height 0.18s var(--ease-out-quart); }
+.seek span { position: absolute; left: 0; bottom: 18px; font-size: 22px; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.18s; text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 7px var(--halo); }
+.seek:hover b, .seek.drag b { height: 10px; }
+.seek:hover i, .seek.drag i { height: 16px; }
+.seek:hover span, .seek.drag span { opacity: 1; }
+.deck-stage:not(.live) .seek, .deck-stage.live .bar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+	.slide, .ch, .bar, .seek *, .shot, .shot > i, .quote > *, .quote > *::before, .lab.row, .leader, .sub b, .lab.call::before, .lab.call::after { transition: none !important; }
+	.sub .ln, .sub .ln::before, .quote > .tail { animation-duration: 0s !important; animation-delay: 0s !important; }
+}
+
+/* @styles */
+</style>
+</head>
+<body>
+<div class="deck-viewport">
+	<main class="deck-stage" id="deckStage">
+		<canvas id="world"></canvas>
+<!-- @slides -->
+		<div class="bar" id="deckBar"></div>
+		<div class="seek" id="deckSeek"><i></i><span></span></div>
+	</main>
+</div>
+
+<script type="module">
+import * as THREE from 'three'
+
+/* === RUNTIME: stage scaling, navigation, one virtual clock, capture hooks (scripts/deck.ts drives window.deck) === */
+const stage = document.getElementById('deckStage')
+const slides = [...stage.querySelectorAll('.slide')]
+const bar = document.getElementById('deckBar')
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches
+const LEAVE = 280 // ms, matches .slide.leaving
+const scenes = new Map() // slide element -> extra scene factory (deck.scene)
+let index = -1, capturing = new URLSearchParams(location.search).has('capture'), vt = 0, lastReal, stageScale = 1, enteredAt = 0
+let leaving = null, leftAt = 0, live = null, gone = null // gone: the leaving slide's scene canvas, which fades out with its slide
+const births = new WeakMap() // Animation -> vt when it was made: the vt before the frame or advance() that first sees it; its local time is vt - birth
+
+// Backing-store density for WebGL canvases: sharp when the stage is scaled up on a 4K screen, capped for speed.
+function pixelRatio() { return Math.min(2, (devicePixelRatio || 1) * stageScale) }
+function fit() {
+	stageScale = Math.min(innerWidth / 1920, innerHeight / 1080)
+	stage.style.transform = `translate(${(innerWidth - 1920 * stageScale) / 2}px, ${(innerHeight - 1080 * stageScale) / 2}px) scale(${stageScale})`
+	world.resize(pixelRatio())
+	live?.resize?.(pixelRatio())
+}
+function mountScene(slide) {
+	gone?.remove()
+	gone = null
+	if (live) { live.dispose?.(); gone = live.canvas; live = null }
+	const factory = scenes.get(slide)
+	if (!factory) return
+	const canvas = Object.assign(document.createElement('canvas'), { className: 'scene' })
+	slide.prepend(canvas)
+	live = { canvas, ...factory({ canvas, width: 1920, height: 1080, pixelRatio: pixelRatio(), reducedMotion: REDUCED }) }
+}
+// scene('#s-07', ({ canvas, width, height, pixelRatio }) => ({ frame({ t, time }) {}, resize(pr) {}, dispose() {} })): an extra canvas on one slide, above the net
+function scene(sel, factory) {
+	const slide = stage.querySelector(sel)
+	scenes.set(slide, factory)
+	if (slide === slides[index]) mountScene(slide)
+}
+function drop() { leaving?.classList.remove('leaving'); leaving?.style.removeProperty('mask-image'); leaving = null }
+function go(i) {
+	const next = Math.max(0, Math.min(slides.length - 1, i))
+	if (next === index) return
+	drop()
+	leaving = slides[index] ?? null
+	leaving?.classList.replace('active', 'leaving')
+	leftAt = vt
+	slides[next].classList.remove('leaving')
+	slides[next].classList.add('active')
+	world.enter(next, (vt - enteredAt) / 1000)
+	index = next
+	enteredAt = vt
+	mountScene(slides[index])
+	bar.style.transform = `scaleX(${(index + 1) / slides.length})`
+	seekBar.classList.toggle('night', slides[index].classList.contains('night'))
+	history.replaceState(null, '', `#${index + 1}`)
+}
+function render() {
+	if (leaving && vt - leftAt >= LEAVE) { drop(); gone?.remove(); gone = null }
+	const t = (vt - enteredAt) / 1000
+	world.frame(index, t)
+	// the page left behind goes under the new ground: its DOM shows only outside the flip's disc
+	const d = world.flip
+	if (leaving) leaving.style.maskImage = d ? `radial-gradient(circle ${d[2]}px at ${d[0]}px ${d[1]}px, #0000 99.9%, #000)` : ''
+	live?.frame?.({ t, time: vt / 1000 })
+}
+function loop(now) {
+	if (capturing) return
+	const was = vt
+	if (!scrubbing) vt += now - lastReal // a held scrub holds the clock
+	lastReal = now
+	// a new CSS animation runs from its birth on the page clock, not from the paint that starts it, which a slow frame delays
+	for (const a of document.getAnimations()) if (!births.has(a)) { births.set(a, was); a.startTime = document.timeline.currentTime - (vt - was) }
+	render()
+	paintSeek()
+	requestAnimationFrame(loop)
+}
+// the live clock starts once a first frame is on screen: the build before it and that frame's slow first paint are not page time
+const run = () => { render(); requestAnimationFrame(() => requestAnimationFrame(now => { lastReal = now; loop(now) })) }
+// Capture mode: the clock only moves through advance(), CSS transitions included, so every frame is exact.
+function capture(on = true) {
+	capturing = on
+	stage.classList.toggle('live', !on)
+	if (!on) { for (const a of document.getAnimations()) a.play(); run() }
+}
+function advance(ms) {
+	vt += ms
+	for (const a of document.getAnimations()) {
+		if (!births.has(a)) births.set(a, vt - ms)
+		a.pause()
+		a.currentTime = vt - births.get(a)
+	}
+	render()
+	return new Promise(r => requestAnimationFrame(() => r()))
+}
+
+// Each slide's piece of the bottom edge as the viewer sees it, [left, right] in stage x: equal parts of the export's bar,
+// live a segment of the seek bar as wide as its data-hold, GAP apart. The seek bar and the closing page read it.
+const holds = slides.map(s => Number(s.dataset.hold ?? 5)), GAP = 4
+const span = 1920 - GAP * (slides.length - 1), total = holds.reduce((a, b) => a + b, 0)
+const cuts = slides.map((_, k) => {
+	if (capturing) return [(k / slides.length) * 1920, ((k + 1) / slides.length) * 1920]
+	const left = holds.slice(0, k).reduce((a, h) => a + (h / total) * span + GAP, 0)
+	return [left, left + (holds[k] / total) * span]
+})
+// Seek bar: the head stops at the end of the slide's segment once the page has played its hold.
+const seekBar = document.getElementById('deckSeek'), seekHead = seekBar.querySelector('i'), seekTip = seekBar.querySelector('span')
+const segs = cuts.map(([l, r]) => {
+	const b = document.createElement('b')
+	b.style.cssText = `left: ${l}px; width: ${r - l}px`
+	return seekBar.insertBefore(b, seekHead)
+})
+const titles = slides.map(s => {
+	const h = s.querySelector('.h')?.cloneNode(true)
+	h?.querySelectorAll('br').forEach(br => br.replaceWith(' '))
+	return h?.textContent.trim() ?? ''
+})
+let scrubbing = false, painted = -1
+function paintSeek() {
+	const p = Math.min(1, (vt - enteredAt) / 1000 / holds[index])
+	if (painted !== index) { segs.forEach((b, k) => b.style.setProperty('--p', k < index ? 1 : 0)); painted = index }
+	segs[index].style.setProperty('--p', p)
+	const [l, r] = cuts[index]
+	seekHead.style.transform = `translateX(${l + p * (r - l) - 1}px)`
+}
+// stage x -> [slide, seconds into it]; a gap belongs to the nearer segment
+function seekAt(x) {
+	let k = 0
+	while (k < slides.length - 1 && x > (cuts[k][1] + cuts[k + 1][0]) / 2) k++
+	const [l, r] = cuts[k]
+	return [k, Math.min(1, Math.max(0, (x - l) / (r - l))) * holds[k]]
+}
+// Slide i at t seconds, as a straight play from the slide before it shows it (the jump rule of world.enter and of deck.ts shot):
+// the slide's CSS transitions start again and every animation in a slide stands at t; the leaving slide fades from the same start.
+function seek(i, t) {
+	if (i !== index) go(i)
+	else {
+		const s = slides[index]
+		s.classList.remove('active')
+		void s.offsetWidth // commit the inactive style, so that the transitions start again
+		s.classList.add('active')
+	}
+	world.enter(index, 0)
+	enteredAt = leftAt = vt - t * 1000
+	for (const a of document.getAnimations()) {
+		const el = a.effect?.target
+		if (!el || !(slides[index].contains(el) || el === leaving)) continue // the leaving slide's own entry keeps its clock
+		births.set(a, enteredAt)
+		// a start time, not a current time: that one waits for the paint that starts the animation
+		if (scrubbing) { a.pause(); a.currentTime = t * 1000 } else a.startTime = document.timeline.currentTime - t * 1000
+	}
+	render()
+	paintSeek()
+}
+function pointSeek(e) {
+	const x = (e.clientX - seekBar.getBoundingClientRect().left) / stageScale, [k, t] = seekAt(x)
+	seekTip.textContent = `${pad(k + 1)} · ${titles[k]}`
+	seekTip.style.transform = `translateX(${Math.min(1920 - seekTip.offsetWidth - 16, Math.max(16, x - seekTip.offsetWidth / 2))}px)`
+	return [k, t]
+}
+seekBar.addEventListener('pointermove', e => { const [k, t] = pointSeek(e); if (scrubbing) seek(k, t) })
+seekBar.addEventListener('pointerdown', e => {
+	if (e.button !== 0) return
+	seekBar.setPointerCapture(e.pointerId)
+	seekBar.classList.add('drag')
+	scrubbing = true
+	seek(...pointSeek(e))
+})
+for (const type of ['pointerup', 'pointercancel']) seekBar.addEventListener(type, () => {
+	if (!scrubbing) return
+	scrubbing = false
+	seekBar.classList.remove('drag')
+	seek(index, (vt - enteredAt) / 1000) // once more, running: play() would rewind the transitions held past their end
+})
+
+// Footer per slide, except the cover: an empty left slot and "<chapter> · NN / TT"; page numbers follow the build order.
+const pad = n => String(n).padStart(2, '0')
+slides.forEach((s, k) => s.classList.contains('cover') || s.insertAdjacentHTML('beforeend', `<div class="foot" data-split><span></span><span>${s.dataset.chapter ? `${s.dataset.chapter} · ` : ''}${pad(k + 1)} / ${pad(slides.length)}</span></div>`))
+// data-split: a sub with --steps first takes each <br> line into a .ln, with --on at its second
+function split(el) {
+	const steps = el.style.getPropertyValue('--steps').split(/\s+/).filter(Boolean).map(parseFloat)
+	if (steps.length) {
+		let ln = null, k = 0
+		for (const node of [...el.childNodes]) {
+			if (!ln) {
+				ln = Object.assign(document.createElement('span'), { className: 'ln' })
+				node.before(ln)
+				const on = steps[k++]
+				if (on !== undefined) ln.style.setProperty('--on', `${on}s`)
+			}
+			ln.append(node)
+			if (node.nodeName === 'BR') ln = null
+		}
+	}
+	const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []
+	while (walk.nextNode()) nodes.push(walk.currentNode)
+	let i = 0
+	for (const node of nodes) {
+		const frag = document.createDocumentFragment()
+		for (const [w] of node.data.matchAll(/\s+|[「『（《“‘]*(?:[A-Za-z0-9][\w'’.+-]*|\S)[，。；：、！？）」』》”’]*/gu)) {
+			if (/^\s/.test(w)) { frag.append(w); continue }
+			const ch = Object.assign(document.createElement('span'), { className: 'ch', textContent: w })
+			ch.style.setProperty('--i', i++)
+			frag.append(ch)
+		}
+		node.replaceWith(frag)
+	}
+}
+for (const el of stage.querySelectorAll('[data-split]')) split(el)
+
+/* @engine */
+
+/* @pages */
+
+/* === BOOT === */
+fit()
+addEventListener('resize', fit)
+addEventListener('keydown', e => {
+	if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) go(index + 1)
+	else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) go(index - 1)
+	else if (e.key === 'Home') go(0)
+	else if (e.key === 'End') go(slides.length - 1)
+	else if (e.key === 'f') document.documentElement.requestFullscreen?.()
+	else return
+	e.preventDefault()
+})
+// a click turns the page; the left third goes back. Clicks, wheels and swipes on the seek bar are its own
+const onSeek = e => seekBar.contains(e.target)
+addEventListener('click', e => onSeek(e) || go(index + (e.clientX < innerWidth / 3 ? -1 : 1)))
+let wheelLock = 0
+addEventListener('wheel', e => {
+	if (onSeek(e) || performance.now() < wheelLock || Math.abs(e.deltaY) < 30) return
+	wheelLock = performance.now() + 700
+	go(index + Math.sign(e.deltaY))
+}, { passive: true })
+let touchX = null
+addEventListener('touchstart', e => { touchX = onSeek(e) ? null : e.touches[0].clientX }, { passive: true })
+addEventListener('touchend', e => {
+	if (touchX === null) return
+	const dx = e.changedTouches[0].clientX - touchX
+	if (Math.abs(dx) > 50) go(index + (dx < 0 ? 1 : -1))
+	touchX = null
+})
+go(Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1))
+// Set last: once window.deck exists, the engine, the pages and the first frame are ready.
+window.deck = {
+	get world() { return world },
+	get count() { return slides.length },
+	get index() { return index },
+	slides, go, capture, advance, scene, split, pixelRatio,
+	now: () => vt,
+	time: () => (vt - enteredAt) / 1000, // seconds into the open slide
+}
+if (!capturing) { stage.classList.add('live'); run() }
+</script>
+</body>
+</html>

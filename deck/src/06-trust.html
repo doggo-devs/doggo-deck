@@ -1,0 +1,70 @@
+<section class="slide paper" id="s-06" data-chapter="集群协作" data-hold="9" data-still="6.6">
+	<div class="head right">
+		<div class="h" data-split>信任域内自主通信</div>
+		<div class="sub" data-split style="--steps: 1.9s 5.3s">所有智能体均可定制其信任域与信道<br>范围内的放行，其余需管理员或对端批准</div>
+	</div>
+	<div class="lab" data-split data-mark="own" data-dx="-92" data-dy="-80" style="--at: 1700ms">同用户下智能体</div>
+	<div class="lab" data-split data-mark="project" data-dx="44" data-dy="-30" style="--at: 1900ms">同项目内智能体</div>
+	<div class="lab" data-split data-mark="group" data-dx="-120" data-dy="30" style="--at: 2100ms">同一平台共享范围</div>
+	<div class="lab me" data-split data-mark="admin" data-dx="-45" data-dy="-52" style="--at: 5000ms">管理员</div>
+</section>
+
+<script>
+// one agent at the centre of three long axes, one axis per trust relation: the same member, the same project, the same group. Each axis ends at what its agents share, and every agent on it talks to the centre at once
+// far off stands another agent with relations of its own; the two share nothing, so their line is dashed until an admin approves it
+const F = figure()
+const STEP = 106, LAP = 8, T = { ok: 5.3 }
+const [member, admin] = F.add(2, { kind: 0 })
+const AX = [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)]
+// a jack: `n[k]` agents along each half of axis k, strung out from the centre
+const jack = (at, n, opt) => {
+	const [hub] = F.add(1, { kind: 1, ...opt }); F.at(hub, at)
+	const rows = AX.flatMap((a, k) => [1, -1].map(s => {
+		let last = hub
+		return Array.from({ length: n[k] }, (_, q) => { const [id] = F.add(1, { kind: 1, size: 0.9 }); F.at(id, at.clone().addScaledVector(a, s * (q + 1) * STEP)); F.stem(id, last); F.link(last, id, 1); last = id; return id })
+	}))
+	return { hub, rows }
+}
+const { hub, rows } = jack(V(), [6, 4, 5], { size: 1.8, hot: 1 })
+// what an axis shares stands at one end of it: the member, the project (a plate, at the foot), the group (a diamond)
+const tip = [rows[0], rows[3], rows[4]].map(r => r.at(-1)), end = tip.map(i => V().fromArray(F.pos, i * 3).multiplyScalar(1 + 84 / (STEP * 5)))
+F.at(member, end[0]); F.stem(member, tip[0]); F.link(tip[0], member, 1)
+const plate = F.add(5, { kind: 4, size: 0 })
+plate.forEach((id, c) => { F.at(id, end[1].clone().add(c < 4 ? V((c === 0 || c === 3 ? -1 : 1) * 50, 0, (c < 2 ? 1 : -1) * 50) : V())); F.stem(id, tip[1]); if (c < 4) F.link(id, plate[(c + 1) % 4], 1) })
+F.link(tip[1], plate[4], 1)
+const [group] = F.add(1, { kind: 5, size: 1.5 })
+F.at(group, end[2]); F.stem(group, tip[2]); F.link(tip[2], group, 1)
+// a message out along each half axis in turn, and its answer back; the round repeats
+rows.forEach((r, k) => {
+	const id = r[[3, 1, 3, 2, 4, 0][k]], t = 2.1 + k * 0.42
+	F.link(hub, id, 1, 2.4, { on: t, off: t + 0.42, every: LAP }); F.link(id, hub, 1, 2.4, { on: t + 0.5, off: t + 0.92, every: LAP }); F.when(id, { flash: t + 0.4 })
+})
+// the outsider and its own relations
+const FAR = V(-1050, 260, -190), B = jack(FAR, [2, 2, 2], { size: 1.3 })
+F.stem(B.hub, hub)
+F.at(admin, FAR.clone().multiplyScalar(0.5).add(V(0, 70, 0))); F.when(admin, { on: T.ok - 0.6, flash: T.ok })
+F.link(hub, B.hub, 2, 0, { off: T.ok + 0.2 })
+F.link(hub, B.hub, 3, 1.8, { on: T.ok + 0.2, every: LAP })
+F.link(B.hub, hub, 2, 1.8, { on: T.ok + 1.1, off: T.ok + 1.65, every: LAP })
+// the new line pulls the outsider once
+F.kick([B.hub, ...B.rows.flat()], { at: T.ok + 0.5, by: FAR.clone().normalize().multiplyScalar(-34) })
+seal(F)
+const S = '#s-06', mark = { own: tip[0], project: plate[1], group, admin }
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// close and low, so the near ends stand large and the far ends thin out; a slow turn about the upright axis
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.2)), az = 0.62 - 0.5 * (1 - e) + 0.005 * drift(t), el = 0.3
+	const look = V()
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(1560 * (1 + 0.2 * (1 - e)))), look, fov: 46, shift: [-330, 0] }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [20, 16, 12, 9, 5, 13], uLnWidth: [0.6, 1.5, 1.1, 1.8], uLnAlpha: [0.13, 0.9, 0.7, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.62 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.2, 1.9)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

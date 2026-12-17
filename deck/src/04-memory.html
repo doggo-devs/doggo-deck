@@ -1,0 +1,175 @@
+<section class="slide paper" id="s-04" data-chapter="集群协作" data-hold="12" data-still="9.2">
+	<div class="head low">
+		<div class="h" data-split>常驻智能体<br>自主归档与轮换会话</div>
+		<div class="sub" data-split style="--steps: 3.4s 4.4s 5.6s; max-width: 880px">任务中，后台携热缓存自动记录 L1 记忆用于召回<br>上下文预算用尽立刻切换会话，<b>无需等待压缩</b><br>缓存冷时基于继续的成本自动决策，减少写入花销<sup>1</sup></div>
+	</div>
+	<div class="note" data-split>缓存时长与经济成本为估算</div>
+	<div class="quote" style="left: 1510px; top: 70px; width: 390px">
+		<div class="row"><svg viewBox="0 0 24 24"><path d="M10 12H8M12 22v-6M12 8V2m3 17-3-3-3 3m6-14-3 3-3-3m7 7h-2m8 0h-2M4 12H2"/></svg><span><b>归档</b> 后台记下 1 条笔记</span></div>
+		<pre>「发布窗口改到周四」</pre>
+		<div class="row"><svg viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><span><b>召回</b> 找「发布窗口」</span></div>
+		<pre>找到这条笔记，带着原文的句柄</pre>
+		<div class="row"><svg viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5"/></svg><span><b>读取</b> 按句柄读原文</span></div>
+		<pre>会话第 29 条，用户的原话：
+发布窗口改到周四 22 点。</pre>
+	</div>
+	<i class="leader" data-mark="agent" data-to="1510,411"></i>
+	<div class="lab" data-split data-mark="agent" data-dx="-75" data-dy="42" style="--at: 2000ms">常驻智能体</div>
+	<div class="lab" data-split data-mark="loop" data-dx="-30" data-dy="-54" style="--at: 2300ms">一次会话</div>
+	<div class="lab" data-split data-mark="next" data-dx="-6" data-dy="-54" style="--at: 4600ms">新会话</div>
+	<div class="lab" data-split data-mark="filed" data-dx="24" data-dy="-4" style="--at: 5700ms">归档的笔记</div>
+	<div class="lab" data-split data-mark="bg" data-dx="-110" data-dy="-90" style="--at: 6100ms">后台智能体<small>同一份会话，补写笔记</small></div>
+	<div class="lab" data-split data-mark="hit" data-dx="-140" data-dy="42"><small>展开原文</small></div>
+	<div class="lab" data-split data-mark="old" data-dx="-326" data-dy="-16" style="--at: 7200ms">调出以前的记录</div>
+</section>
+
+<script>
+// a coil round a straight line: each turn is one session, the line is what the agent keeps. The agent walks the line under the pen that draws the session; a small ring, the background agent on a copy of the session, follows the pen a few bends behind on a thin line inside the open turn and drops the notes onto the line; where a turn ends the next one starts with no pause. A member then asks, and the agent reaches back along the line for an old note
+const R = 150, PITCH = 360, DONE = 5, END = DONE + 1, PER = 45, K = 3 // PER bends and K notes a turn
+const OPEN = 22, STOP = 27 // bends drawn of the open session when the figure stands, and of the next one when the pen rests
+const DT = 0.07, DROP = 0.3, HOP = 0.07, BACK = 0.2, LAP = 10, RING = 16, ARC = 24, LOOP = 0.3 // the called-up note's ring: radius, arcs, seconds to run round
+const Q0 = DONE * PER + OPEN, Q1 = END * PER + STOP
+const at = q => 2.8 + (q - Q0) * DT // when the pen reaches bend q
+const T = { turn: at(END * PER), stop: at(Q1) }
+T.recall = T.stop + 0.5; T.back = T.recall + 0.95; T.lap = T.back + 2.6
+const PH = -Math.PI / 12 // turned so that no drop runs along the line as the camera sees it
+const P = (u, r = R) => V(PITCH * u, r * Math.cos(u * 2 * Math.PI + PH), r * Math.sin(u * 2 * Math.PI + PH)) // u in turns
+const X = u => V(PITCH * u, 0, 0)
+const LAG = 3, RIN = 0.8 * R // the background agent: bends behind the pen, radius of its line
+const IN = u => P(u, RIN)
+const pen = t => Math.min(Math.max(Q0 + (t - at(Q0)) / DT, Q0), Q1) // the bend the pen is at
+const OLD = DONE * K + 2 // the note the agent calls up: filed on this page, in the session that then closes
+T.file = at(OLD * PER / K + LAG); T.seal = at(END * PER + LAG) // a note drops when the background agent reaches its bend; at T.seal it has drawn the closed turn whole
+// stand beside the present end and look back down the coil: the session at work is the large turn in front, the old ones run off small to the upper left
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.6)), az = 1 - 0.25 * (1 - e) + 0.004 * drift(t), el = 0.2
+	const look = X(5 + 0.8 * (1 - e))
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.6)), look, fov: 34, shift: [-24, -150] }
+}
+// the line stops at the rim of the agent's ring, as the settled camera sees it
+const SIZE = [20, 15, 12, 9, 5, 12]
+const RIM = (() => {
+	const c = cam(T.stop), eye = new THREE.PerspectiveCamera(c.fov, 16 / 9, 20, 20000)
+	eye.position.copy(c.pos); eye.lookAt(c.look); eye.updateMatrixWorld()
+	const px = p => { const v = p.clone().project(eye); return new THREE.Vector2(v.x * 960, v.y * 540) }
+	const a = X(Q1 / PER), b = X(Q1 / PER - 0.2)
+	return a.distanceTo(b) * 0.45 * SIZE[1] * 1.35 * 1.3 * REF / a.clone().sub(c.pos).dot(c.look.clone().sub(c.pos).normalize()) / px(a).distanceTo(px(b))
+})()
+// the ring's plane faces the settled camera, so the ring reads as a circle
+const [RU, RV] = (() => { const c = cam(T.stop), d = c.pos.clone().sub(c.look).normalize(), u = V(0, 1, 0).cross(d).normalize(); return [u, d.clone().cross(u)] })()
+function make(q) {
+	const F = figure()
+	const people = F.add(3, { kind: 0 })
+	const [agent] = F.add(1, { kind: 1, size: 1.35, hot: 1 }), [rim] = F.add(1, { kind: 4, size: 0 })
+	F.at(agent, X(q / PER)); F.at(rim, X(q / PER).setX(PITCH * q / PER - RIM))
+	// the line and the coil grow together from the far end; the turn that is still open is drawn heavy until it closes
+	const axis = [], coil = []
+	for (let k = 0; k <= Q1; k++) {
+		const [c] = F.add(1, { kind: 4, size: 0 }); F.at(c, P(k / PER)); coil.push(c)
+		if (k <= Q0 - 3) { const [a] = F.add(1, { kind: 4, size: 0 }); F.at(a, X(k / PER)); axis.push(a) }
+		if (!k) continue
+		const open = k > DONE * PER && k <= END * PER
+		if (k <= Q0) {
+			F.stem(c, coil[k - 1]); F.link(coil[k - 1], c, 0)
+			if (axis[k]) { F.stem(axis[k], axis[k - 1]); F.link(axis[k - 1], axis[k], 1) }
+			if (open) F.link(coil[k - 1], c, 3, 0, { off: T.turn })
+		} else {
+			// the pen: one bend every DT, a dot at its tip
+			const on = at(k - 1)
+			if (open) { F.link(coil[k - 1], c, 0, 1 / DT, { on }); F.link(coil[k - 1], c, 3, 1 / DT, { on, off: T.turn }) }
+			else F.link(coil[k - 1], c, 3, 1 / DT, { on })
+		}
+	}
+	F.link(axis.at(-1), rim, 1)
+	F.stem(rim, axis.at(-1)); F.stem(agent, axis.at(-1)) // the agent comes out where the line reaches it
+	// the notes: K a turn, each dropped onto the line from the coil; the ones the background agent passes on this page drop as it passes
+	const notes = [], from = j => coil[j * PER / K]
+	for (let j = 1; j * PER / K <= Q1; j++) {
+		const k = j * PER / K, [n] = F.add(1, { kind: 4, size: 2.2 })
+		F.at(n, X(j / K)); notes[j] = n
+		if (k <= Q0) { F.stem(n, from(j)); F.link(from(j), n, 2) }
+		else F.when(n, { on: at(k + LAG) + DROP - 0.1, flash: at(k + LAG) + DROP })
+	}
+	const last = notes.length - 1, sealed = notes[END * K]
+	F.kick(sealed, { at: T.seal + DROP, by: P(END).sub(X(END)).multiplyScalar(-16 / R) }) // it lands and swings on along its fall
+	F.link(sealed, from(END * K), 2, 1 / DROP, { on: T.seal + DROP + 0.15, off: 0 }) // the next session takes the notes with it
+	// members speak in three of the sessions; the last one asks where the pen rests
+	;[1.9, 3.9].forEach((u, p) => { F.at(people[p], P(u)); F.stem(people[p], coil[Math.round(u * PER)]) })
+	const asker = people[2]
+	F.at(asker, P(Q1 / PER)); F.when(asker, { on: T.stop - 0.1 })
+	// recall: the agent reaches back along the line, note by note, to an old one and through it to the place in its session; the record comes back the same way
+	const path = [rim, ...notes.slice(OLD, last + 1).toReversed(), from(OLD)], n = path.length - 1
+	const go = (t0, more) => path.slice(1).forEach((id, k) => F.link(path[k], id, 3, 1 / HOP, { on: t0 + k * HOP, ...more }))
+	const come = (t0, more) => path.slice(1).forEach((id, k) => F.link(id, path[k], 3, 1 / BACK, { on: t0 + (n - 1 - k) * BACK, ...more }))
+	F.link(asker, agent, 2, 1 / 0.3, { on: T.recall - 0.35, off: 0 })
+	// the way out stays drawn until the record has passed back over it
+	path.slice(1).forEach((id, k) => F.link(path[k], id, 3, 1 / HOP, { on: T.recall + k * HOP, off: T.back + (n - k) * BACK }))
+	come(T.back, { off: 0 })
+	// the note it reaches lights and a thin ring runs round it: it opens onto its place in the session. The ring runs back once the record has passed the note on its way home
+	T.hit = T.recall + (n - 1) * HOP
+	const ring = F.add(ARC, { kind: 4, size: 0 }), arc = LOOP / ARC
+	ring.forEach((id, k) => { const a = (k / ARC) * 2 * Math.PI; F.at(id, X(OLD / K).addScaledVector(RU, RING * Math.cos(a)).addScaledVector(RV, RING * Math.sin(a))) })
+	ring.forEach((id, k) => F.link(id, ring[(k + 1) % ARC], 1, 0, { on: T.hit + k * arc, off: T.back + BACK + (ARC - 1 - k) * arc, pace: 1 / arc }))
+	F.when(notes[OLD], { on: F.life[notes[OLD] * 4], flash: T.hit }); F.kick([notes[OLD], ...ring], { at: T.hit, by: V(22, 0, 0) })
+	F.when(agent, { flash: T.back + n * BACK })
+	// the background agent: a small ring on a thin line inside the open turn, LAG bends behind the pen (the pose moves it). It drops each note from its bend, and draws the spoke's outer piece out to the coil at once, so the spoke stands as the old ones do
+	const thread = (k0, k1) => {
+		const ids = F.add(k1 - k0 + 1, { kind: 4, size: 0 })
+		ids.forEach((id, i) => {
+			const k = k0 + i
+			F.at(id, IN(k / PER))
+			if (!i) return
+			if (k <= Q0 - LAG) { F.stem(id, ids[i - 1]); F.link(ids[i - 1], id, 2) }
+			else F.link(ids[i - 1], id, 2, 0, { on: at(k + LAG - 1), pace: 1 / DT })
+		})
+		return ids
+	}
+	const was = thread(DONE * PER, END * PER), now = thread(END * PER, Q1 - LAG), [bg] = F.add(1, { kind: 1, size: 0.6 * 1.35 })
+	F.stem(was[0], coil[DONE * PER]); F.stem(bg, was[Q0 - LAG - DONE * PER])
+	const drops = []
+	for (let j = 1; j <= last; j++) {
+		const k = j * PER / K, on = at(k + LAG)
+		if (k <= Q0) continue
+		const [d] = F.add(1, { kind: 4, size: 0 })
+		F.at(d, IN(k / PER)); drops[j] = d
+		F.link(d, notes[j], 2, 1 / DROP, { on }); F.link(d, from(j), 2, 0, { on, pace: RIN / (R - RIN) / DROP }) // the outer piece at the drop's speed
+	}
+	// later laps, as dots on the standing lines: the session at work, a note filed, the question, the record called up
+	const lap = { off: 0, every: LAP }, slow = DT / 0.8
+	for (let k = END * PER + 1; k <= Q1; k++) F.link(coil[k - 1], coil[k], 0, 1 / slow, { on: T.lap + (k - END * PER - 1) * slow, ...lap })
+	F.link(drops[last], notes[last], 2, 1 / DROP, { on: T.lap + (PER / K + LAG) * slow, ...lap })
+	const ask = T.lap + STOP * slow + 0.4
+	F.link(asker, agent, 2, 1 / 0.3, { on: ask, ...lap })
+	go(ask + 0.35, lap); come(ask + 0.7 + n * HOP, lap)
+	return { F, bg, was, mark: { agent, loop: coil[DONE * PER], filed: from(last), next: coil[END * PER], old: from(OLD), hit: notes[OLD], bg: now.at(-1) } } // the background agent's label stands where the ring comes to rest
+}
+const A = make(Q0), B = make(Q1)
+B.F.edges = A.F.edges
+seal(A.F); seal(B.F)
+const S = '#s-04', slide = document.querySelector(S)
+for (const el of slide.querySelectorAll('[data-mark]')) el.dataset.node = A.mark[el.dataset.mark]
+// the quote's rows on the page clock, each call and then its result at its event on the figure: the note drops and lands; the question reaches the agent, the recall reaches the note; the read sets out, the record passes the note on its way home, and the leader ties the calls to the agent
+const ROWS = [T.file, T.file + DROP, T.recall - 0.35, T.hit, T.hit + 0.25, T.back + BACK]
+;[...slide.querySelector('.quote').children].forEach((el, k) => el.style.setProperty('--at', `${ROWS[k]}s`))
+slide.querySelector('.leader').style.setProperty('--at', `${T.back + BACK}s`)
+slide.querySelector('[data-mark="hit"]').style.setProperty('--at', `${T.hit}s`) // the note opens onto its source as the recall reaches it
+
+let lastBend
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: SIZE, uLnWidth: [0.9, 1.2, 0.8, 1.6], uLnAlpha: [0.6, 0.85, 0.5, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(1500, 3300), uFogMax: 0.8 },
+	pose(t, prev) {
+		// the background agent keeps LAG bends behind the pen; its line in the closed turn fades in 0.6 s
+		const bend = pen(t)
+		if (bend !== lastBend) {
+			const p = IN((bend - LAG) / PER), a = 1 - seg(t, T.seal, T.seal + 0.6)
+			for (const { F } of [A, B]) { F.at(A.bg, p); for (const i of A.was) F.alpha[i] = a; restage(F) }
+			lastBend = bend
+		}
+		const c = cam(t), g = seg(t, 0.8, 2.6) // the coil grows once the camera has nearly come round from the page before, so no turn sweeps over the title
+		if (prev && t < 0.4) return { A: prev.F, gA: prev.g, B: A.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		// the agent keeps under the pen
+		return { A: A.F, gA: g, B: B.F, gB: g, m: linear(seg(t, at(Q0), T.stop)), cam: prev ? mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) : c }
+	},
+})
+</script>

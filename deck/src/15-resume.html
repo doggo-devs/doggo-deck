@@ -1,0 +1,86 @@
+<section class="slide paper" id="s-15" data-chapter="自有设备" data-hold="10" data-still="6.8">
+	<div class="head mid">
+		<div class="h" data-split>网关断连或重启<br>端侧任务仍照常运行</div>
+		<div class="sub" data-split style="--steps: 3s 4.9s">任务下发后断连，执行结果保存在端侧<br>重启后网关取回结果，<b>不重放危险操作</b></div>
+	</div>
+	<div class="lab" data-split data-mark="gw" data-dx="-10" data-dy="-62" style="--at: 700ms">网关</div>
+	<div class="lab" data-split data-mark="build" data-dx="-84" data-dy="-20" style="--at: 900ms">构建</div>
+	<div class="lab" data-split data-mark="serve" data-dx="-174" data-dy="-20" style="--at: 1300ms">开发服务器</div>
+	<div class="lab" data-split data-mark="shell" data-dx="-144" data-dy="-20" style="--at: 1700ms">后台命令</div>
+	<div class="lab bad" data-split data-mark="down" data-dx="-60" data-dy="-58" style="--at: 3000ms">网络断开或重启</div>
+	<div class="lab" data-split data-mark="held" data-dx="-105" data-dy="18" style="--at: 3500ms">结果加密暂存</div>
+	<div class="lab" data-split data-mark="back" data-dx="-20" data-dy="18" style="--at: 4800ms">重新连接</div>
+	<div class="lab" data-split data-mark="chat" data-dx="26" data-dy="-20" style="--at: 900ms">对话 <small class="ok" style="--at: 5500ms">恢复进度</small></div>
+</section>
+
+<script>
+// four traces as on a monitor, one behind the other, time running to the right: the gateway at the back, three tasks on devices before it. A pen draws all four at one pace, so what is drawn at one place happens at one moment. The gateway's trace goes flat while it restarts; the tasks beat on; one device tries the connection at longer and longer gaps; a build ends and keeps its result until the connection is back, then the result goes up and on to the conversation
+const F = figure(), RAD = Math.PI / 180
+const GAP = 230, X0 = -780, X1 = 780, VX = 290, T0 = 0.6, LAG = 45, EVERY = 8
+const DOWN = [-150, 330], TRY = [-60, -30, 30, 150], BACK = 390, DONE = -78, UP = 478 // where the gateway is down; where the device tries, and gets through; where the build ends, and its result goes up
+const rowZ = k => (k - 1.5) * GAP, when = x => T0 + (x - X0) / VX
+const pt = (x, z, y = 0, opt = { kind: 4, size: 0 }) => { const [id] = F.add(1, opt); F.at(id, x, y, z); return id }
+const xOf = id => F.pos[id * 3]
+// the pen: a stretch of a trace from the particle a on to (x, y), drawn as the pen passes; `every`: a dot runs it again each round
+const pen = (a, x, y, cls, every = EVERY, tone = 0) => { const b = pt(x, F.pos[a * 3 + 2], y); F.link(a, b, cls, VX / (x - xOf(a)), { on: when(xOf(a)), every, tone }); return b }
+const flat = (a, x1, cls, every, tone) => { while (xOf(a) < x1 - 0.5) a = pen(a, Math.min(xOf(a) + 36, x1), 0, cls, every, tone); return a }
+// a message between two rows: it leaves a at the pen's place and keeps pace with the pen, so its line leans forward in time
+const msg = (a, b, cls, tone = 0) => F.link(a, b, cls, VX / (xOf(b) - xOf(a)), { on: when(xOf(a)), tone })
+// one beat of a trace as [dx, height] from its start; between beats the trace is flat
+const BEAT = [[8, 0], [14, 7], [20, 0], [25, -7], [30, 64], [36, -15], [41, 0], [54, 10], [66, 0]]
+const trace = (a, x1, period, h, lead) => {
+	for (let x = xOf(a) + lead; x + 66 <= x1; x += period) { a = flat(a, x, 1); for (const [dx, y] of BEAT) a = pen(a, x + dx, y * h, 1) }
+	return flat(a, x1, 1)
+}
+// the gateway: it beats, lies flat and dashed while it restarts, and beats again
+const [gw] = F.add(1, { kind: 5, size: 1.5 })
+F.at(gw, X0, 0, rowZ(0)); F.when(gw, { on: 0.5 }); F.focus = gw
+const off = trace(gw, DOWN[0], 118, 1, 150)
+trace(flat(off, DOWN[1], 2, 0, 2), X1, 107, 1, 6)
+// three tasks, each on a device: the call that starts it leaves the gateway's trace and reaches the device a little later; from there the task beats at its own rate
+const TASKS = [{ at: -742, period: 88, h: 1.1, end: DONE }, { at: -672, period: 150, h: 0.8, end: X1 }, { at: -602, period: 112, h: 0.95, end: X1 }]
+const rows = TASKS.map(({ at, period, h, end }, i) => {
+	const k = i + 1, x = at + k * LAG, [dev] = F.add(1, { kind: 3, size: 1.5 })
+	F.at(dev, x, 0, rowZ(k)); F.when(dev, { on: when(x) - 0.08 })
+	msg(pt(at, rowZ(0)), dev, 0)
+	return { dev, end: trace(dev, end, period, h, 21) }
+})
+// the first device finds the connection gone and tries again: each try a short stub toward the gateway, the gaps doubling; the last one gets through
+for (const x of TRY) { const b = pt(x + 0.5 * LAG, rowZ(0.5), 0, { kind: 4, size: 1.1 }); msg(pt(x, rowZ(1)), b, 0); F.when(b, { on: when(xOf(b)) - 0.05 }) }
+const back = pt(BACK, rowZ(1))
+msg(back, pt(BACK + LAG, rowZ(0)), 1)
+// the build ends while the gateway is down: its result stays on the device, flat along the row, until the connection is back; then it goes up and on to the conversation that started the build
+const done = pt(DONE, rowZ(1), 0, { kind: 4, size: 1.7 })
+F.when(done, { on: when(DONE) - 0.05 })
+const held = flat(rows[0].end, UP, 0, 0), up = pt(UP + LAG, rowZ(0))
+const [chat] = F.add(1, { kind: 1, size: 1.5 })
+F.at(chat, UP + LAG + 120, 0, rowZ(0) - 250)
+msg(held, up, 3, 1); msg(up, chat, 3, 1)
+F.when(chat, { on: 0.7, flash: when(xOf(chat)) }); F.kick(chat, { at: when(xOf(chat)), by: V(16, 0, -30) })
+seal(F)
+const S = '#s-15', mark = { gw, build: rows[0].dev, serve: rows[1].dev, shell: rows[2].dev, down: pt(90, rowZ(0)), held: pt(200, rowZ(1)), back, chat }
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// a long lens from the front and a little above, so that one place across the rows is one moment; it comes in low, where the traces lie close behind each other, and rises until they stand apart
+const FOV = 12, FAR = 540 / Math.tan((FOV / 2) * RAD), LENS = FAR / REF
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), el = 0.5 - 0.3 * (1 - e) + 0.003 * drift(t), az = 0
+	const look = V(0, 0, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(FAR)), look, fov: FOV, shift: [0, 195] }
+}
+// the outage as a grey band under all four rows: it opens where the gateway goes flat, widens under the pen, and closes where the gateway is back
+const band = t => {
+	const x1 = Math.min(X0 + (t - T0) * VX, DOWN[1])
+	if (x1 <= DOWN[0]) return []
+	return [{ c: V((DOWN[0] + x1) / 2, 0, rowZ(1.5)), u: V((x1 - DOWN[0]) / 2, 0, 0), v: V(0, 0, 1.9 * GAP), soft: [3, 100], color: PAPER.pt, alpha: 0.055 }]
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [1.0, 1.8, 1.3, 2.2].map(x => x * LENS), uLnAlpha: [0.7, 1, 0.95, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(FAR - 300, FAR + 900), uFogMax: 0.22 },
+	pose(t, prev) {
+		const c = cam(t), under = band(t)
+		if (!prev) return { A: F, cam: c, under }
+		return { A: prev.F, gA: prev.g, B: F, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))), under }
+	},
+})
+</script>

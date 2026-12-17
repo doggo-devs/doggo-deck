@@ -1,0 +1,113 @@
+<section class="slide night" id="s-22" data-chapter="可靠和成本" data-hold="12.5" data-still="9.4">
+	<div class="head right">
+		<div class="h" data-split>花费账单持久存储<br>可逐级配置预算</div>
+		<div class="sub" data-split style="--steps: 7.7s 8.45s 8.95s">逐请求记账：智能体、模型、项目、<br>责任人、来源与结果<br>团队可按对话、时间、筛选项导出记录</div>
+	</div>
+	<div class="lab me" data-split data-mark="admin" data-dx="-45" data-dy="24" style="--at: 800ms">管理员</div>
+	<div class="lab" data-split data-mark="foot" data-dx="-198" data-dy="-50" style="--at: 900ms">项目<small>本月花费</small></div>
+	<div class="lab warn" data-split data-mark="warn" data-dx="16" data-dy="-20" style="--at: 3200ms">达提醒线时通知管理员</div>
+	<div class="lab bad" data-split data-mark="cap" data-dx="16" data-dy="-20" style="--at: 4600ms">达预算上限则阻止</div>
+	<div class="lab" data-split data-mark="head" style="--at: 6900ms">一次调用 · $0.42<small>12-09 14:06:21</small></div>
+	<div class="lab rec" data-split data-mark="rec">
+		<p style="--at: 7700ms"><span>智能体</span> <span>调度</span></p>
+		<p style="--at: 7950ms"><span>模型</span> <span>GLM-5.3</span></p>
+		<p style="--at: 8200ms"><span>对话</span> <span>对话 A</span></p>
+		<p style="--at: 8450ms"><span>责任人</span> <span class="me">用户 A</span></p>
+		<p style="--at: 8700ms"><span>来源</span> <span>用户消息</span></p>
+		<p style="--at: 8950ms"><span>结果</span> <span class="ok">完成</span></p>
+	</div>
+</section>
+
+<style>
+/* the record on the card: a row is the cell between two rules (its height is ROW in the script), its field name in the muted ink */
+#s-22 .rec p { height: 51px; display: flex; align-items: center; }
+#s-22 .rec p > span:first-child { width: 112px; color: var(--mute); }
+#s-22 .rec .me { color: var(--accent); }
+</style>
+
+<script>
+// columns of dots on a ground line that runs away from the viewer: a column is one project's spend this month, a dot one model call, standing at the spend after it, so a costly call leaves a wide gap under its dot. Over each column a short line is its budget cap, a dashed one under it the alert line. A call runs up beside its column and leaves a dot on top. The nearest column passes its alert line and the admin is told; it fills to its cap, and the next call stops at the cap, which rings like a plucked string. Then one dot of the farthest column lights and a line takes it to a card drawn in the figure's own lines: one pen draws its frame, then its rules one by one, and each row of the call's record comes as the rule over it is drawn
+const F = figure()
+const RUN = V(180, 0, -420), UNIT = 3, SIDE = 17, RISE = 0.3, HOP = 0.28, EVERY = 8
+// a project: its budget cap and alert line, the cost of each of its model calls this month in the same units, and the seconds at which its last calls come in
+const COLS = [
+	{ cap: 160, warn: 120, costs: [14, 9, 22, 10, 17, 11, 10, 14, 24, 8, 9, 12], calls: [2.3, 2.6, 2.9, 3.5, 3.9, 4.3] },
+	{ cap: 110, warn: 80, costs: [12, 21, 9, 15, 8, 9], calls: [2.5, 3.7, 5.7] },
+	{ cap: 100, warn: 70, costs: [10, 17, 8, 12, 9, 8], calls: [2.8, 4.1, 5.0] },
+	{ cap: 80, warn: 60, costs: [8, 19, 9, 8, 10], calls: [3.1, 5.5] },
+	{ cap: 110, warn: 80, costs: [13, 8, 20, 9, 14, 8], calls: [2.6, 3.3, 5.9] },
+	{ cap: 90, warn: 70, costs: [11, 23, 8, 9, 12], calls: [3.0, 4.7] },
+	{ cap: 120, warn: 90, costs: [9, 14, 8, 22, 10, 8, 12], calls: [2.4, 3.6, 4.9] },
+]
+const T = { foot: 0.6, cap: 0.9, warn: 1.2, stop: 5.3, look: 6.4, idle: 9.6 }
+const pt = (p, opt = { kind: 4, size: 0 }) => { const [id] = F.add(1, opt); F.at(id, p); return id }
+// a hidden joint `r` short of the particle b on the way from a: a line to a solid mark ends at its rim
+const pos = id => V().fromArray(F.pos, id * 3), rim = (a, b, r) => (r ? pt(pos(b).add(pos(a).sub(pos(b)).setLength(r))) : b)
+// the ground line, in short even steps from its near end, so that it is drawn at one pace
+for (let k = 0, last = pt(RUN.clone().multiplyScalar(-0.3)); k < 76; k++) { const id = pt(RUN.clone().multiplyScalar(-0.3 + (6.7 * (k + 1)) / 76)); F.stem(id, last); F.link(last, id, 0); last = id }
+const [admin] = F.add(1, { kind: 0, size: 0.7 })
+F.focus = admin
+const cols = COLS.map(({ cap: top, warn, costs, calls }, i) => {
+	// at: a place over the project's foot, at the spend `h`
+	const o = RUN.clone().multiplyScalar(i), at = (h, dx = 0) => V(o.x + dx, h * UNIT, o.z), t0 = T.foot + i * 0.1
+	// a call: a dot runs up beside the column to the spend `h`
+	const foot = pt(at(0, SIDE)), call = (h, t, every, tone) => F.link(foot, pt(at(h, SIDE)), 0, 1 / RISE, { on: t, off: 0, every, tone })
+	// the dots it starts with come one after another from the ground; each later one lands when its call arrives
+	const grown = costs.length - calls.length, spent = costs.map((c, k) => costs.slice(0, k + 1).reduce((a, b) => a + b))
+	const dots = spent.map((h, k) => {
+		if (k >= grown) call(h, calls[k - grown])
+		const id = pt(at(h), { kind: 4, size: 3.4 })
+		F.when(id, { on: k < grown ? t0 + k * 0.045 : calls[k - grown] + RISE })
+		return id
+	})
+	// the cap: a short line over the column, drawn from its middle outward; the alert line: a dashed one that passes between two dots. The nearest project's, which its labels name, are in the bad and warn colours
+	const cap = [-1, -0.5, 0, 0.5, 1].map(u => pt(at(top, u * 38))), [bad, alert] = i ? [0, 0] : [2, 3]
+	for (const [a, b, late] of [[2, 1, 0], [2, 3, 0], [1, 0, 0.3], [3, 4, 0.3]]) F.link(cap[a], cap[b], 1, 0, { on: T.cap + i * 0.1 + late, tone: bad })
+	const line = [-26, 26].map(dx => pt(at(warn, dx)))
+	F.link(line[0], line[1], 2, 0, { on: T.warn + i * 0.1, tone: alert })
+	// afterwards a call goes up each round: to the top of the column, or to the cap of the one that is full, which stops it
+	call(spent.at(-1), T.idle + ((i * 3) % 7) * 0.2, EVERY, bad)
+	return { at, dots, cap, line, call, crossed: calls[spent.findIndex(h => h >= warn) - grown] + RISE }
+})
+// the nearest project: the call that takes it over the alert line sends one message to the admin; its last call takes it to the cap, the next one stops there, and the cap rings
+const near = cols[0], { cap: top, warn } = COLS[0], told = near.crossed
+F.at(admin, near.at(warn, -135))
+F.link(near.line[0], rim(near.line[0], admin, 11), 1, 1 / HOP, { on: told, tone: 3 }); F.when(admin, { on: 0.5, flash: told + HOP })
+near.call(top, T.stop, 0, 2)
+near.cap.forEach((id, k) => F.kick(id, { at: T.stop + RISE, by: V(0, 16 * Math.sin((k * Math.PI) / 4), 0) }))
+// level with the ground and a little above it, so the columns stand upright and grow smaller with distance; it comes down from above as the ground line is drawn
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.2)), el = 0.45 * (1 - e), az = -0.003 * drift(t)
+	const look = V(343, 191, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(1400)), look, fov: 30, shift: [-66, 85] }
+}
+// one call of the farthest project is looked up: the dot lights, and a line runs from it to the foot of the card that holds its record
+const far = cols.at(-1), lit = pt(pos(far.dots[3]), { kind: 4, size: 5, hot: 1 })
+F.when(lit, { on: T.look, flash: T.look })
+// the card faces the camera as it stands at the still, at the distance where a unit is a stage pixel: its top left corner at stage (X, Y), and the line comes in level at the foot under its header
+const S = '#s-22', slide = document.querySelector(S), rows = [...slide.querySelectorAll('.rec p')]
+const X = 1310, Y = 571, W = 470, HEAD = 70, ROW = 51, H = HEAD + rows.length * ROW, FOOT = HEAD / H
+const still = cam(+slide.dataset.still), ahead = still.look.clone().sub(still.pos).normalize(), u = V(-ahead.z, 0, ahead.x)
+const at = still.pos.clone().addScaledVector(ahead, REF).addScaledVector(u, X - 960 - still.shift[0]).setY(still.pos.y + 540 + still.shift[1] - Y)
+const foot = pt(at.clone().setY(at.y - HEAD)), card = plane(F, { at, u, v: V(0, -1, 0), w: W, h: H, from: foot })
+const LINE = 0.3, reach = T.look + 0.1 + LINE, FRAME = 0.7, RULE = 0.2
+F.link(lit, foot, 1, 0, { on: reach - LINE, pace: 1 / LINE })
+// one pen draws the frame from the foot, up past the header's corner first; then each rule, the top of a row, ends as its row's words come
+card.path([[0, FOOT], [0, 0], [1, 0], [1, 1], [0, 1]], 1, { on: reach, speed: (2 * (W + H)) / FRAME, close: true })
+rows.forEach((p, k) => card.line(0, FOOT + (k * ROW) / H, 1, FOOT + (k * ROW) / H, 0, { on: parseFloat(p.style.getPropertyValue('--at')) / 1000 - RULE, speed: W / RULE }))
+// a row types out from its own second
+for (const p of rows) p.querySelectorAll('.ch').forEach((ch, i) => ch.style.setProperty('--i', i))
+const PAD = 24 / W, mark = { admin, foot: near.dots[0], warn: near.line[1], cap: near.cap[4], head: card.bend(PAD, 16 / H), rec: card.bend(PAD, FOOT) }
+seal(F)
+for (const el of slide.querySelectorAll('.lab')) el.dataset.node = mark[el.dataset.mark]
+
+world.page(S, {
+	...NIGHT,
+	style: { uLnWidth: [1.3, 2.2, 1.5, 2.2], uLnAlpha: [0.7, 1, 0.95, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1500, 4200), uFogMax: 0.25, uDof: 0.8 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.45, 1.6)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+	},
+})
+</script>

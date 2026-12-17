@@ -1,0 +1,143 @@
+<section class="slide paper" id="s-27" data-chapter="场景" data-hold="10" data-still="8.2">
+	<div class="head" style="left: 880px; top: 96px">
+		<div class="who" data-split>跨地域运维</div>
+		<div class="h" data-split>工程师以网关为跳板<br>批量同步设备运维状态</div>
+		<div class="sub" data-split style="--steps: 2.95s 4.3s">两处服务器同时执行运维检查，发现一台证书过期<br>工程师确权后，智能体换证复查，并定时下次换证</div>
+	</div>
+	<div class="quote" style="left: 200px; bottom: 180px; width: 630px">
+		<div class="tail"><p><small>韩叙 · 11:57:52</small>上海的节点握手失败，柏林正常。我在外面，请两边各查一遍。</p></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9M12 12v3"/></svg><span>派出 worker <b>运维</b>：两地节点比对</span><small class="st"></small></div></div>
+		<div class="tail"><p><small>值班 · 11:58:04</small>两台只有 1 处不同：上海的证书已过期。</p></div>
+		<div class="tail"><pre>柏林  证书 2036-12-05 到期，链校验通过
+上海  证书 2026-12-01 到期，已过期</pre></div>
+		<div class="tail"><p><small>韩叙 · 11:58:10</small>换，换完复查。</p></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>运维</b> 的报告：两地节点比对</span></div></div>
+		<div class="tail"><pre>上海新证书 2036-12-05 到期，校验通过</pre></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></svg><span>修改 定时任务配置</span></div></div>
+		<div class="tail"><p><small>韩叙 · 11:58:32</small>把记录交给下一班。</p></div>
+		<div class="tail"><div class="row"><svg viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939"/></svg><span>发送消息</span></div></div>
+		<div class="tail"><p><small>值班 · 11:58:33</small>记录已交给下一班。下次换证已排进定时任务：2036-11-05。</p></div>
+	</div>
+	<div class="lab me" data-split data-mark="me" data-dx="26" data-dy="-20">韩叙</div>
+	<div class="lab" data-split data-mark="agent" data-dx="24" data-dy="12" style="--at: 900ms">值班</div>
+	<div class="lab" data-split data-mark="ber" data-dx="-60" data-dy="-56" style="--at: 1300ms">柏林机房</div>
+	<div class="lab" data-split data-mark="sha" data-dx="-60" data-dy="-56" style="--at: 1300ms">上海机房</div>
+	<div class="lab" data-split data-mark="cert" data-dx="-24" data-dy="34" style="--at: 2900ms">证书</div>
+	<div class="lab" data-split data-mark="cert" data-dx="46" data-dy="38" style="--at: 3100ms; --until: 5.7s"><small class="bad">已过期</small></div>
+	<div class="lab" data-split data-mark="cert" data-dx="46" data-dy="38" style="--at: 5700ms"><small class="ok">复查通过</small></div>
+	<div class="lab" data-split data-mark="rec" data-dx="18" data-dy="20" style="--at: 7200ms">交接记录</div>
+	<div class="lab me" data-split data-mark="next" data-dx="-45" data-dy="20" style="--at: 7500ms">下一班</div>
+</section>
+
+<style>
+/* rows open with the full gap and fold away to nothing, their piece of the line with them, as the quote's own tail-shut does; an output keeps the quote's tail */
+#s-27:is(.active, .leaving) .quote > .tail:not(:has(pre)) { animation-name: s27-open, s27-shut; }
+@keyframes s27-open { to { grid-template-rows: 1fr; margin-top: 0; } }
+@keyframes s27-shut { from { grid-template-rows: 1fr; margin-top: 0; } to { grid-template-rows: 0fr; margin-top: -28px; visibility: hidden; } }
+#s-27 .quote .st { display: flex; align-items: center; gap: 8px; }
+#s-27 .quote .st.run { color: var(--acc); }
+#s-27 .quote svg.spin { width: 20px; height: 20px; stroke: var(--acc); stroke-width: 1.6; }
+#s-27 .lab small { margin: 0; }
+</style>
+
+<script>
+// a balance: the agent's conversation is the pivot, a server hangs from each end of the beam, and its three check results lie in the pan under it
+// one certificate is expired, so the beam tips toward Berlin; the member agrees, Berlin's certificate crosses the beam, and the beam swings back level
+// the record then drops to the foot, and the ground line comes out of it both ways: left to the foot of the quote's line, right to the next shift
+const LAP = 8, EL = 0.3, STILL = 8.2, H = 270, L = 320, DROP = 160, RP = 88, RIM = 30, LEAD = 1110, NEXT = 425, TH = 0.12, TOP = TH * 1.3 // LEAD: the ground line's left end, under the quote's line at x 200
+const T = { ask: 1.3, chk: [1.7, 2.1, 2.5], tip: 2.95, ok: 4.3, go: 4.7, swap: 5.7, hand: 6.5, drop: 6.8, rec: 7.2, shot: 7.7 }
+// th: the beam's angle, positive when the Berlin end is down
+const make = th => {
+	const F = figure()
+	const [me] = F.add(1, { kind: 0 }), [agent] = F.add(1, { kind: 1, size: 1.15 }), [next] = F.add(1, { kind: 0 })
+	const [foot, tip] = F.add(2, { kind: 4, size: 0 }), [rec] = F.add(1, { kind: 4, size: 2.2 })
+	F.at(foot, 0, 0, 0); F.at(rec, 0, 0, 0); F.at(tip, -LEAD, 0, 0); F.at(next, NEXT, 0, 0)
+	F.at(agent, 0, H, 0); F.at(me, 0, H + 76, 0)
+	F.stem(agent, foot); F.stem(me, agent)
+	F.link(foot, agent, 1); F.link(agent, me, 0)
+	// a ring of unseen bends, grown from `from`
+	const ring = (c, r, n, from) => { const ids = F.add(n, { kind: 4, size: 0 }); ids.forEach((id, k) => { const a = (k / n) * 2 * Math.PI - Math.PI / 2; F.at(id, c.x + r * Math.cos(a), c.y, c.z + r * Math.sin(a)); F.stem(id, from); F.link(id, ids[(k + 1) % n], 1) }); return ids }
+	ring(V(), 46, 24, foot)
+	// one dot runs the chain between t0 and t1 at an even pace and leaves no line
+	const trip = (ids, t0, t1, opt) => {
+		const len = ids.slice(1).map((b, k) => V().fromArray(F.pos, b * 3).distanceTo(V().fromArray(F.pos, ids[k] * 3))), v = len.reduce((a, b) => a + b) / (t1 - t0)
+		len.reduce((t, l, k) => { F.link(ids[k], ids[k + 1], 3, v / l, { on: t, off: 0, ...opt }); return t + l / v }, t0)
+	}
+	// a side: the server at the beam's end, the pan on three strings (one to the far rim, two to the near), and in the pan the version, the configuration and the certificate, the certificate nearest the pivot
+	const side = (s, old) => {
+		const end = V(s * L * Math.cos(th), H + s * L * Math.sin(th), 0), pan = end.clone().add(V(0, -DROP, 0))
+		const [dev] = F.add(1, { kind: 3, size: 1.6 })
+		F.at(dev, end); F.stem(dev, agent); F.link(agent, dev, 1)
+		const rim = ring(pan, RP, RIM, dev)
+		for (const k of [0, RIM / 3, (2 * RIM) / 3]) F.link(dev, rim[k], 0)
+		const checks = [0, 1, 2].map(k => {
+			const at = V(pan.x + s * (1 - k) * 38, pan.y, 6), ids = F.add(k === 2 && old ? 2 : 1, { kind: 4, size: 1.9 })
+			for (const id of ids) F.at(id, at)
+			trip([agent, dev, ids[0]], T.chk[k], T.chk[k] + 0.45)
+			F.when(ids[0], { on: T.chk[k] + 0.4 })
+			return ids
+		})
+		return { dev, cert: checks[2] }
+	}
+	const ber = side(-1), sha = side(1, true), [expired, fresh] = sha.cert
+	// 1 the member asks; the agent runs the same three checks at both ends; Shanghai's certificate is expired, a pale dot, and the beam tips
+	trip([me, agent], T.ask, T.ask + 0.3)
+	F.alpha[expired] = 0.3; F.tone[expired] = 2; F.tone[fresh] = 1
+	F.when(expired, { on: T.chk[2] + 0.4, off: T.swap, dim: 0 })
+	// 2 the member agrees; Berlin's certificate crosses the beam to Shanghai and passes the check again
+	trip([me, agent], T.ok, T.ok + 0.3)
+	trip([ber.cert[0], ber.dev, agent, sha.dev, fresh], T.go, T.swap)
+	F.when(fresh, { on: T.swap - 0.05, flash: T.swap })
+	// 3 the member hands over; the record drops to the foot, and one line runs from it at one pace to the quote and to the next shift
+	trip([me, agent], T.hand, T.hand + 0.3)
+	trip([agent, foot], T.drop, T.rec)
+	F.when(rec, { on: T.rec - 0.05, flash: T.rec })
+	F.link(foot, tip, 3, 1 / (T.shot - T.rec), { on: T.rec, every: LAP })
+	F.link(rec, next, 3, 0, { on: T.rec, pace: LEAD / (NEXT * 0.3) })
+	F.when(next, { on: T.rec + 0.3 })
+	// after that the same checks go out to both ends and come back, once a lap
+	for (const { dev } of [ber, sha]) { trip([agent, dev], T.rec + 2.6, T.rec + 2.95, { every: LAP }); trip([dev, agent], T.rec + 3.05, T.rec + 3.4, { every: LAP }) }
+	return { F, me, agent, next, rec, ber: ber.dev, sha: sha.dev, cert: fresh }
+}
+const K = [-TOP, 0, TOP].map(make), k0 = K[1]
+for (const k of K) { k.F.edges = k0.F.edges; seal(k.F) }
+const S = '#s-27'
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = k0[el.dataset.mark]
+
+// the beam as a damped pendulum: it tips to TH when the certificates differ and rings down to level when they match
+const ring = (s, d, w) => Math.exp(-d * s) * (Math.cos(w * s) + (d / w) * Math.sin(w * s))
+const tilt = t => (t < T.tip ? 0 : t < T.swap ? TH * (1 - ring(t - T.tip, 2, 4)) : TH * ring(t - T.swap, 1.6, 4.2))
+// the camera drops from a high view to a low one and then only nods a little about the foot, so the line along the ground stays level
+const cam = t => {
+	const el = EL + (1.05 - EL) * (1 - outExpo(seg(t, 0.2, 2.6))) + 0.025 * Math.sin((t - STILL) / 4), look = V()
+	return { pos: look.clone().add(V(0, Math.sin(el), Math.cos(el)).multiplyScalar(REF)), look, fov: 30, shift: [350, 360] }
+}
+// the quote on the page clock, a row at its beat on the figure: the member's ask as it leaves her, the dispatch as the checks go out, the finding as the beam tips, the go-ahead as it leaves her,
+// the report as the fresh certificate passes, the schedule's edit as the beam comes level, the handover asked for, the message as the record drops to the foot, the answer as the line reaches the quote.
+// The oldest rows fold at the top, so the still holds the recheck, the schedule, the handover asked for, the message and the answer; the dispatch's clock runs RATE times the page's while the checks run, and shows the time it took after
+const RATE = 8
+const ROWS = [[T.ask, T.swap], [T.chk[0], T.swap], [T.tip, 6.1], [T.tip, 6.1], [T.ok, T.rec], [T.swap], [T.swap], [6.1], [T.hand], [T.rec], [T.shot]]
+const slide = document.querySelector(S), quote = slide.querySelector('.quote'), st = quote.querySelector('.st')
+;[...quote.children].forEach((el, k) => { el.style.setProperty('--at', `${ROWS[k][0]}s`); if (ROWS[k][1]) el.style.setProperty('--until', `${ROWS[k][1]}s`) })
+// a running call: the spinner's eight spokes, stepped an eighth of a turn each 1/8 s, and the time it has run
+const spokes = Array.from({ length: 8 }, (_, q) => `<line x1="7" y1="1.5" x2="7" y2="4" transform="rotate(${q * 45} 7 7)" opacity="${0.3 + q * 0.1}"/>`).join('')
+const ui = t => {
+	const run = t < T.tip, key = run ? Math.floor(t * 8) : -1
+	if (st.dataset.k === String(key)) return
+	st.dataset.k = key
+	st.classList.toggle('run', run)
+	st.innerHTML = run ? `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:${String(Math.floor(Math.max(0, t - T.chk[0]) * RATE)).padStart(2, '0')}` : `${Math.floor((T.tip - T.chk[0]) * RATE)} 秒`
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [26, 20, 12, 12, 6, 12], uLnWidth: [1.0, 1.7, 1.2, 1.8], uLnAlpha: [0.5, 0.9, 0.85, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2700, 4200), uFogMax: 0.4 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the screen follows only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t), g = seg(t, 0.2, 1.3)
+		if (t >= 2.6) return { ...between(K.map(k => k.F), 1 + tilt(t) / TOP), cam: c }
+		if (!prev) return { A: k0.F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: k0.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

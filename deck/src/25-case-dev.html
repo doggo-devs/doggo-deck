@@ -1,0 +1,89 @@
+<section class="slide paper" id="s-25" data-chapter="场景" data-hold="9" data-still="7.4">
+	<div class="head" style="top: 96px">
+		<div class="who" data-split>开发团队</div>
+		<div class="h" data-split>排查同一故障<br>可复用以往经验</div>
+		<div class="sub" data-split style="--steps: 3.6s 5.7s">项目记忆由各智能体贡献共同经验<br>任意智能体处理同类故障无需重新调研</div>
+	</div>
+	<div class="quote" style="left: 1109px; bottom: 270px; width: 680px">
+		<div class="row" style="--at: 3100ms"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>修复</b> 的报告：升级窗口跨零点</span></div>
+		<div class="row" style="--at: 3100ms"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>测试</b> 的报告：升级窗口的回归测试</span></div>
+		<p style="--at: 4750ms"><small>唐小满 · 11:57:38</small>rc.3 也复测一遍。</p>
+		<p style="--at: 5950ms"><small>发版 · 11:57:40</small>已安排复测，沿用上一轮的故障记录和回归测试。</p>
+		<div class="row" style="--at: 6400ms"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg><span><b>测试</b> 的报告：复测 rc.3</span></div>
+		<p style="--at: 6800ms"><small>发版 · 11:57:50</small>复测通过。</p>
+		<pre style="--at: 6800ms">v2.4.0-rc.3
+ 14 pass
+ 1 skip
+ 0 fail</pre>
+	</div>
+	<i class="leader" data-mark="rc3" data-to="1110,810" style="--at: 6700ms"></i>
+	<div class="lab me" data-split data-mark="me" data-dx="26" data-dy="-20">唐小满</div>
+	<div class="lab" data-split data-mark="lead" data-dx="24" data-dy="-20" style="--at: 900ms">发版</div>
+	<div class="lab" data-split data-mark="test" data-dx="-30" data-dy="-70" style="--at: 2500ms">测试</div>
+	<div class="lab" data-split data-mark="test" data-dx="-10" data-dy="34" style="--at: 2500ms">回归测试</div>
+	<div class="lab done" data-split data-mark="fix" data-dx="-30" data-dy="-56" style="--at: 2500ms">修复</div>
+	<div class="lab" data-split data-mark="rc1" data-dx="-26" data-dy="18" style="--at: 1000ms">rc.1</div>
+	<div class="lab" data-split data-mark="rc2" data-dx="-112" data-dy="18" style="--at: 1200ms; text-align: right; line-height: 1.15">rc.2<br><small class="bad" style="margin: 0">1 条失败</small></div>
+	<div class="lab" data-split data-mark="rc3" data-dx="18" data-dy="18" style="--at: 4300ms">rc.3 <small class="ok" style="--at: 6800ms">复测通过</small></div>
+</section>
+
+<style>
+/* the fix's worker has reported: its name goes quiet with it */
+#s-25.active .lab.done { color: var(--mute); transition: color 0.3s 4.4s; }
+</style>
+
+<script>
+// a version line: commits on a trunk, three of them release candidates; at rc.2 two branches leave, a worker at the head of each, and merge back, the second merge being rc.3
+// the fix's worker fades; the lead agent stays and sends the retest of rc.3 down the test's branch with the last round's record; a leader ties rc.3 to the quote, where the result is the last row; then every LAP seconds the next retest
+const F = figure(), LAP = 8, EL = 0.42
+const [me] = F.add(1, { kind: 0 }), [lead] = F.add(1, { kind: 1, size: 1.15 })
+const dot = (x, size, tone) => { const [id] = F.add(1, { kind: 4, size, tone }); F.at(id, x, 0, 0); return id }
+const c0 = dot(-412, 1.2), rc1 = dot(-340, 2), c2 = dot(-292, 1.2), rc2 = dot(-90, 2, 2), m1 = dot(150, 1.2), rc3 = dot(400, 2)
+F.at(me, -310, 291, 0); F.at(lead, -200, 146, 0)
+F.stem(lead, me); F.stem(rc1, c0); F.stem(c2, rc1); F.stem(rc2, c2)
+for (const [a, b] of [[c0, rc1], [rc1, c2], [c2, rc2]]) F.link(a, b, 1)
+F.link(me, lead, 0); F.link(lead, rc2, 0)
+// a branch: unseen bends along an arc that leaves the trunk at rc.2 and comes back at `to`; the worker stands on bend `at`
+const branch = (to, n, at, lift) => {
+	const ids = [rc2, ...F.add(n - 1, { kind: 4, size: 0 }), to]
+	for (let k = 1; k < n; k++) { const s = Math.sin(Math.PI * k / n); F.at(ids[k], -90 + (F.pos[to * 3] + 90) * k / n, lift.y * s, lift.z * s) }
+	const [w] = F.add(1, { kind: 2 })
+	F.at(w, V().fromArray(F.pos, ids[at] * 3))
+	return { ids, at, w }
+}
+const test = branch(rc3, 20, 8, V(0, 150, -82)), fix = branch(m1, 12, 6, V(0, 0, 160))
+// a run of the chain from bend a to bend b, one comet at `speed` bends a second, setting out at t0; returns the time it arrives
+const run = (B, a, b, t0, speed, cls, opt) => { for (let k = a; k < b; k++) F.link(B.ids[k], B.ids[k + 1], cls, speed, { on: t0 + (k - a) / speed, ...opt }); return t0 + (b - a) / speed }
+// 1 rc.2 fails one test; the member's word reaches the lead agent, and two workers set out from the same commit
+F.when(rc2, { flash: 0.9 })
+F.link(me, lead, 3, 2.5, { on: 1.2, off: 1.8 }); F.link(lead, rc2, 3, 3.3, { on: 1.6, off: 2.1 })
+const OUT = 1.9
+F.when(test.w, { on: run(test, 0, test.at, OUT, 12, 1) - 0.1, flash: 4.4 })
+F.when(fix.w, { on: run(fix, 0, fix.at, OUT, 9, 1) - 0.1, off: 4.4, dim: 0.3 })
+// 2 the fix merges, then the test: the trunk gains two commits, the second is rc.3; the fix's worker has reported and fades while the test's worker stays on its branch
+const M1 = run(fix, fix.at, 12, 3.1, 12, 1), RC3 = run(test, test.at, 20, 3.6, 20, 1)
+F.link(rc2, m1, 1, 0, { on: M1 - 0.3 }); F.when(m1, { on: M1 - 0.05 }); F.kick(m1, { at: M1, by: V(0, 6, -8) })
+F.link(m1, rc3, 1, 0, { on: RC3 - 0.3 }); F.when(rc3, { on: RC3 - 0.05, flash: 6.7 }); F.kick(rc3, { at: RC3, by: V(0, -9, 4) })
+// 3 the member asks the lead agent again; it sends a worker down the test's branch to rc.3 to run the tests; the result is the quote's last row
+const T3 = 5
+F.link(me, lead, 3, 2.5, { on: T3, off: T3 + 0.6, every: LAP }); F.link(lead, rc2, 3, 3.3, { on: T3 + 0.4, off: T3 + 0.9, every: LAP })
+run(test, 0, 20, T3 + 0.7, 20, 0, { off: 0, every: LAP })
+seal(F)
+const S = '#s-25', MARK = { me, lead, test: test.w, fix: fix.w, rc1, rc2, rc3 }
+for (const el of document.querySelectorAll(`${S} [data-mark]`)) el.dataset.node = MARK[el.dataset.mark]
+
+// the camera drops from a high view to a low one, then sways a little about rc.3; it faces the trunk square on at the still
+const cam = t => {
+	const el = 0.95 - (0.95 - EL) * outExpo(seg(t, 0.2, 2.8)), az = 0.045 * Math.sin((t - 7.4) / 4), look = V(400, 0, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF / 1.2)), look, fov: 30, shift: [150, 352] }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [28, 20, 26, 9, 7, 12], uLnWidth: [0.9, 1.5, 1, 1.6], uLnAlpha: [0.6, 0.95, 0.6, 1], uFog: new THREE.Vector2(2700, 4200), uFogMax: 0.6 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.2, 1.1)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

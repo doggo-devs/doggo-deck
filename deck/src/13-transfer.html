@@ -1,0 +1,135 @@
+<section class="slide paper" id="s-13" data-chapter="自有设备" data-hold="13" data-still="7.2">
+	<div class="head low">
+		<div class="h" data-split>集群内文件加密传输<br>快速分发，<b>断点续传</b></div>
+		<div class="sub" data-split style="--steps: 2s 6.4s">设备间文件经网关跨网广播加密后字节流<br>断网后重试即恢复传输进度，完毕后原子替换</div>
+	</div>
+	<div class="lab" data-split data-mark="src0" data-dx="28" data-dy="-14" style="--at: 700ms">设备</div>
+	<div class="lab" data-split data-mark="gw" data-dx="28" data-dy="-14" style="--at: 800ms">网关<small>内存字节流</small></div>
+	<div class="lab" data-split data-mark="devA" data-dx="18" data-dy="-14" style="--at: 900ms">设备</div>
+	<div class="lab" data-split data-mark="devB" data-dx="18" data-dy="-14" style="--at: 1000ms">设备</div>
+	<div class="lab" data-split data-mark="src" data-dx="-70" data-dy="56" style="--at: 1500ms">欲传输文件</div>
+	<div class="lab" data-split data-mark="old" data-dx="-10" data-dy="-48" style="--at: 1700ms">旧版本文件</div>
+	<div class="lab" data-split data-mark="part" data-dx="-208" data-dy="-2" style="--at: 4100ms"><small>传输中的新版本</small></div>
+	<div class="lab" data-split data-mark="hop" data-dx="-170" data-dy="-8" style="--at: 6600ms">在途字节</div>
+	<div class="lab bad" data-split data-mark="cut" data-dx="8" data-dy="-50" style="--at: 5450ms">网络波动断点</div>
+</section>
+
+<style>
+#s-13 .lab small { display: block; margin: 0; }
+</style>
+
+<script>
+// four long lanes side by side on the ground, running toward the viewer: the source device, the gateway, device 甲, device 乙. A file is a rule with ticks that lies on its lane.
+// A chunk leaves its cell of the source file in a low arc and touches the gateway's lane once; from there two arcs leave at once, a low one to the same cell of 甲's new file
+// and a high one over 甲 to 乙's, each new file written beside its old one. Four chunks are in the air at a time. A cell that lands is thin; it counts, heavy with its tick,
+// once four more have landed after it. 甲 drops out: its arcs go, its four thin cells go, the cells that count stay, its old file is whole; 乙's arcs go on over it without a beat.
+// 甲 is back and goes on from its own last cell that counts: the source is read again for it, so its chunks jump from the source too, behind 乙's. Each new file, once whole, slides over into its old one's place
+const SRC = -220, CELL = 40, N = 24, WAS = 18, Z0 = -480, FAR = -540, NEAR = 600, TICK = 14, POLE = 130, H = 40, HB = 100, ARC = 8, FLY = 0.8, STEP = FLY / (2 * ARC), PEN = 0.024
+const DEV = [{ x: 330, h: H }, { x: 660, h: HB }] // 甲 and 乙: the lane, which is the old file's, and the height of the arc that reaches the new file beside it
+for (const d of DEV) d.new = d.x - 110
+// WIN: chunks in the air at a time, and the cells at the end of a part that may hold holes, so they land again (file-copy.ts kept); LANDED: the cells that have landed on 甲 when its link drops
+const T = { files: 1.2, copy: 2.0, cut: 5.3, back: 6.1, again: 6.4 }, WIN = 4, LANDED = 10, KEPT = LANDED - WIN, EVERY = 8
+// when chunk k leaves the source: the first one alone, since it creates the new files, then four in the air; for 甲 after the break, again from its first cell that did not count
+const leave1 = k => (k ? T.copy + FLY + ((k - 1) * FLY) / WIN : T.copy), leave2 = k => T.again + ((k - KEPT) * FLY) / WIN
+// when chunk k leaves for device d, when its cell lands for good there, and when it counts: four landings later, or when the last chunk lands; a cell 甲 keeps counted on the first round
+const leave = (d, k) => (d === 0 && k >= KEPT ? leave2(k) : leave1(k)), land = (d, k) => leave(d, k) + FLY
+const count = (d, k) => (d === 0 && k < KEPT ? leave1(k + WIN) + FLY : land(d, Math.min(k + WIN, N - 1)))
+DEV.forEach((d, i) => { d.swap = land(i, N - 1) + 0.15; d.home = d.swap + 0.45 })
+T.idle = DEV[0].home + 0.4
+const ease = u => linear(u * u * (3 - 2 * u))
+const LOOK = 120, DIST = 1750, SHIFT = [-111, -223] // the camera: where it looks along the lanes' width, how far it stands, the stage shift
+// slid: how far each new file has moved over to its old one's place, 0 to 1
+const make = slid => {
+	const F = figure(), at = id => V().fromArray(F.pos, id * 3)
+	const pt = (p, stem, opt = { kind: 4, size: 0 }) => { const [id] = F.add(1, opt); F.at(id, p); if (stem !== undefined) F.stem(id, stem); return id }
+	// a line in short even steps from the particle `last` to b, so that it is drawn at one pace
+	const run = (last, b, cls) => { const a = at(last), n = Math.max(1, Math.round(a.distanceTo(b) / 40)); for (let k = 0; k < n; k++) { const id = pt(a.clone().lerp(b, (k + 1) / n), last); F.link(last, id, cls); last = id } }
+	// the four ends, each at the near end of its lane; the lane is drawn away from it
+	const [src0, gw, devA, devB] = [[SRC, 3, 2.4], [0, 5, 1.7], [DEV[0].x, 3, 2.4], [DEV[1].x, 3, 2.4]].map(([x, kind, size]) => { const id = pt(V(x, 0, NEAR), undefined, { kind, size }); run(id, V(x, 0, FAR), 0); return id })
+	F.focus = gw
+	// a file: a rule along the lane x from the far end, n cells long. Cell k is there from on(k): a pen draws it in `pen` seconds, and its end tick stands up when the pen gets there
+	const rule = (x, n, on, pen, off) => {
+		const base = Array.from({ length: n + 1 }, (_, k) => pt(V(x, 0, Z0 + k * CELL))), top = base.map(id => pt(at(id).setY(TICK)))
+		base.forEach((id, k) => { F.link(id, top[k], 0, 0, { on: k ? on(k - 1) + pen : on(0), off }); if (k) F.link(base[k - 1], id, 1, 1 / pen, { on: on(k - 1), off }) })
+		return { base, top }
+	}
+	const src = rule(SRC, N, k => T.files + k * PEN, PEN)
+	// a new file: a dashed line stands for what is still to come; a chunk that lands draws its cell thin, in the ink of the arcs, and the cell goes heavy and stands its tick up when it counts
+	const parts = DEV.map((d, i) => {
+		const old = rule(d.x, WAS, k => T.files + 0.2 + i * 0.15 + k * PEN, PEN, d.swap + 0.1)
+		const x = d.new + slid[i] * (d.x - d.new), base = Array.from({ length: N + 1 }, (_, k) => pt(V(x, 0, Z0 + k * CELL))), top = base.map(id => pt(at(id).setY(TICK)))
+		F.link(base[0], top[0], 0, 0, { on: count(i, 0) })
+		for (let k = 0; k < N; k++) {
+			const [a, b] = [base[k], base[k + 1]], first = i === 0 && k < LANDED ? leave1(k) + FLY : land(i, k)
+			if (k) F.link(a, b, 2, 0, { on: land(i, 0), off: first })
+			// on 甲, the four cells that landed last before the break do not count: they go, and wait dashed for the copy to go on
+			if (i === 0 && k >= KEPT && k < LANDED) { F.link(a, b, 3, 10, { on: first, off: T.cut }); F.link(a, b, 2, 0, { on: T.cut, off: land(i, k) }) }
+			F.link(a, b, 3, 10, { on: land(i, k), off: count(i, k) + 0.3 })
+			F.link(a, b, 1, 0, { on: count(i, k) })
+			F.link(b, top[k + 1], 0, 0, { on: count(i, k) + 0.3 })
+		}
+		return { base, top, old }
+	})
+	// chunk k's way: a low arc from its cell of the source to the gateway's lane, then an arc from there to the same cell of a new file
+	const z = k => Z0 + (k + 0.5) * CELL
+	const leg = (k, x0, x1, h) => Array.from({ length: ARC + 1 }, (_, j) => { const u = j / ARC; return pt(V(x0 + (x1 - x0) * u, 4 * h * u * (1 - u), z(k))) })
+	const ups = Array.from({ length: N }, (_, k) => leg(k, SRC, 0, H)), downs = Array.from({ length: N }, (_, k) => DEV.map(d => leg(k, 0, d.new, d.h)))
+	// a dot runs along the first `steps` of a leg from page second t and draws them; the leg goes at `off`
+	const fly = (p, t, steps = ARC, off = t + FLY / 2 + 0.02) => { for (let j = 0; j < steps; j++) F.link(p[j], p[j + 1], 3, 1 / STEP, { on: t + j * STEP, off }) }
+	const half = FLY / 2
+	for (let k = 0; k < N; k++) {
+		const t = leave1(k)
+		fly(ups[k], t)
+		fly(downs[k][1], t + half) // 乙 never drops out
+		if (k < LANDED) fly(downs[k][0], t + half)
+		// in the air toward 甲 when it drops out: lost where it is
+		else if (t + half < T.cut) fly(downs[k][0], t + half, Math.floor((T.cut - t - half) / STEP + 1e-6), T.cut)
+	}
+	// 甲 drops out, and is back
+	F.when(devA, { off: T.cut, dim: 0.3 })
+	F.when(pt(V(DEV[0].x, 0, NEAR), undefined, { kind: 3, size: 2.4 }), { on: T.back })
+	// 甲 goes on from its own last cell that counts: each chunk is read from the source again and goes to 甲 alone
+	for (let k = KEPT; k < N; k++) { const t = leave2(k); fly(leg(k, SRC, 0, H), t); fly(leg(k, 0, DEV[0].new, H), t + half) }
+	// the place where 甲 broke off stays marked on its new file until the file takes the old one's place
+	const mark = pt(at(parts[0].base[KEPT]).setY(POLE))
+	F.link(parts[0].base[KEPT], mark, 0, 0, { on: T.cut + 0.15, off: DEV[0].swap, tone: 2 })
+	// a new file comes to rest in its old one's place
+	DEV.forEach((d, i) => slid[i] && F.kick([...parts[i].base, ...parts[i].top, ...(i ? [] : [mark])], { at: d.home, by: V(12, 0, 0) }))
+	// afterwards small files of one chunk go between the ends now and then, each way
+	const hop = (a, b, t) => { const p = Array.from({ length: ARC + 1 }, (_, j) => { const u = j / ARC, q = at(a).lerp(at(b), u); return j % ARC ? pt(q.setY((4 * H * u * (1 - u) * at(a).distanceTo(at(b))) / 220)) : j ? b : a }); for (let j = 0; j < ARC; j++) F.link(p[j], p[j + 1], 0, 1 / STEP, { on: t + j * STEP, off: 0, every: EVERY }); return t + FLY / 2 }
+	hop(gw, src0, T.idle); hop(gw, src0, hop(devA, gw, T.idle + 1.6)); hop(src0, gw, T.idle + 3.6); hop(gw, devB, T.idle + 5.2)
+	return { F, src0, gw, devA, devB, src: src.base[3], old: parts[1].old.top[12], part: parts[0].base[1], hop: ups[KEPT][ARC / 2], cut: mark }
+}
+// the figure before any file slides over, after 乙's has, and after both have
+const K = [[0, 0], [0, 1], [1, 1]].map(make)
+for (const k of K.slice(1)) k.F.edges = K[0].F.edges
+for (const k of K) seal(k.F)
+const S = '#s-13'
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = K[0][el.dataset.mark]
+// 旧版本文件 stands over 乙's old file, where no arc passes; 在途字节 stands behind the chunks read again for 甲, which only leave it
+const until = { old: DEV[1].swap, part: DEV[0].swap, hop: 8.2, cut: DEV[0].swap }
+for (const el of document.querySelectorAll(`${S} .lab`)) if (until[el.dataset.mark]) el.style.setProperty('--until', `${until[el.dataset.mark]}s`)
+
+// it comes in from high above, where the lanes are four parallel lines, and drops to a slanted view in which the arcs stand off the ground; the lanes run from the far left to the near right, above the text
+const FOV = 30, LENS = 540 / Math.tan((FOV / 2) * (Math.PI / 180)) / REF
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.2)), az = -0.9 - 0.004 * drift(t), el = 0.35 + 0.45 * (1 - e)
+	const look = V(LOOK, 0, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(DIST)), look, fov: FOV, shift: SHIFT }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 2.2, 1.2, 1.1].map(x => x * LENS), uLnAlpha: [0.55, 0.95, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 3.6], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
+	pose(t, prev) {
+		const c = cam(t)
+		if (t < DEV[1].swap) {
+			const g = seg(t, 0.45, 1.6)
+			if (!prev) return { A: K[0].F, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: K[0].F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		}
+		// 乙's new file slides over first, then 甲's
+		const [a, b, from] = t < DEV[0].swap ? [K[0], K[1], DEV[1]] : [K[1], K[2], DEV[0]]
+		return { A: a.F, B: b.F, m: ease(seg(t, from.swap, from.home)), cam: c }
+	},
+})
+</script>

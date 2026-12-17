@@ -1,0 +1,8 @@
+{
+	"name": "doggo-deck",
+	"private": true,
+	"packageManager": "bun@1.4.5",
+	"devDependencies": {
+		"playwright": "1.65.2"
+	}
+}

@@ -1,0 +1,168 @@
+<section class="slide paper" id="s-21" data-chapter="可靠和成本" data-hold="13.65" data-still="11.75">
+	<div class="head low">
+		<div class="h" data-split>执行前保存工作区快照<br>回退粒度可达某次模型调用</div>
+		<div class="sub" data-split style="--steps: 3s 5.55s">回合可分叉，并持热缓存与新指令在旁支并行<br>回退回合时，用户可选是否还原文件变更<sup>1</sup></div>
+	</div>
+	<div class="note" data-split>出于性能考虑，快照不保证复原来自系统外的改动</div>
+	<div class="lab" data-split data-mark="snap" data-dx="30" data-dy="-18" style="--at: 1900ms">回合快照</div>
+	<div class="lab" data-split data-mark="file" data-dx="18" data-dy="-22" style="--at: 2200ms">改动的文件</div>
+	<div class="lab" data-split data-mark="back" data-dx="24" data-dy="-36" style="--at: 5550ms">回退节点</div>
+	<div class="lab" data-split data-mark="fork" data-dx="24" data-dy="-14" style="--at: 3300ms">分叉智能体</div>
+	<div class="lab" data-split data-mark="ask" data-dy="-20" style="--at: 6180ms; --until: 8.45s">倒回到这里？</div>
+	<div class="lab ok" data-split data-mark="keep" data-dy="-20" style="--at: 6550ms; --until: 8.6s">同时还原文件</div>
+	<div class="lab" data-split data-mark="no" style="translate: -50% -50%; --at: 6650ms; --until: 8.45s">取消</div>
+	<div class="lab" data-split data-mark="go" style="translate: -50% -50%; --at: 6730ms; --until: 8.1s">倒回</div>
+	<div class="lab ok" data-split data-mark="go" style="translate: -50% -50%; --at: 8100ms; --until: 8.45s">倒回</div>
+	<div class="lab" data-split data-mark="done" style="translate: -50% -50%; text-align: center; --at: 8800ms">已原地倒回到这里<br><small style="margin: 0">文件已恢复到那一回合之前</small></div>
+</section>
+
+<script>
+// a bamboo culm: a segment is a turn, the ring at a joint is the snapshot taken before the next turn, a leaf at a joint is a file that turn changed
+// two turns go astray, bending the culm off its arc; first another agent forks a side branch from the third joint; then an admin points at the fifth joint and a line card stands up from it to ask, with the files to be restored; the admin confirms, the card rolls down into its last row as the rewind's event line, and the rewind lands on the fifth joint: the leaves above withdraw into their joints (the files go back to the snapshot), the two segments withdraw down into the fifth joint's ring, and a new leader grows from that joint along the arc
+const Q = 12, DEG = Math.PI / 180, Z = V(0, 0, 1)
+// the fork comes first; once its label is typed and 1.2 s more have passed, the admin points at the fifth joint, then confirms the rewind
+const U = { pick: 5.1, run: 8.35 }
+const T = { fork: 3.0, back: 8.45, shoot: 9.75 }, LAP = 8, PEN = 520 // PEN: the speed, px/s, at which rewound turns withdraw
+const make = stage => {
+	const F = figure()
+	const [me] = F.add(1, { kind: 0 })
+	const [agent] = F.add(1, { kind: 1, size: 1.3, hot: 1 }), [other] = F.add(1, { kind: 2, size: 1.3 })
+	const bend = (p, stem) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); F.stem(id, stem); return id }
+	// a joint: a ring of unseen bend points about the axis, a little wider than the cane; `dir` is the way the cane reaches it
+	const joint = (P, R, dir) => {
+		const n = V(dir.y, -dir.x, 0), ids = F.add(Q, { kind: 4, size: 0 })
+		ids.forEach((id, q) => F.at(id, P.clone().addScaledVector(n, R * 1.14 * Math.cos(q / Q * 2 * Math.PI)).addScaledVector(Z, R * 1.14 * Math.sin(q / Q * 2 * Math.PI))))
+		return { P, R, dir, n, ids, all: [...ids] }
+	}
+	// a segment from joint a: its two sides, drawn in from the joints' ridges, and the ring that closes it
+	// `time` starts a segment of later growth; a `kept` segment's lines are linked later by withdraw()
+	const segment = (a, deg, len, R, { time, kept } = {}) => {
+		const dir = V(-Math.sin(deg * DEG), Math.cos(deg * DEG), 0), n = V(dir.y, -dir.x, 0), b = joint(a.P.clone().addScaledVector(dir, len), R, dir)
+		b.ids.forEach((id, q) => F.stem(id, a.ids[q]))
+		// a later segment is drawn by a pen that runs up each side and round the ring from the right
+		const lines = []
+		const line = (p, q, at, pen = 0) => (kept ? lines.push([p, q]) : F.link(p, q, 1, time === undefined ? 0 : pen, time === undefined ? {} : { on: at }))
+		for (const s of [1, -1]) {
+			const q = s > 0 ? 0 : Q / 2, lo = bend(a.P.clone().addScaledVector(dir, 11).addScaledVector(n, s * a.R), a.ids[q]), hi = bend(b.P.clone().addScaledVector(dir, -11).addScaledVector(n, s * R), lo)
+			line(a.ids[q], lo, time, 20); line(lo, hi, time + 0.05); line(hi, b.ids[q], time + 0.35, 20)
+			b.all.push(lo, hi)
+			if (s > 0) b.side = [a.ids[q], lo, hi, b.ids[q]]
+		}
+		b.ids.forEach((id, q) => (q < Q / 2 ? line(id, b.ids[q + 1], time + 0.4 + q * 0.03, 33) : line(b.ids[(q + 1) % Q], id, time + 0.4 + (Q - 1 - q) * 0.03, 33)))
+		// withdrawal order, top first: the ring's two halves from the far side back to the right, then both sides down to the joint below
+		if (kept) b.lines = [...[5, 4, 3, 2, 1, 0].map(k => [lines[6 + k], lines[17 - k]]), ...[2, 1, 0].map(k => [lines[k], lines[3 + k]])]
+		return b
+	}
+	const pt = id => V().fromArray(F.pos, id * 3)
+	// lines that withdraw one step after another at PEN px/s, each into its first end; a step is a group of lines that go together; returns the end
+	const withdraw = (steps, t0) => steps.reduce((t, step) => {
+		const d = Math.max(...step.map(([p, q]) => pt(p).distanceTo(pt(q))))
+		for (const [p, q] of step) F.link(p, q, 1, 0, { off: t, pace: PEN / d })
+		return t + d / PEN
+	}, t0)
+	// a leaf: a narrow blade off a joint, drawn from the joint to its point; side 1 is the right of the cane
+	const leaf = (j, side, { on, off } = {}) => {
+		const from = j.ids[side > 0 ? 0 : Q / 2], base = V().fromArray(F.pos, from * 3)
+		const out = j.n.clone().multiplyScalar(side * 0.9).addScaledVector(j.dir, 0.44), across = V(-out.y, out.x, 0), LEN = 78
+		const tip = bend(base.clone().addScaledVector(out, LEN), from)
+		for (const w of [1, -1]) {
+			let last = from
+			const blade = []
+			for (let k = 1; k <= 4; k++) {
+				const id = bend(base.clone().addScaledVector(out, LEN * k / 5).addScaledVector(across, w * 9 * Math.sin(Math.PI * k / 5.6)), last)
+				blade.push([last, id]); last = id; j.all.push(id)
+			}
+			blade.push([last, tip])
+			// a rewound leaf withdraws from its point into the joint, at half the culm's pen
+			blade.forEach(([p, q], k) => F.link(p, q, 0, on ? 16 : 0, on ? { on: on + k / 16 } : off ? { off: off + (4 - k) * (LEN / 5) / (PEN / 2), pace: PEN / 2 / pt(p).distanceTo(pt(q)) } : {}))
+		}
+		j.all.push(tip)
+		return tip
+	}
+	// the culm: each turn a little shorter, thinner and more bent than the one below; turns six and seven went astray and bend back off the arc
+	const arc = i => [12 + 4.5 * (i - 1), 150 - 4 * i, 38 - 2.4 * i], ASTRAY = [8, 0]
+	const culm = [joint(V(), 38, V(0, 1, 0))]
+	for (let i = 1; i <= 7; i++) { const [deg, len, R] = arc(i); culm.push(segment(culm[i - 1], i > 5 ? ASTRAY[i - 6] : deg, len, R, { kept: i > 5 })) }
+	// the rewind lands when the member's pulse reaches the joint: the leaves go first, then the two turns from the top
+	const BACK = T.back + 0.1
+	const leaves = [[-1], [-1, 1], [-1], [1, -1], [-1], [1, -1], [1]].map((sides, i) => sides.map(s => leaf(culm[i + 1], s, i >= 5 ? { off: BACK } : undefined)))
+	withdraw([...culm[7].lines, ...culm[6].lines], BACK + 0.3)
+	// the new leader from the fifth joint takes up the arc again: turns six and seven as they should have gone
+	const lead = [culm[5]], at = k => T.shoot + k * 0.55
+	;[6, 7].forEach((i, k) => { const [deg, len, R] = arc(i); lead.push(segment(lead[k], deg, len, R, { time: at(k) })) })
+	;[[1, [1, -1]], [2, [1]]].forEach(([k, sides]) => sides.forEach(s => leaf(lead[k], s, { on: at(k - 1) + 0.6 })))
+	// a side branch, thin, for an agent forked from the joint between `below` and `above`; its foot sits on the cane's right side across the joint:
+	// the lower edge starts where the side below meets the joint, the upper where the side above leaves it, and the ring faces the branch's own way
+	const branch = (below, above, R, degs, len, t0) => {
+		const foot = [pt(below.side[2]), pt(above.side[1])], d = -degs[0] * DEG
+		const twig = [joint(foot[0].clone().lerp(foot[1], 0.5), R, V(Math.sin(d), Math.cos(d), 0))]
+		F.at(twig[0].ids[0], foot[0]); F.at(twig[0].ids[Q / 2], foot[1])
+		twig[0].ids.forEach(id => F.stem(id, below.ids[0]))
+		degs.forEach((deg, k) => twig.push(segment(twig[k], deg, len, R - 1 - k, { time: t0 + k * 0.4 })))
+		return twig
+	}
+	const twig = branch(culm[3], culm[4], 9, [-50, -38, -28], 104, T.fork)
+	leaf(twig[2], 1, { on: T.fork + 1.0 }); leaf(twig[3], -1, { on: T.fork + 1.3 })
+	// who works where: the agent rides the tip; the forked agent takes the branch
+	const top = (j, d = 36) => j.P.clone().addScaledVector(j.dir, d)
+	F.at(agent, top([culm[7], culm[5], lead[2]][stage])); F.stem(agent, culm[7].ids[0])
+	F.at(other, top(twig[3], 26)); F.when(other, { on: T.fork + 1.4 })
+	// the admin points at the fifth joint as the pick is made, and the confirmed rewind runs down that line
+	const J = pt(culm[5].ids[Q / 2])
+	F.at(me, J.clone().add(V(-80, -42, 0))); F.when(me, { on: U.pick - 0.5 })
+	// the line card stands left of the culm on the fifth joint's height, facing the camera, three rows of even pitch; its bottom line runs on to the joint, where the pen starts once the pick arrives
+	// the head asks, the switch stands on with its tick as the app sets it, 取消 and 倒回 below; 倒回 is taken, and on the rewind the card rolls down into its last row in 0.3 s like a blind,
+	// toward the joint the culm falls back to: the buttons go, a front falls from the top at the uprights' own pace and stops on the last row's top line,
+	// an upright's upper part rides it down, a crossing line shrinks to the left once the front reaches it; the last row stays on the bottom line as the event line
+	const CW = 430, CH = 222, LEG = 174, LAST = 2 / 3, S = 2400, VS = (LAST * CH) / 0.3, u = V(Math.cos(0.07), 0, -Math.sin(0.07))
+	const card = plane(F, { at: J.clone().addScaledVector(u, -(CW + LEG)).add(V(0, CH, 0)), u, v: V(0, -1, 0), w: CW, h: CH, from: culm[5].ids[Q / 2] })
+	const pen = (pts, cls, on, { tone = 0, off } = {}) => pts.slice(1).reduce((t, [s, q], k) => {
+		const [s0, q0] = pts[k], top = Math.min(q0, q), flat = q === q0, speed = s === s0 && top < LAST ? VS : S
+		const go = off ?? (top < LAST ? T.back + (top * CH) / VS : undefined)
+		card.line(s0, q0, s, q, cls, { on: t, speed, tone, ...(go !== undefined && { off: go, ahead: flat ? s < s0 : q > q0 }) })
+		return t + card.p(s0, q0).distanceTo(card.p(s, q)) / speed
+	}, on)
+	const box = (s0, q0, s1, q1) => [[s0, q0], [s1, q0], [s1, q1], [s0, q1], [s0, q0]]
+	pen([[1 + LEG / CW, 1], [0, 1], [0, LAST], [0, 0], [1, 0], [1, LAST], [1, 1]], 1, U.pick + 1 / 2.2)
+	pen([[0, LAST], [1, LAST]], 1, 6.4)
+	const BOX = 22 / CW, BW = 100 / CW, NO = box(0.95 - 2 * BW - 0.04, 0.734, 0.91 - BW, 0.932), GO = box(0.95 - BW, 0.734, 0.95, 0.932)
+	pen(box(0.05, 0.45, 0.05 + BOX, 0.55), 3, 6.45, { tone: 1 }); pen([[0.05 + BOX * 0.2, 0.5], [0.05 + BOX * 0.42, 0.525], [0.05 + BOX * 0.82, 0.48]], 3, 6.55, { tone: 1 })
+	pen(NO, 0, 6.55, { off: T.back }); pen(GO, 0, 6.63, { off: T.back }); pen(GO, 3, T.back - 0.4, { tone: 1, off: T.back })
+	const anchor = { ask: card.bend(0.05, 1 / 6), keep: card.bend(0.13, 0.5), no: card.bend((NO[0][0] + NO[1][0]) / 2, 0.833), go: card.bend((GO[0][0] + GO[1][0]) / 2, 0.833), done: card.bend(0.5, 5 / 6) }
+	F.link(me, culm[5].ids[Q / 2], 3, 2.2, { on: U.pick })
+	F.link(me, culm[5].ids[Q / 2], 2, 1 / (T.back + 0.1 - U.run), { on: U.run, off: 0 })
+	// the turns go on: once the new leader stands, a dot runs up it and up the branch, again each lap
+	const run = (path, t0, speed) => path.slice(1).reduce((t, id, k) => {
+		const d = V().fromArray(F.pos, id * 3).distanceTo(V().fromArray(F.pos, path[k] * 3)) / speed
+		F.link(path[k], id, 0, 1 / d, { on: t, off: 0, every: LAP }); return t + d
+	}, t0)
+	run(lead.slice(1).flatMap(j => j.side), T.shoot + 3.2, 260); run(twig.slice(1).flatMap(j => j.side), T.shoot + 4.0, 260)
+	return { F, mark: { snap: culm[2].ids[0], file: leaves[3][0], back: culm[5].ids[0], fork: twig[1].ids[0], ...anchor } }
+}
+const K = [0, 1, 2].map(make)
+for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-21'
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = K[0].mark[el.dataset.mark]
+
+// the camera starts above the culm, where the joints are rings one inside another, then comes down until the culm stands
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.1 - 0.004 * drift(t), el = 0.12 + 1.05 * (1 - e)
+	const look = V(-170, 588, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.815)), look, fov: 30, shift: [330, 0] }
+}
+const ease = x => linear(x * x * (3 - 2 * x))
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [22, 15, 15, 9, 5, 12], uLnWidth: [0.8, 1.7, 1.2, 1.8], uLnAlpha: [0.5, 0.95, 0.65, 1], uLnDash: [0, 0, 7, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
+	pose(t, prev) {
+		const c = cam(t), F0 = K[0].F
+		if (t < T.back) {
+			const g = seg(t, 0.3, 2.5)
+			if (!prev) return { A: F0, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		}
+		if (t < T.shoot) return { A: F0, B: K[1].F, m: ease(seg(t, T.back, T.shoot - 0.1)), cam: c }
+		return { A: K[1].F, B: K[2].F, m: linear(seg(t, T.shoot, T.shoot + 1.1)), cam: c }
+	},
+})
+</script>

@@ -1,0 +1,103 @@
+<section class="slide night" id="s-18" data-chapter="安全可控" data-hold="9" data-still="4.87">
+	<div class="head low">
+		<div class="h" data-split>同实体机内项目数据硬隔离</div>
+		<div class="sub" data-split style="--steps: 1.6s 2.3s">项目可配置 OS 用户、容器、VM 等不同的隔离体系<sup>1</sup><br>执行二进制投送到环境内执行命令和文件读写</div>
+	</div>
+	<div class="note" data-split>可用的隔离形式受设备系统和硬件制约</div>
+	<div class="lab" data-split data-cage="0" data-dx="-84" data-dy="-144" style="--at: 1500ms; text-align: center">客服项目<br><small style="margin: 0">OS 系统账号</small></div>
+	<div class="lab" data-split data-cage="1" data-dx="-60" data-dy="-124" style="--at: 1700ms">研发项目<br><small style="margin: 0">docker</small></div>
+	<div class="lab" data-split data-cage="2" data-dx="-60" data-dy="-124" style="--at: 1900ms">财务项目<br><small style="margin: 0">namespace</small></div>
+	<div class="lab" data-split data-cage="3" data-dx="-105" data-dy="-116" style="--at: 2100ms">网关的数据<br><small style="margin: 0">高权限智能体</small></div>
+	<div class="lab" data-split data-mark="host" data-at="0.6" data-dx="-150" data-dy="44" style="--at: 900ms">实体机</div>
+	<div class="lab bad" data-split data-mark="denied" data-dx="-46" data-dy="-70" style="--at: 4500ms">被拒绝</div>
+</section>
+
+<script>
+// one slab, the machine, with four cages standing on it: three isolated projects and the gateway's own data. The bars rise out of the slab: the operating system keeps the files apart
+// a binary drops through each project cage's top and works the files for its agent; the gateway's cage needs none
+// the binary in the first project reaches for a file in the next cage: the call stops at its own bars, and the bar it struck rings like a string
+const F = figure()
+const W = 210, H = 400, GAP = 70, LAP = 8, T = { reach: 4.0, work: 2.6 }
+const LAND = [2.2, 2.65, 3.1], FALL = 0.45, TOP = H + 30, HALF = 18, ABOVE = 90, ASIDE = 60 // a binary lands where the agent stood; the agent now stands above it and aside, clear of its fall
+const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7].map(i => V(i & 1 ? HALF : -HALF, i & 2 ? HALF : -HALF, i & 4 ? HALF : -HALF))
+const X = [0, 1, 2, 3].map(c => (1.5 - c) * (W + GAP)) // the first project stands nearest, at the right
+const bend = (x, y, z, stem) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, x, y, z); if (stem !== undefined) F.stem(id, stem); return id }
+// the agents first, so the page turns about the nearest project
+const agent = F.add(3, { kind: 1, size: 1.2 })
+// the slab: a top and a bottom rectangle
+const SX = X[0] + W / 2 + 50, SZ = W / 2 + 50
+const slab = [0, -30].map(y => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => bend(sx * SX, y, sz * SZ)))
+slab.forEach(r => r.forEach((id, c) => F.link(id, r[(c + 1) % 4], 1)))
+slab[0].forEach((id, c) => { F.link(id, slab[1][c], 1); F.stem(slab[1][c], id); if (c) F.stem(id, slab[0][0]) })
+// a cage: five bars a side, each with one bend point at mid height, and a rim that closes the top
+const cage = (cx, hit) => {
+	const at = [-2, -1, 0, 1, 2].map(k => k * W / 4), spots = [...at.map(z => [W / 2, z]), ...at.toReversed().map(z => [-W / 2, z]), ...at.slice(1, 4).map(x => [x, W / 2]), ...at.slice(1, 4).map(x => [x, -W / 2])]
+	const bars = spots.map(([x, z], k) => {
+		const foot = bend(cx + x, 0, z, slab[0][0]), mid = bend(cx + x, k === 7 && hit ? hit : H / 2, z, foot), top = bend(cx + x, H, z, mid)
+		F.link(foot, mid, 0); F.link(mid, top, 0)
+		return { foot, mid, top, x, z }
+	})
+	// the rim runs round the top in order of angle
+	const round = bars.toSorted((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
+	round.forEach((b, k) => F.link(b.top, round[(k + 1) % round.length].top, 1))
+	return Object.assign(bars, { roof: bend(cx, H, 0, bars[0].top) })
+}
+// the first project's agent will reach for a file of the second: its line meets the middle bar of the wall between them at this height
+const UP = 220, AIM = V(X[1] + 56, 12, 0), CROSS = UP + (AIM.y - UP) * (W / 2) / (X[0] - AIM.x)
+const cages = X.map((cx, c) => cage(cx, c === 0 ? CROSS : 0))
+// what a cage holds: a project's agent and its six files; the gateway's cage holds the gateway and its data
+const owner = [...agent, F.add(1, { kind: 5, size: 1.2 })[0]]
+// the binaries: a small cube on hidden corners round a hidden centre, drawn out from one corner as it drops in through the top
+const layer = i => (i & 1) + ((i >> 1) & 1) + (i >> 2)
+const bins = LAND.map((land, c) => {
+	const centre = bend(X[c], TOP, 0, cages[c][2].foot), ids = CORNERS.map(o => bend(X[c] + o.x, TOP + o.y, o.z, centre))
+	ids.forEach((a, i) => [1, 2, 4].forEach(bit => i & bit || F.link(a, ids[i | bit], 1, 0, { on: land - FALL + layer(i) * 0.08, pace: 12 })))
+	return { centre, ids, land }
+})
+const from = [...bins.map(b => b.centre), owner[3]] // where a cage's reads and writes start
+const files = X.map((cx, c) => {
+	F.at(owner[c], cx, c < 3 ? UP + ABOVE : UP, c < 3 ? -ASIDE : 0); F.stem(owner[c], cages[c][2].foot)
+	return [56, 0, -56].flatMap(x => [-40, 40].map(z => { const [f] = F.add(1, { kind: 4, size: 2 }); F.at(f, cx + x, 12, z); F.stem(f, owner[c]); return f }))
+})
+// the agent takes its binary as it lands; the work inside each cage: the binary reads and writes the files, again each lap
+bins.forEach((b, c) => F.link(agent[c], b.centre, 0, 0, { on: b.land + 0.05, pace: 5 }))
+files.forEach((fs, c) => fs.forEach((f, j) => { const t = T.work + c * 0.45 + ((j * 5) % 6) * 0.3; F.link(from[c], f, 1, 3, { on: t, off: t + 0.45, every: LAP }) }))
+// the reach: the intent is a dashed line to the file, which is lit until the refusal; the call runs along the line and stops at the bar
+const bar = cages[0][7], [lit] = F.add(1, { kind: 4, size: 2, hot: 1 })
+F.at(lit, V().fromArray(F.pos, files[1][0] * 3)); F.when(lit, { on: T.reach - 0.3, off: T.reach + 0.45 })
+F.link(from[0], files[1][0], 2, 0, { on: T.reach - 0.3 })
+F.link(from[0], bar.mid, 3, 2.2, { on: T.reach, tone: 2 })
+F.kick(bar.mid, { at: T.reach + 0.45, by: V(-26, 0, 0) })
+seal(F)
+// a binary falls faster and faster from above the cage to where the agent stood
+const place = t => {
+	bins.forEach((b, c) => {
+		const y = TOP + (UP - TOP) * seg(t, b.land - FALL, b.land) ** 2
+		F.at(b.centre, X[c], y, 0); b.ids.forEach((id, i) => F.at(id, X[c] + CORNERS[i].x, y + CORNERS[i].y, CORNERS[i].z))
+	})
+	return restage(F)
+}
+const S = '#s-18'
+for (const el of document.querySelectorAll(`${S} .lab`)) {
+	if (el.dataset.cage) el.dataset.node = cages[+el.dataset.cage].roof
+	else if (el.dataset.mark === 'host') el.dataset.edge = `${slab[0][0]},${slab[0][1]}`
+	else el.dataset.node = bar.mid
+}
+
+// the camera starts above, where the cages are four squares on a plan, then comes down beside the near end of the slab
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.72 - 0.004 * drift(t), el = 0.42 + 0.8 * (1 - e)
+	const look = V(0, 180, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06)), look, fov: 30, shift: [350, -60] }
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [22, 16, 12, 9, 5, 13], uLnWidth: [1.0, 1.4, 2.0, 1.6], uLnAlpha: [0.75, 1, 1, 1], uLnDash: [0, 0, 10, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.6 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.3, 2.2)
+		place(t)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+	},
+})
+</script>

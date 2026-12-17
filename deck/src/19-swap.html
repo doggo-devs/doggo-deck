@@ -1,0 +1,117 @@
+<section class="slide paper" id="s-19" data-chapter="安全可控" data-hold="11.6" data-still="11.0">
+	<div class="head right" style="left: 1060px">
+		<div class="h" data-split>数据可控不被厂商钳制<br>会话不绑定某一供应商</div>
+		<div class="sub" data-split style="--steps: 1.6s 6.8s 8.6s">内置 40 多种供应商接入，可自行添加<br>当当前模型供应商不可用或性能降级时<br>可切换到另一模型或供应商继续原工作<sup>1</sup></div>
+	</div>
+	<div class="note" data-split>部分模型受厂商政策限制切换后无法保留思考内容</div>
+	<div class="lab" data-split data-node="81" data-dx="-2" data-dy="-52" style="--at: 300ms">平台</div>
+	<div class="lab" data-split data-node="82" data-dx="16" data-dy="-17" style="--at: 600ms">模型</div>
+	<div class="lab" data-split data-node="83" data-dx="-30" data-dy="-54" style="--at: 950ms">工具</div>
+	<div class="lab" data-split data-node="84" data-dx="14" data-dy="0" style="--at: 1300ms">设备</div>
+	<svg class="fb" viewBox="0 0 726 270" style="left: 1064px; top: 660px; width: 726px; height: 270px"></svg>
+	<div class="lab" data-split style="left: 1064px; top: 670px; --at: 2700ms">供应商 A</div>
+	<div class="lab" data-split style="left: 1064px; top: 770px; --at: 2800ms">会话</div>
+	<div class="lab" data-split style="left: 1064px; top: 870px; --at: 2900ms">供应商 B</div>
+	<div class="lab bad" data-split style="left: 1609px; top: 644px; --at: 6850ms">不可用</div>
+	<div class="lab" data-split style="left: 1558px; top: 894px; --at: 7650ms"><small class="ok">已切换</small></div>
+</section>
+
+<style>
+#s-19 .fb { overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; }
+#s-19 .fb .lane { stroke-width: 1.2; opacity: 0.55; stroke-linecap: butt; }
+#s-19 .fb .down { stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 6 6; stroke-linecap: butt; }
+#s-19 .fb .ses { stroke-width: 1.6; }
+#s-19 .fb .wire { stroke-width: 1.2; }
+#s-19 .fb .pulse { stroke-width: 3; }
+#s-19 .fb .msg { stroke-width: 1.6; }
+#s-19 .fb .end { fill: currentColor; stroke: none; }
+</style>
+
+<script>
+// platform x model x tool x device: a 3^4 grid (81 dots) unfolds one axis at a time, then turns a little in the xw plane and holds; an agent stands where its four rows cross
+// C: the point the camera frames; AT: where the grid stands, left of and below it
+const C = V(430, -20, 0), AT = V(480, -110, 30), N4 = 3, PICKS = [[0, 1, 1, 2], [2, 2, 2, 0]], EXT = [1, -1, 1, 1]
+const rotPlane = (a, b, th) => q => { const c = Math.cos(th), s = Math.sin(th), r = [...q]; r[a] = q[a] * c - q[b] * s; r[b] = q[a] * s + q[b] * c; return r }
+const tiltYW = rotPlane(1, 3, 0.22), tiltZW = rotPlane(2, 3, 0.16)
+const rotAt = th => { const xw = rotPlane(0, 3, th); return q => tiltZW(tiltYW(xw(q))) }
+// the turn stops at TH, where the three nested cubes still read; keyframes every TH / 8
+const TH = 0.5, DTH = TH / 8
+const make = (show, th) => { const F = figure(); return { F, G: grid4(F, { n: N4, at: AT, step: 172, eye: 3.4, gap: 0.7, rot: rotAt(th), show, picks: PICKS, on: [-1, 4.0], ext: EXT }) } }
+const [U1, U2, U3] = [1, 2, 3].map(s => make(s, 0))
+const R = Array.from({ length: 9 }, (_, k) => make(4, k * DTH).F)
+const { dot, ends } = U1.G
+// the platform line grows out of its middle dot, and on past its last dot to the end
+const MID = (N4 - 1) / 2
+for (let i = 0; i < N4; i++) if (i !== MID) {
+	const s = i < MID ? i + 1 : i - 1
+	for (let j = 0; j < N4; j++) for (let k = 0; k < N4; k++) for (let l = 0; l < N4; l++) U1.F.stem(dot(i, j, k, l), dot(s, j, k, l))
+}
+U1.F.stem(ends[0], dot(EXT[0] > 0 ? N4 - 1 : 0, ...PICKS[0].slice(1)))
+// later laps, as dots on the first agent's four rows: one run draws on its platform, model, tool and device at once, then the reply leaves by the platform row
+const LAP = 8, HOP = 0.4, RUN = 13.6
+PICKS[0].forEach((v, a) => {
+	const at = i => { const c = [...PICKS[0]]; c[a] = i; return dot(...c) }
+	const row = [ends[a], ...Array.from({ length: Math.abs((EXT[a] > 0 ? N4 - 1 : 0) - v) + 1 }, (_, k) => at(EXT[a] > 0 ? N4 - 1 - k : k))]
+	row.slice(1).forEach((id, k) => U1.F.link(row[k], id, 3, 1 / HOP, { on: RUN - (row.length - 1 - k) * HOP, off: 0, every: LAP }))
+	if (!a) row.toReversed().slice(1).forEach((id, k, back) => U1.F.link(k ? back[k - 1] : at(v), id, 3, 1 / HOP, { on: RUN + 0.5 + k * HOP, off: 0, every: LAP }))
+})
+for (const F of [U2.F, U3.F, ...R]) F.edges = U1.F.edges
+for (const F of [U1.F, U2.F, U3.F, ...R]) seal(F)
+
+// the turn: from rest at 1.6 s to rest at 9.6 s, smootherstep (peak 0.12 rad/s)
+const theta = t => { const x = seg(t, 1.6, 9.6); return TH * x * x * x * (x * (6 * x - 15) + 10) }
+const cam = t => {
+	const az = Math.PI + 0.75 + 0.005 * drift(t), el = 0.38, dist = REF * (0.68 + 0.17 * outExpo(seg(t, 0, 1.7)))
+	const d = V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), r = V(Math.cos(az), 0, -Math.sin(az)), u = d.clone().cross(r)
+	const look = C.clone().addScaledVector(u, -50)
+	return { pos: look.clone().addScaledVector(d, dist), look, fov: 30, shift: [-400, 20] }
+}
+// the swap, bottom right: two provider lanes and the session between them, x is the order of the turns; each turn wires its message to the provider that answers it.
+// It draws in at ON, after the grid has its four axes and the sub its first line.
+// A answers twice, then drops out of the model catalog: its lane goes dashed from there on, and the next turn falls back to B in the same session
+const SVG = 'http://www.w3.org/2000/svg', slide = document.querySelector('#s-19'), svg = slide.querySelector('.fb')
+const el = (tag, cls, attrs = {}) => { const e = document.createElementNS(SVG, tag); e.setAttribute('class', cls); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.append(e); return e }
+const set = (e, attrs) => { for (const k in attrs) e.setAttribute(k, attrs[k]) }
+// a line from (x1, y1) to (x2, y2); unseen while it has no length, as a round cap would leave a dot
+const span = (e, x1, y1, x2, y2) => set(e, { x1, y1, x2, y2, visibility: Math.hypot(x2 - x1, y2 - y1) < 0.5 ? 'hidden' : 'visible' })
+const smooth = x => x * x * (3 - 2 * x)
+const ON = 2.6, X0 = 170, X1 = 716, YA = 30, YS = 130, YB = 230, CUT = 465, DOWN = 6.8, RAD = 6
+const TURNS = [[280, 4.0, YA], [390, 5.3, YA], [540, 7.6, YB], [650, 9.6, YB]] // [x, sent, the lane that answers]
+const diamond = (y, cls) => el('polygon', cls, { points: `${X0},${y - 9} ${X0 + 9},${y} ${X0},${y + 9} ${X0 - 9},${y}` })
+const laneA = el('line', 'lane'), lateA = el('line', 'lane'), laneB = el('line', 'lane'), downA = el('line', 'down')
+const upA = diamond(YA, 'end'), offA = diamond(YA, 'msg'), onB = diamond(YB, 'end')
+offA.style.stroke = 'var(--bad)'
+const turns = TURNS.map(([x, s, y], k) => ({ x, s, y, from: k ? TURNS[k - 1][0] + RAD : X0 + 9, ses: el('line', 'ses'), wire: el('line', 'wire'), go: el('line', 'pulse'), back: el('line', 'pulse'), msg: el('circle', 'msg', { cx: x, cy: YS }), done: el('circle', 'end', { cx: x, cy: YS }) }))
+// a short stroke running from y0 to y1 over [t0, t1], hidden outside it
+const run = (e, x, t, t0, t1, y0, y1) => { const k = seg(t, t0, t1), d = Math.sign(y1 - y0) * 16, y = y0 + (y1 - y0) * k; span(e, x, t > t0 && t < t1 ? y - d * Math.min(1, k * 4) : y, x, y) }
+const ui = t => {
+	const grow = X0 + 9 + (X1 - X0 - 9) * outExpo(seg(t, ON, ON + 0.7)), out = smooth(seg(t, DOWN, DOWN + 0.35)), cut = CUT + (X1 - CUT) * out
+	// the lanes start at the diamond's right tip, so a hollow diamond stays hollow
+	span(laneA, X0 + 9, YA, Math.min(grow, CUT), YA); span(lateA, cut, YA, Math.max(cut, grow), YA); span(downA, CUT, YA, cut, YA); span(laneB, X0 + 9, YB, grow, YB)
+	const shown = seg(t, ON, ON + 0.3)
+	set(upA, { opacity: shown * (1 - out) }); set(offA, { opacity: shown * out }); set(onB, { opacity: shown })
+	for (const { x, s, y, from, ses, wire, go, back, msg, done } of turns) {
+		const y0 = YS + Math.sign(y - YS) * RAD
+		span(ses, from, YS, from + (x - RAD - from) * smooth(seg(t, s - 0.3, s)), YS)
+		set(msg, { r: RAD * outExpo(seg(t, s - 0.05, s + 0.15)) })
+		span(wire, x, y0, x, y0 + (y - y0) * smooth(seg(t, s, s + 0.3)))
+		run(go, x, t, s, s + 0.35, y0, y); run(back, x, t, s + 0.65, s + 1.0, y, y0)
+		set(done, { r: (RAD - 2) * outExpo(seg(t, s + 1.0, s + 1.15)) })
+	}
+}
+world.page('#s-19', {
+	...PAPER,
+	style: { uPtSize: [22, 14, 12, 9, 6, 12], uLnWidth: [0.7, 1, 1, 1.5], uLnAlpha: [0.26, 0.5, 0, 0.95], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2200, 2500), uFogMax: 0.7 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the swap follows only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = prev ? mixCam(prev.cam, cam(t), inOutExpo(seg(t, 0, 0.65))) : cam(t)
+		// one axis at a time: line, plane, cube, three nested cubes; each step snaps and holds
+		if (t < 0.45) return prev ? { A: prev.F, gA: prev.g, B: U1.F, gB: 1, m: seg(t, 0, 0.45), cam: c } : { A: U1.F, gA: seg(t, 0, 0.45), cam: c }
+		if (t < 0.8) return { A: U1.F, B: U2.F, m: seg(t, 0.45, 0.8), cam: c }
+		if (t < 1.15) return { A: U2.F, B: U3.F, m: seg(t, 0.8, 1.15), cam: c }
+		if (t < 1.6) return { A: U3.F, B: R[0], m: seg(t, 1.15, 1.6), cam: c }
+		return { ...between(R, theta(t) / DTH), cam: c }
+	},
+})
+</script>

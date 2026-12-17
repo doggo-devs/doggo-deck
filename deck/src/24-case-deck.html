@@ -1,0 +1,411 @@
+<section class="slide night" id="s-24" data-chapter="场景" data-hold="15" data-still="11.5">
+	<div class="head" style="left: 850px; top: 96px">
+		<div class="who" data-split>产品评审</div>
+		<div class="h" data-split>整个团队在一个群聊中<br>批注、修改前端工程</div>
+		<div class="sub" data-split style="--steps: 1.9s 9.8s">用户在应用里打开预览进行批注<sup>1</sup><br>智能体基于意见修改，改后效果立即可见</div>
+	</div>
+	<div class="note" data-split>web 客户端可能不支持此功能</div>
+	<div class="shot" style="left: 1122px; top: 533px; width: 706px; height: 421px"><div class="app">
+		<div class="col">
+			<div class="top"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg><span class="name"><b>官网改版评审</b><span>改版 · 官网<svg class="ic xs" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></span><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+			<div class="feed">
+				<div class="reply"><span class="said">改版 · 13:57:41</span><p>第二版的构建通过了，改动在首页、定价页和结算页。</p></div>
+				<div class="msg"><span class="said">陈默 · 13:58:06</span><p>改版稿第二版已经合进主分支，大家今天把意见批完。</p></div>
+				<div class="msg mine"><span class="said">林夏 · 14:00:52</span><p>把官网的开发服务跑起来，大家一起看。</p></div>
+				<div class="grow"><div><div class="step"><svg class="ic acc" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg>托管 <b>官网预览</b><code>bun run dev</code><span class="port">:5173</span><svg class="ic xs" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></div></div>
+				<div class="grow"><div><div class="reply"><span class="said">改版 · 14:01:37</span><p>预览已经在网关上运行。点上面的卡片打开；用标签栏的批注按钮点选页面上的元素，批注连同截图放进对话。</p></div></div></div>
+				<div class="grow"><div><div class="msg"><span class="said">赵敏 · 14:03:20</span><p>首页标题第二行太长，收成一行。</p></div></div></div>
+				<div class="grow"><div><div class="msg mine"><span class="said">林夏 · 14:05:12</span><span class="thumb"></span><p class="pre">Serve · website · bun run dev
+Page annotations · 1 · Chrome desktop 769×601
+
+1. **价格卡太高，按钮掉到首屏外了**
+   div "专业版 推荐 ¥99 /人·月 适合 10 人以上的…"
+   /pricing · picture 1</p></div></div></div>
+				<div class="grow"><div><div class="msg"><span class="said">周宁 · 14:05:40</span><p><span class="at">@改版</span> 首页和结算页也用这张卡</p></div></div></div>
+				<div class="grow"><div><div class="step work"><svg class="spin" viewBox="0 0 14 14"><g></g></svg><svg class="ic done" viewBox="0 0 24 24"><path d="M8 5h13M13 12h8M13 19h8M3 10a2 2 0 0 0 2 2h3M3 5v12a2 2 0 0 0 2 2h3"/></svg><span class="steps">工作中</span><svg class="ic xs" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></div></div></div>
+				<div class="grow"><div><div class="reply"><span class="said">改版 · 14:06:21</span><p>已改 <code>PriceCard.tsx</code>，三个页面一起生效。</p></div></div></div>
+			</div>
+			<div class="composer">
+				<div class="draft"><div><span class="chip"><span class="pic"></span><span class="nm"><b>01.png</b><small>41 KB</small></span><svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span><p class="pre"></p></div></div>
+				<div class="keys"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg><span>给 改版 发消息</span><svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span class="send"><svg class="ic" viewBox="0 0 24 24"><path d="M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904zM6 12h16"/></svg></span></div>
+			</div>
+		</div>
+		<div class="dsp">
+			<div class="tabs"><span class="tab"><svg class="ic" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2zM14 2v5a1 1 0 0 0 1 1h5M10 9H8M16 13H8M16 17H8"/></svg>PriceCard.tsx</span><span class="tab on"><svg class="ic" viewBox="0 0 24 24"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg>官网预览 · bun run dev<svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div>
+			<div class="tools"><code>bun run dev</code><svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.77.04"/></svg><svg class="ic ann" viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033zM5 3a2 2 0 0 0-2 2M19 3a2 2 0 0 1 2 2M5 21a2 2 0 0 1-2-2M9 3h1M9 21h2M14 3h1M3 9v1M21 9v2M3 14v1"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"/></svg><svg class="ic" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"/></svg></div>
+			<div class="frame">
+				<div class="site">
+					<div class="nav"><b><span class="logo"></span>Northwind</b><span>产品</span><span class="cur-page">定价</span><span>文档</span><span class="login">登录</span></div>
+					<div class="hero"><b>选择适合团队的方案</b><span>所有方案都可以先试用 14 天，随时升级</span></div>
+					<div class="plans">
+						<div class="plan"><b>基础版</b><span class="price">¥0</span><span class="for">个人和小团队</span><ul><li>3 个项目</li><li>基础报表</li><li>社区支持</li><li>1 GB 存储</li></ul><span class="buy">免费开始</span></div>
+						<div class="plan pro"><b>专业版<span class="tag">推荐</span></b><span class="price">¥99<small>/人·月</small></span><span class="for">适合 10 人以上的团队</span><ul><li>不限项目</li><li>高级报表</li><li>工单支持</li><li>100 GB 存储</li></ul><span class="buy">试用 14 天</span></div>
+						<div class="plan"><b>企业版</b><span class="price">面议</span><span class="for">私有部署和单点登录</span><ul><li>私有部署</li><li>单点登录</li><li>专属客服</li><li>审计日志</li></ul><span class="buy">联系我们</span></div>
+					</div>
+				</div>
+				<div class="box"></div>
+				<div class="pick"><span class="hint">点选要批注的元素</span><span class="btn">扩大一级</span><span class="btn off">缩回</span><span class="btn go">批这里</span><span class="btn q">取消</span></div>
+				<div class="ask"><div class="dlg"><b class="h2">批注 · 1 条</b><p>交给服务标签页，放进当前对话的输入框。</p><div class="body"><span class="field"><span class="typed"></span><i class="caret"></i><span class="ph">这里有什么问题？</span></span><span class="row"><span class="pic"></span><span class="btn quiet small">不带图</span><span class="btn quiet small end">移除这条</span></span><span class="sum">消息正文</span></div><span class="acts"><span class="btn quiet">放弃全部</span><span class="btn">再批一处</span><span class="btn primary">发送</span></span></div></div>
+			</div>
+			<div class="input"><span>向程序输入 · 回车发送一行</span></div>
+		</div>
+		<span class="cur"><svg class="arrow" viewBox="0 0 24 24"><path d="M4 2.5v17.2l4.6-4.4 2.9 6.7 3-1.3-2.9-6.6h6.3z"/></svg><svg class="cross" viewBox="0 0 24 24"><path d="M12 1v9M12 14v9M1 12h9M14 12h9"/></svg></span>
+	</div></div>
+	<div class="lab" data-split data-mark="top" data-dx="-75" data-dy="-62" style="--at: 1000ms">群聊对话</div>
+	<div class="lab" data-split data-span="card,server" data-at="0.45" data-dx="16" data-dy="-52" style="--at: 2100ms">预览卡片</div>
+	<div class="lab me" data-split data-mark="p0" data-dx="-84" data-dy="-21" style="--at: 3050ms">市场</div>
+	<div class="lab me" data-split data-mark="p1" data-dx="-84" data-dy="-21" style="--at: 3750ms">设计</div>
+	<div class="lab me" data-split data-mark="p2" data-dx="-142" data-dy="-21" style="--at: 7400ms">产品<small style="--at: 7550ms">林夏</small></div>
+	<div class="lab me" data-split data-mark="p3" data-dx="-142" data-dy="-21" style="--at: 7600ms">前端<small style="--at: 7850ms">周宁</small></div>
+	<div class="lab me" data-split data-mark="p4" data-dx="-84" data-dy="-21" style="--at: 9050ms">测试</div>
+	<div class="lab" data-split data-mark="agent" data-dx="-84" data-dy="-20" style="--at: 900ms">改版</div>
+	<div class="lab" data-split data-mark="agent" data-dx="-96" data-dy="18" style="--at: 10950ms"><small>分发修改任务</small></div>
+	<div class="lab" data-split data-mark="server" data-dx="-20" data-dy="-94" style="--at: 1100ms">预览服务</div>
+	<div class="lab" data-split data-mark="server" data-dx="-20" data-dy="-58" style="--at: 1200ms"><small>由改版启动</small></div>
+	<div class="lab" data-split data-mark="shared" data-dx="30" data-dy="-30" style="--at: 8300ms">共用的组件</div>
+</section>
+
+<style>
+#s-24 .lab small { margin: 0; }
+#s-24 .lab.me small { margin-left: 10px; }
+/* the product's screen, dark theme (src/app/styles/tokens.css at its defaults), drawn at 1177×702 and scaled into the frame */
+#s-24 .app {
+	--chrome: oklch(12.5% 0.01 275); --base: oklch(18% 0.01 275); --raised: oklch(22% 0.01 275); --sunken: oklch(15% 0.01 275);
+	--hover: oklch(96% 0.01 275 / 0.05); --active: oklch(96% 0.01 275 / 0.09); --muted-fill: oklch(96% 0.01 275 / 0.07);
+	--faint-line: oklch(96% 0.01 275 / 0.07); --base-line: oklch(96% 0.01 275 / 0.11); --heavy-line: oklch(96% 0.01 275 / 0.3);
+	--fg: oklch(96% 0.0035 275); --fg-muted: oklch(77% 0.008 275); --fg-faint: oklch(67% 0.01 275);
+	--acc: oklch(56% 0.113 275); --acc-text: oklch(76% 0.068 275);
+	--mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+	position: absolute; left: 0; top: 0; width: 1177px; height: 702px; transform: scale(0.6); transform-origin: 0 0;
+	display: flex; overflow: hidden; background: var(--base); color: var(--fg); pointer-events: none;
+	font: 14px/20px Inter, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans CN", sans-serif;
+}
+#s-24 .app svg.ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+#s-24 .app svg.ic.xs { width: 12px; height: 12px; stroke-width: 2.25; }
+#s-24 .app code { font: 13px/20px var(--mono); }
+#s-24 .col { position: relative; width: 440px; flex: none; display: flex; flex-direction: column; }
+#s-24 .top { height: 48px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--fg-muted); border-bottom: 1px solid var(--faint-line); }
+#s-24 .top .name { flex: 1; display: grid; }
+#s-24 .top .name b { font: 600 16px/22px inherit; font-family: inherit; color: var(--fg); }
+#s-24 .top .name span { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; }
+/* the conversation scrolls from the bottom: a new row pushes the ones above it up */
+#s-24 .feed { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; padding: 0 16px 12px; overflow: hidden; }
+#s-24 .feed > * { flex: none; }
+#s-24 .grow { display: grid; grid-template-rows: 0fr; margin-top: -16px; }
+#s-24 .grow > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+#s-24 .grow > div > * { margin-top: 16px; }
+#s-24 .said { display: block; font-size: 13px; line-height: 20px; color: var(--fg-muted); }
+#s-24 .msg { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 80%; align-self: flex-start; padding-left: 12px; border-left: 2px solid var(--heavy-line); }
+#s-24 .msg.mine { align-self: flex-end; border-color: var(--acc); }
+#s-24 .msg .said { margin-bottom: -4px; }
+#s-24 .msg p, #s-24 .reply p { font-size: 16px; line-height: 26px; }
+#s-24 .msg p.pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#s-24 .at { padding: 0 4px; border-radius: 4px; background: var(--active); font-weight: 500; }
+#s-24 .reply .said { margin-bottom: 4px; }
+#s-24 .reply code { padding: 2px 4px; border-radius: 2px; background: var(--muted-fill); font-size: 14px; line-height: 1; }
+#s-24 .step { height: 28px; margin-left: -8px; padding: 0 8px; align-self: flex-start; display: flex; align-items: center; gap: 8px; color: var(--fg-muted); white-space: nowrap; }
+#s-24 .step b { font-weight: 500; color: var(--fg); margin-left: -4px; }
+#s-24 .step code { padding: 2px 4px; border-radius: 2px; background: var(--muted-fill); }
+#s-24 .step .port { font-size: 12px; color: var(--fg-faint); }
+#s-24 .step .acc { color: var(--acc-text); }
+#s-24 .step svg.spin { width: 14px; height: 14px; flex: none; }
+#s-24 .step svg.spin line { stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#s-24 .step.work .done { display: none; }
+#s-24 .step.work.over .done { display: block; }
+#s-24 .step.work.over .spin { display: none; }
+/* a picture in a message: a 120px square of the shot, cut to cover */
+#s-24 .thumb { --k: 0; position: relative; width: 120px; height: 120px; overflow: hidden; border-radius: 8px; background: var(--sunken); box-shadow: inset 0 0 0 1px var(--faint-line); }
+#s-24 :is(.thumb, .pic) .plan { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* the composer: the serve tab's draft opens over its foot row, the attachment chip above the same lines the message will carry */
+#s-24 .composer { flex: none; margin: 0 12px 12px; border-radius: 16px; background: var(--active); color: var(--fg-muted); }
+#s-24 .composer .keys { position: relative; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+#s-24 .composer .keys > span:not(.send) { flex: 1; font-size: 16px; color: var(--fg-faint); }
+#s-24 .composer .send { position: absolute; right: 10px; top: 10px; width: 32px; height: 32px; display: grid; visibility: hidden; place-items: center; border-radius: 8px; background: oklch(44% 0.113 275); color: var(--acc-text); }
+#s-24 .composer .send svg.ic { stroke-width: 2; }
+#s-24 .composer.held .keys > span:not(.send) { visibility: hidden; }
+#s-24 .composer.held .keys { padding-right: 54px; }
+#s-24 .composer.held .send { visibility: visible; }
+#s-24 .draft { display: grid; grid-template-rows: 0fr; }
+#s-24 .draft > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+#s-24 .chip { margin: 12px 12px 0; width: 240px; display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--faint-line); background: var(--sunken); }
+#s-24 .chip .pic { position: relative; width: 32px; height: 32px; flex: none; overflow: hidden; border-radius: 2px; }
+#s-24 .chip .nm { flex: 1; display: grid; }
+#s-24 .chip b { font-size: 13px; line-height: 20px; font-weight: 400; color: var(--fg); }
+#s-24 .chip small { font-size: 12px; line-height: 16px; color: var(--fg-faint); }
+#s-24 .chip svg.ic { box-sizing: content-box; padding: 6px; color: var(--fg-muted); }
+#s-24 .draft p.pre { padding: 0 16px; font-size: 16px; line-height: 24px; color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+#s-24 .dsp { opacity: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--faint-line); }
+#s-24 .tabs { height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid var(--faint-line); }
+#s-24 .tab { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px; font-size: 14px; color: var(--fg-muted); }
+#s-24 .tab.on { background: var(--muted-fill); color: var(--fg); }
+#s-24 .tab.on svg:last-child { color: var(--fg-muted); }
+#s-24 .tools { height: 36px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--faint-line); color: var(--fg-muted); }
+#s-24 .tools code { flex: 1; font-size: 12px; }
+#s-24 .tools svg { box-sizing: content-box; padding: 6px; border-radius: 4px; }
+#s-24 .tools .ann.on { background: var(--hover); color: var(--fg); }
+#s-24 .input { flex: none; padding: 8px; border-top: 1px solid var(--faint-line); }
+#s-24 .input span { display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--base-line); color: var(--fg-faint); font-size: 14px; }
+/* the previewed site: the team's own pricing page, nothing of the app */
+#s-24 .frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#s-24 .site { --k: 0; position: absolute; inset: 0; background: #0f1420; color: #e9edf5; }
+#s-24 .nav { height: 52px; display: flex; align-items: center; gap: 24px; padding: 0 28px; border-bottom: 1px solid #ffffff12; font-size: 13px; color: #9aa4b8; }
+#s-24 .nav b { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 15px; color: #e9edf5; }
+#s-24 .logo { width: 16px; height: 16px; border-radius: 4px; background: linear-gradient(135deg, #34c3a7, #2a7fd4); }
+#s-24 .nav .cur-page { color: #e9edf5; }
+#s-24 .nav .login { padding: 4px 12px; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff2a; color: #e9edf5; }
+#s-24 .hero { display: grid; justify-items: center; gap: 8px; padding: 34px 0 30px; }
+#s-24 .hero b { font-size: 28px; line-height: 36px; font-weight: 600; }
+#s-24 .hero span { font-size: 14px; color: #9aa4b8; }
+#s-24 .plans { display: flex; justify-content: center; gap: 14px; }
+/* the price card: PriceCard's padding and spacing at --k 0, the agent's change at --k 1 */
+#s-24 .plan { width: 190px; height: calc(460px - 165px * var(--k)); display: flex; flex-direction: column; gap: calc(10px - 4px * var(--k)); padding: calc(30px - 12px * var(--k)) 18px; border-radius: 12px; background: #161d2d; box-shadow: inset 0 0 0 1px #ffffff17; text-align: left; }
+#s-24 .plan.pro { box-shadow: inset 0 0 0 1px #34c3a7; }
+#s-24 .plan b { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+#s-24 .plan .tag { padding: 0 6px; border-radius: 4px; background: #34c3a726; color: #5fd6bd; font-size: 11px; line-height: 18px; font-weight: 500; }
+#s-24 .plan .price { font-size: 28px; line-height: 36px; font-weight: 600; }
+#s-24 .plan .price small { margin-left: 4px; font-size: 12px; font-weight: 400; color: #9aa4b8; }
+#s-24 .plan .for { font-size: 12px; color: #9aa4b8; padding-bottom: calc(14px - 6px * var(--k)); border-bottom: 1px solid #ffffff12; }
+#s-24 .plan ul { list-style: none; display: grid; gap: calc(14px - 8px * var(--k)); padding-top: calc(8px - 4px * var(--k)); font-size: 12px; color: #c3cad8; }
+#s-24 .plan li::before { content: "✓"; margin-right: 8px; color: #5fd6bd; }
+#s-24 .plan .buy { margin-top: auto; height: 34px; display: grid; place-items: center; border-radius: 8px; box-shadow: inset 0 0 0 1px #ffffff2a; font-size: 13px; }
+#s-24 .plan.pro .buy { background: #34c3a7; box-shadow: none; color: #062019; font-weight: 600; }
+/* the annotation script over the frame (src/app/annotate/dom.ts, dark): the outline of the element under the pointer, the toolbar at the top */
+#s-24 .box { position: absolute; border-radius: 2px; outline: 2px solid #6c78d4; background: #6c78d438; opacity: 0; }
+#s-24 .pick { position: absolute; left: 0; right: 0; top: 16px; margin: 0 auto; width: fit-content; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 12px; background: #26262c; box-shadow: 0 0 0 1px #ffffff1a, 0 8px 28px #00000080; color: #ececf2; font: 14px/1.45 -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans CN", sans-serif; opacity: 0; }
+#s-24 .pick .hint { padding: 0 8px; color: #a2a2ae; }
+#s-24 .pick .btn { min-height: 32px; display: flex; align-items: center; padding: 4px 12px; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff26; }
+#s-24 .pick .btn.off { opacity: 0.5; }
+#s-24 .pick .btn.go { background: #6c78d4; box-shadow: none; color: #fff; }
+#s-24 .pick .btn.go.on { filter: brightness(1.1); }
+#s-24 .pick .btn.q { box-shadow: none; color: #a2a2ae; }
+#s-24 .pick:not(.lock) .btn:not(.q), #s-24 .pick.lock .hint { display: none; }
+/* the batch editor once the shot is taken (src/app/annotate/dom.ts, dark): a modal over the frame's dim, the note's field focused */
+#s-24 .ask { position: absolute; inset: 0; display: grid; place-items: center; background: #00000066; opacity: 0; font: 14px/1.45 -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans CN", sans-serif; }
+#s-24 .dlg { width: 672px; display: flex; flex-direction: column; padding: 20px; border-radius: 12px; background: #26262c; color: #ececf2; box-shadow: 0 0 0 1px #ffffff1a, 0 8px 28px #00000080; }
+#s-24 .dlg .h2 { font-size: 16px; font-weight: 600; }
+#s-24 .dlg p { margin-top: 4px; font-size: 13px; color: #a2a2ae; }
+#s-24 .dlg .body { display: grid; gap: 8px; margin-top: 16px; }
+#s-24 .dlg .field { position: relative; min-height: 64px; padding: 7px 9px; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff26; outline: 2px solid #6c78d4; outline-offset: 1px; }
+#s-24 .dlg .ph { position: absolute; left: 9px; top: 7px; color: #a2a2ae; }
+#s-24 .dlg .caret { display: inline-block; width: 1px; height: 17px; margin-left: 1px; vertical-align: -3px; background: #ececf2; }
+#s-24 .dlg .row { display: flex; align-items: flex-start; gap: 8px; }
+#s-24 .dlg .row .pic { position: relative; width: 47px; height: 96px; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff26; }
+#s-24 .dlg .end { margin-left: auto; }
+#s-24 .dlg .sum { margin-top: 8px; font-size: 12px; color: #a2a2ae; }
+#s-24 .dlg .sum::before { content: "▸"; margin-right: 6px; }
+#s-24 .dlg .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+#s-24 .dlg .btn { min-height: 32px; display: flex; align-items: center; padding: 4px 12px; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff26; }
+#s-24 .dlg .btn.quiet { box-shadow: none; color: #a2a2ae; }
+#s-24 .dlg .btn.small { min-height: 28px; padding: 2px 8px; }
+#s-24 .dlg .btn.primary { background: #6c78d4; box-shadow: none; color: #fff; }
+#s-24 .dlg .btn.primary.off { opacity: 0.5; }
+#s-24 .pic { --k: 0; background: var(--sunken); }
+/* the reader's pointer: an arrow over the app, a crosshair while the picker holds the frame */
+#s-24 .cur { position: absolute; left: 0; top: 0; width: 24px; height: 24px; opacity: 0; }
+#s-24 .cur svg { position: absolute; inset: 0; width: 24px; height: 24px; }
+#s-24 .cur .arrow path { fill: #fff; stroke: #000; stroke-width: 1.2; stroke-linejoin: round; }
+#s-24 .cur .cross { display: none; }
+#s-24 .cur .cross path { stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+#s-24 .cur.cross .cross { display: block; }
+#s-24 .cur.cross .arrow { display: none; }
+</style>
+
+<script>
+// a thin upright line is the one conversation, its messages in order from the top: the preview card, five people, the agent at its foot; the project lies on the ground in front of it, a site map of seven wireframe pages that grows from the dev server
+// a note is a stay from the element a person picked up to that person on the line; the reply under the third note finds the same card on two more pages
+// the agent reads down the line and writes to the dev server along the ground; the picked elements change, the three cards at once, and the change goes back up every stay
+const LAP = 9, PSI = 0.12, EL = 0.54, HP = 570, TW = 205, TH = 130, GU = 44, GV = 20, V0 = 24, B = 2.5 * TW + 2 * GU + 20
+const T = { card: 1.9, pick: [2.5, 3.2, 3.9, 8.5], sent: 7.1, reply: 7.6, read: 9.3, edit: 9.8, lit: 10.55, done: 10.95, back: 11.3 }
+const HIGH = [0.88, 0.73, 0.58, 0.47, 0.31].map(h => h * HP)
+const EU = V(-Math.cos(PSI), 0, -Math.sin(PSI)), EV = V(-Math.sin(PSI), 0, Math.cos(PSI))
+// a point of the ground: u along the back edge from the dev server (on the right) toward the foot of the line, v from the back edge toward the viewer
+const G = (u, v) => V().addScaledVector(EU, u - B).addScaledVector(EV, v)
+// k: 0 before the agent's change, 1 after it
+const make = k => {
+	const F = figure()
+	const bend = (p, from) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); if (from !== undefined) F.stem(id, from); return id }
+	// one dot runs the chain between t0 and t1 at an even pace and leaves no line
+	const dot = (ids, t0, t1, opt) => {
+		const len = ids.slice(1).map((b, n) => V().fromArray(F.pos, b * 3).distanceTo(V().fromArray(F.pos, ids[n] * 3))), v = len.reduce((a, b) => a + b) / (t1 - t0)
+		len.reduce((t, l, n) => { F.link(ids[n], ids[n + 1], 3, v / l, { on: t, off: 0, ...opt }); return t + l / v }, t0)
+	}
+	// the same lines again in another class from `on`: an element lights when it is picked (1) and when it is changed (3)
+	const light = (pairs, cls, on) => { for (const [a, b] of pairs) F.link(a, b, cls, 0, { on }) }
+	const loop = c => c.map((id, n) => [id, c[(n + 1) % 4]])
+
+	// the conversation, the dev server at the far end of the back edge, and the card's line to it
+	const [agent] = F.add(1, { kind: 1, size: 1.15 }); F.at(agent, V())
+	const top = bend(V(0, HP, 0), agent), [server] = F.add(1, { kind: 3, size: 1.2 })
+	F.at(server, G(0, 0)); F.stem(server, agent)
+	F.link(agent, top, 1); F.link(agent, server, 1)
+	const [card] = F.add(1, { kind: 4, size: 2 }); F.at(card, V(0, HP, 0)); F.when(card, { on: T.card, flash: T.card + 0.05 })
+	F.link(card, server, 1, 1 / 0.35, { on: T.card + 0.1 })
+	const people = F.add(5, { kind: 0 })
+	people.forEach((id, n) => F.at(id, V(0, HIGH[n], 0)))
+
+	// a page: a wireframe on the ground in column c (0 under the dev server) and row r; s runs across it from the viewer's left, q from its top (the back) to its bottom
+	const page = (c, r, from) => {
+		const at = (s, q) => G((c + 0.5 - s) * TW + c * GU, V0 + r * (TH + GV) + q * TH)
+		const inn = bend(at(c ? 1 : 0.5, c ? 0.5 : 0), from), out = bend(at(0, 0.5), inn)
+		const line = (s0, q0, s1, q1) => { const a = bend(at(s0, q0), inn), b = bend(at(s1, q1), a); F.link(a, b, 0); return [a, b] }
+		const box = (s0, q0, s1, q1) => { const c4 = [[s0, q0], [s1, q0], [s1, q1], [s0, q1]].map(([s, q]) => bend(at(s, q), inn)); for (const [a, b] of loop(c4)) F.link(a, b, 0); return c4 }
+		box(0, 0, 1, 1); line(0.07, 0.13, 0.22, 0.13); line(0.62, 0.13, 0.93, 0.13)
+		const side = () => { line(0.26, 0.22, 0.26, 0.93); for (const q of [0.34, 0.47, 0.6]) line(0.07, q, 0.2, q) }
+		// the picker's dashed frame closes round an element at t and keeps the extent it had then
+		const pick = ([s0, q0, s1, q1], t) => { const c4 = [[s0, q0], [s1, q0], [s1, q1], [s0, q1]].map(([s, q]) => bend(at(s, q))); loop(c4).forEach(([a, b], n) => F.link(a, b, 2, 0, { on: t + n * 0.06 })); return c4 }
+		// the price card, one component on three pages; the change makes it shorter
+		const price = s0 => {
+			const q0 = 0.3, dq = 0.56 - 0.16 * k, c4 = box(s0, q0, s0 + 0.26, q0 + dq)
+			for (const [a, b, f] of [[0.04, 0.16, 0.2], [0.04, 0.22, 0.44], [0.04, 0.18, 0.6]]) line(s0 + a, q0 + f * dq, s0 + b, q0 + f * dq)
+			return { pairs: [...loop(c4), line(s0 + 0.05, q0 + 0.82 * dq, s0 + 0.21, q0 + 0.82 * dq)], foot: [c4[2], c4[3]], area: [s0 - 0.03, q0 - 0.03, s0 + 0.29, q0 + 0.59] }
+		}
+		return { inn, out, line, box, side, pick, price }
+	}
+	// the route tree: the home page in front of the dev server, three pages beyond it, one more beyond each of them
+	const tee = (r, from) => bend(G(0.5 * TW + GU / 2, V0 + r * (TH + GV) + TH / 2), from)
+	const home = page(0, 1, server), f1 = tee(1, home.out), fork = [tee(2, f1), f1, tee(0, f1)]
+	for (const [a, b] of [[server, home.inn], [home.out, f1], [f1, fork[0]], [f1, fork[2]]]) F.link(a, b, 0)
+	const second = fork.map((f, n) => { const p = page(1, 2 - n, f); F.link(f, p.inn, 0); return p })
+	const third = second.map((p2, n) => { const p = page(2, 2 - n, p2.out); F.link(p2.out, p.inn, 0); return p })
+	const [pricing, docs, board] = second, [checkout, api, settings] = third
+	const trunk = [server, home.inn, home.out, f1], way = { home: trunk.slice(0, 2), pricing: [...trunk, fork[0], pricing.inn], checkout: [...trunk, fork[0], pricing.inn, pricing.out, checkout.inn], board: [...trunk, fork[2], board.inn], settings: [...trunk, fork[2], board.inn, board.out, settings.inn] }
+
+	// home: a two-line title, a button, the price card; the change cuts the title's second line
+	const title = [home.line(0.44, 0.36, 0.92, 0.36), home.line(0.44, 0.5, 0.86 - 0.22 * k, 0.5)]
+	home.box(0.44, 0.66, 0.62, 0.8)
+	const cards = [home.price(0.08), pricing.price(0.66), checkout.price(0.08)]
+	// pricing and checkout keep the strip under their header clear: the line that joins the three cards runs there
+	pricing.line(0.08, 0.4, 0.42, 0.4); pricing.box(0.08, 0.54, 0.54, 0.86)
+	checkout.box(0.46, 0.4, 0.92, 0.52); checkout.box(0.46, 0.6, 0.92, 0.72); checkout.line(0.46, 0.84, 0.68, 0.84)
+	docs.side(); for (const [q, s] of [[0.3, 0.92], [0.42, 0.92], [0.54, 0.86], [0.66, 0.92], [0.78, 0.7]]) docs.line(0.34, q, s, q)
+	api.side(); api.box(0.34, 0.28, 0.92, 0.6); for (const [q, s] of [[0.38, 0.7], [0.49, 0.8], [0.74, 0.92], [0.86, 0.78]]) api.line(q < 0.6 ? 0.4 : 0.34, q, s, q)
+	// the board's chart grows taller; the settings' last field gets narrower
+	board.side()
+	const Q1 = 0.56 + 0.2 * k, chart = board.box(0.34, 0.28, 0.92, Q1), curve = [[0.4, 0.8], [0.54, 0.45], [0.68, 0.62], [0.86, 0.25]].map(([s, f]) => [s, 0.28 + f * (Q1 - 0.28)])
+	curve.slice(1).forEach((p, n) => board.line(...curve[n], ...p))
+	board.line(0.34, 0.88, 0.8, 0.88)
+	settings.side(); settings.box(0.34, 0.28, 0.86, 0.46)
+	const field = settings.box(0.34, 0.56, 0.86 - 0.26 * k, 0.74)
+	settings.line(0.34, 0.88, 0.5, 0.88)
+
+	// four notes in the order they are sent: who, the page, the picked extent, the lines that light; the frame closes at the pick, and the stay leaves it when the note is sent, for 林夏's (the third) only once the screen sends it
+	const notes = [[0, home, [0.41, 0.29, 0.95, 0.57], title, way.home], [1, board, [0.31, 0.25, 0.95, 0.59], loop(chart), way.board], [2, pricing, cards[1].area, cards[1].pairs, way.pricing], [4, settings, [0.31, 0.53, 0.89, 0.77], loop(field), way.settings]]
+	const stays = notes.map(([who, pg, area, pairs, path], n) => {
+		const t = T.pick[n], sent = n === 2 ? T.sent : t + 0.25, frame = pg.pick(area, t), me = people[who]
+		light(pairs, 1, t + 0.15); light(pairs, 3, T.lit)
+		F.link(frame[0], me, 1, 1 / 0.3, { on: sent })
+		F.when(me, { on: sent + 0.3, flash: sent + 0.35 })
+		dot([frame[0], me], T.done, T.back)
+		// after that, once in four laps: the note, the agent, the dev server, the page, and back to the person
+		const t0 = 15.8 + n * LAP, every = 4 * LAP
+		dot([frame[0], me, agent], t0, t0 + 0.8, { every }); dot([agent, server], t0 + 0.8, t0 + 1.2, { every }); dot(path, t0 + 1.2, t0 + 1.7, { every }); dot([frame[0], me], t0 + 1.9, t0 + 2.3, { every })
+		return frame
+	})
+	// the change shows in every person's preview: a twin on the same spot lights, as a particle flashes only once
+	for (const me of people) { const [twin] = F.add(1, { kind: 0 }); F.at(twin, V().fromArray(F.pos, me * 3)); F.when(twin, { on: T.back - 0.05, flash: T.back }) }
+	// the reply: the front-end engineer answers the product owner's note, and the same card is found on the home page and on checkout
+	const front = people[3], asked = people[2]
+	F.when(front, { on: T.reply, flash: T.reply + 0.05 })
+	dot([front, asked, stays[2][0]], T.reply + 0.1, T.reply + 0.45)
+	for (const c of [cards[0], cards[2]]) { light(c.pairs, 1, T.reply + 0.75); light(c.pairs, 3, T.lit) }
+	const frames = [home.pick(cards[0].area, T.reply + 0.7), stays[2], checkout.pick(cards[2].area, T.reply + 0.7)]
+	F.link(frames[1][1], frames[0][3], 2, 1 / 0.3, { on: T.reply + 0.45 }); F.link(frames[1][0], frames[2][1], 2, 1 / 0.3, { on: T.reply + 0.45 })
+	for (const c of cards) F.kick(c.foot, { at: T.done, by: EV.clone().multiplyScalar(-9) })
+
+	// the agent reads the conversation down to its foot, writes to the dev server, and the change runs out along the routes
+	dot([card, agent], T.read, T.edit)
+	F.when(agent, { flash: T.edit })
+	F.link(agent, server, 3, 1 / 0.35, { on: T.edit })
+	for (const path of [way.home, way.checkout, way.settings]) dot(path, T.edit + 0.35, T.lit)
+	return { F, top, card, server, agent, shared: frames[1][2], ...Object.fromEntries(people.map((id, n) => [`p${n}`, id])) }
+}
+const K = [0, 1].map(make), k0 = K[0]
+for (const k of K) { k.F.edges = k0.F.edges; seal(k.F) }
+const S = '#s-24'
+for (const el of document.querySelectorAll(`${S} .lab`)) {
+	if (el.dataset.mark) el.dataset.node = k0[el.dataset.mark]
+	else el.dataset.edge = el.dataset.span.split(',').map(n => k0[n])
+}
+
+// the camera drops from above the site map to a slant view while the line stands up; after that it turns very slowly about the line, so the people on it stay put
+const cam = t => {
+	const e = outExpo(seg(t, 0.2, 2.4)), az = 0.3 * (1 - e) + 0.003 * drift(t), el = EL + 0.45 * (1 - e), look = V(0, HP / 2, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF)), look, fov: 30, shift: [-710, -179] }
+}
+const ease = x => x * x * (3 - 2 * x)
+
+// the product's screen on the page clock: the preview opens with the figure's card; 林夏 picks the price card in the serve tab, writes her note in the editor, sends it to the composer and from there into the conversation; 周宁 answers, the agent's edit reloads the card shorter
+const U = { open: 1.9, cur: 2.0, icon: 2.75, pick: 3.6, take: 4.05, shot: 4.35, type: [4.5, 5.3], ok: 5.8, sent: T.sent, rows: [1.9, 2.25, 3.05, T.sent, 7.8, 8.8, 11.05], steps: [9.4, 10.0], fix: 10.65 }
+const NOTE = '价格卡太高，按钮掉到首屏外了'
+const slide = document.querySelector(S), app = slide.querySelector('.app'), $ = s => app.querySelector(s)
+const W = 1177, dsp = $('.dsp'), frameEl = $('.frame'), site = $('.site'), card = $('.plan.pro'), icon = $('.ann'), go = $('.pick .go'), box = $('.box'), pick = $('.pick'), cursor = $('.cur'), work = $('.work'), steps = $('.steps')
+const ask = $('.ask'), typed = $('.typed'), caret = $('.caret'), hint = $('.ph'), ok = $('.dlg .primary'), composer = $('.composer'), draft = $('.draft'), send = $('.send')
+const rows = [...app.querySelectorAll('.grow')], spokes = $('.spin g')
+// the picture the note carries is the card as it was, its 389px in view of the 569px frame: the message cuts a centred square of it, the editor fits it whole, the chip covers its square
+const picture = (el, w, h, cover) => {
+	const c = card.cloneNode(true), sc = (cover ? Math.max : Math.min)(w / 190, h / 389)
+	c.style.transform = `translate(${(w - 190 * sc) / 2}px, ${(h - 389 * sc) / 2}px) scale(${sc})`
+	el.append(c)
+}
+picture($('.thumb'), 120, 120, true); picture($('.dlg .pic'), 47, 96); picture($('.chip .pic'), 32, 32, true)
+$('.draft .pre').textContent = $('.msg .pre').textContent
+for (let n = 0; n < 8; n++) spokes.insertAdjacentHTML('beforeend', `<line x1="7" y1="1.5" x2="7" y2="4" transform="rotate(${n * 45} 7 7)" opacity="${0.3 + n * 0.1}"/>`)
+const ui = t => {
+	// state first: the classes, texts and sizes that the spots below depend on
+	const picking = t >= U.icon + 0.05 && t < U.shot, cross = t >= U.icon + 0.05 && t < 3.75
+	dsp.style.opacity = ease(seg(t, U.open, U.open + 0.3))
+	icon.classList.toggle('on', t >= 2.6 && t < U.icon + 0.2)
+	pick.classList.toggle('lock', t >= U.pick)
+	go.classList.toggle('on', t >= 3.95 && t < U.take)
+	go.textContent = t >= U.take && t < U.shot ? '正在截图…' : '批这里'
+	cursor.classList.toggle('cross', cross)
+	// the editor opens once the shot is taken; her words go in one character at a time, and the first lets 发送 on
+	const n = Math.floor(NOTE.length * seg(t, U.type[0], U.type[1]))
+	ask.style.opacity = t < U.ok ? seg(t, U.shot, U.shot + 0.15) : 0
+	typed.textContent = NOTE.slice(0, n)
+	hint.style.display = n ? 'none' : ''
+	caret.style.opacity = t < U.type[1] || (t - U.type[1]) % 1 < 0.5 ? 1 : 0
+	ok.classList.toggle('off', !n)
+	// the composer holds the draft from the editor's 发送 to her send, which empties it
+	const d = ease(seg(t, U.ok, U.ok + 0.25)) * (1 - ease(seg(t, U.sent, U.sent + 0.3)))
+	composer.classList.toggle('held', t >= U.ok && t < U.sent)
+	draft.style.gridTemplateRows = `${d}fr`
+	draft.style.opacity = t < U.sent ? d : 1 - seg(t, U.sent, U.sent + 0.15)
+	// the rows open in turn at the foot of the conversation, which scrolls up to make room
+	rows.forEach((r, n) => { const k = ease(seg(t, U.rows[n], U.rows[n] + 0.3)); r.style.gridTemplateRows = `${k}fr`; r.style.opacity = k })
+	work.classList.toggle('over', t >= U.rows[6])
+	steps.textContent = t >= U.rows[6] ? '已工作 2 步，耗时 41 秒' : t >= U.steps[1] ? '工作中，已 2 步' : t >= U.steps[0] ? '工作中，已 1 步' : '工作中'
+	spokes.setAttribute('transform', `rotate(${(Math.floor(t * 8) % 8) * 45} 7 7)`)
+	// the dev server reloads the page with the agent's PriceCard
+	site.style.setProperty('--k', ease(seg(t, U.fix, U.fix + 0.3)))
+
+	// then the layout: spots in the app's own pixels, whatever the stage's scale
+	const A = app.getBoundingClientRect(), s = A.width / W
+	const spot = (el, fx, fy) => { const r = el.getBoundingClientRect(); return [(r.left - A.left + fx * r.width) / s, (r.top - A.top + fy * r.height) / s] }
+	const F = frameEl.getBoundingClientRect(), C = card.getBoundingClientRect()
+	const path = [[U.cur, spot(frameEl, 0.42, 0.24)], [2.65, spot(icon, 0.5, 0.5)], [2.85, spot(icon, 0.5, 0.5)], [3.5, spot(card, 0.55, 0.3)], [3.7, spot(card, 0.55, 0.3)], [3.98, spot(go, 0.6, 0.55)], [5.35, spot(go, 0.6, 0.55)], [5.65, spot(ok, 0.5, 0.55)], [6.3, spot(ok, 0.5, 0.55)], [6.8, spot(send, 0.5, 0.55)]]
+	let p = path[0][1]
+	for (let n = 1; n < path.length; n++) if (t > path[n - 1][0]) { const [t0, a] = path[n - 1], [t1, b] = path[n], k = inOutExpo(seg(t, t0, t1)); p = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k] }
+
+	// the pointer: in from 2 s, a press dips it at each click, gone once the note is sent
+	const press = [U.icon, U.pick, U.take, U.ok, U.sent].some(c => t >= c && t < c + 0.12)
+	cursor.style.opacity = seg(t, U.cur, U.cur + 0.2) * (1 - seg(t, U.sent + 0.2, U.sent + 0.4))
+	cursor.style.transform = `translate(${p[0] - (cross ? 12 : 4)}px, ${p[1] - (cross ? 12 : 2.5)}px) scale(${press ? 0.86 : 1})`
+	// the picker: its toolbar from the click on the icon, the outline on the card under the pointer, locked by a click, gone when the shot is taken
+	pick.style.opacity = picking ? 1 : 0
+	box.style.opacity = picking && t >= 3.3 ? 1 : 0
+	Object.assign(box.style, { left: `${(C.left - F.left) / s}px`, top: `${(C.top - F.top) / s}px`, width: `${C.width / s}px`, height: `${C.height / s}px` })
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [24, 20, 20, 13, 6, 12], uLnWidth: [0.9, 1.5, 1.2, 3.2], uLnAlpha: [0.7, 0.95, 0.9, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 4.5], uFog: new THREE.Vector2(2400, 4400), uFogMax: 0.6, uDof: 3 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the screen follows only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t), g = seg(t, 0.45, 1.6)
+		if (t >= T.edit) return { A: K[0].F, B: K[1].F, m: linear(ease(seg(t, T.lit - 0.05, T.done))), cam: c }
+		if (!prev) return { A: k0.F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: k0.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.8))) }
+	},
+})
+</script>

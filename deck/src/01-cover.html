@@ -1,0 +1,156 @@
+<section class="slide night cover" id="s-01" data-hold="11" data-still="8.8">
+	<img class="mark" src="./media/logo.svg" alt="">
+	<div class="word" data-split>doggo</div>
+	<div class="head low">
+		<div class="h" data-split>把智能体集群加入团队<br>在自有设备上高效协作</div>
+	</div>
+	<div class="lab call left me" data-split data-mark="user" style="--at: 400ms; --until: 3s">用户</div>
+	<div class="lab call left" data-split data-mark="agent" style="--at: 1100ms; --until: 3s">智能体</div>
+	<div class="lab call" data-split data-mark="device" style="--at: 1500ms; --until: 3s">设备</div>
+	<div class="lab call left" data-split data-mark="project" style="--at: 3900ms">项目</div>
+	<div class="lab call left" data-split data-mark="team">团队</div>
+</section>
+
+<style>
+#s-01 .mark { left: 124px; top: 104px; width: 168px; height: 168px; }
+#s-01 .word { left: 318px; top: 96px; font-size: 168px; line-height: 1.1; letter-spacing: -0.01em; }
+#s-01 .head.low { bottom: 128px; }
+</style>
+
+<script>
+// a team built up from one user: an agent and a device make a triangle with the user; the triangle grows into a project, the old cover's body of three users, six agents and three devices;
+// the camera draws back as that project settles to the size every project has in the team, and eleven more, each of its own shape, grow out ring by ring along the ties, one on each corner of a large icosahedron;
+// then each project shrinks into a point of one size for all, a small wireframe of its shape in its shape's hue, and the team turns as 30's body does
+const S = '#s-01', R = 560, Y = V(0, 1, 0)
+const mid = (...ps) => ps.reduce((s, p) => s.add(p), V()).divideScalar(ps.length)
+// a shape at unit radius stands on its corner 0, as in closing; its edges join the corners one edge length apart
+const stand = name => {
+	const raw = polytope(name), up = new THREE.Quaternion().setFromUnitVectors(raw[0], Y), v = raw.map(p => p.clone().applyQuaternion(up))
+	const e = Math.min(...v.slice(1).map(p => p.distanceTo(v[0]))), edges = []
+	for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) if (v[a].distanceTo(v[b]) < e * 1.05) edges.push([a, b])
+	return { v, edges }
+}
+// the team is 30's body: user 0 on top and its opposite corner at the bottom, on the vertical axis it turns about at SPIN, seen from EL above the horizon
+const EL = 0.22, SPIN = 0.12, ICO = stand('icosa'), ico = ICO.v
+const near = (a, b) => ICO.edges.some(([x, y]) => (x === a && y === b) || (x === b && y === a))
+// project 0 is the old cover's body; each other project has its own shape, one user on its top corner and d devices beside the user; agents on the other corners
+const KINDS = [['icosa'], ['tetra', 1], ['octa', 2], ['cube', 2], ['dodeca', 3], ['tetra', 2], ['cube', 3], ['octa', 1], ['icosa', 3], ['dodeca', 2], ['cube', 1], ['octa', 3]]
+const TONE = { icosa: 4, tetra: 5, octa: 6, cube: 7, dodeca: 8 } // a folded project's hue, one per shape
+const projects = KINDS.map(([name, d], p) => {
+	const { v, edges } = stand(name)
+	return { name, v, edges, me: p ? [0] : [0, 8, 10], own: p ? edges.filter(e => e.includes(0)).map(([a, b]) => a + b).slice(0, d) : [2, 4, 6] }
+})
+const FACE = [0, 1, 2], FN = mid(...FACE.map(k => ico[k])).normalize()
+// the other nine corners of project 0 join in three rounds, nearest to that face first
+const rest = [...Array(12).keys()].filter(k => !FACE.includes(k)).sort((a, b) => ico[b].dot(FN) - ico[a].dot(FN))
+const ROUNDS = [rest.slice(0, 3), rest.slice(3, 6), rest.slice(6)]
+// the team: project p on corner p of the large icosahedron; D is 30's view at its still, corner FRONT facing the camera, the outline mirror-symmetric
+const FRONT = 8, AZ = Math.atan2(ico[FRONT].x, ico[FRONT].z), D = V(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), Math.cos(AZ) * Math.cos(EL)), RD = Y.clone().cross(D).normalize()
+// a project's radius: project 0 alone at R0; every project in the team at RP, where no two overlap in D's view; folded, RQ
+const R0 = 120, RP = 44, RQ = 22
+const centre = p => ico[p].clone().multiplyScalar(R)
+const corner = (p, k, r) => projects[p].v[k].clone().multiplyScalar(r).add(centre(p))
+// the ties: between neighbouring projects, from the corners that face each other
+const ties = []
+for (const [p, s] of ICO.edges) {
+	let best = [0, 0, Infinity]
+	projects[p].v.forEach((_, a) => projects[s].v.forEach((_, b) => { const d = corner(p, a, RP).distanceTo(corner(s, b, RP)); if (d < best[2]) best = [a, b, d] }))
+	ties.push({ p, s, a: best[0], b: best[1] })
+}
+// projects grow out from project 0 one ring of neighbours at a time, each ring going round from the front
+const depth = [0], parent = []
+for (let wave = [0]; wave.length;) { const next = []; for (const p of wave) for (let s = 0; s < 12; s++) if (near(p, s) && depth[s] === undefined) { depth[s] = depth[p] + 1; parent[s] = p; next.push(s) } wave = next }
+const T = { user: 0.2, agent: 1.0, device: 1.4, ask: 1.9, rounds: [3.1, 3.5, 3.9], team: 4.9, ring: 0.5, fold: [7.4, 8.6], spin: 8.6 }
+const sweep = p => (Math.atan2(ico[p].x, ico[p].z) - AZ + 4 * Math.PI) % (2 * Math.PI)
+const grow = p => T.team + T.ring * (depth[p] - 1) + 0.06 * [...Array(12).keys()].filter(s => depth[s] === depth[p] && sweep(s) < sweep(p)).length // when the tie into project p is drawn
+// the callouts' anchors: the project's on the middle of its left edge as the first view sees it; the team's on the middle of its leftmost tie in D's view
+const RT = Y.clone().cross(FN).normalize()
+const LE = ICO.edges.reduce((e, f) => (mid(ico[f[0]], ico[f[1]]).dot(RT) < mid(ico[e[0]], ico[e[1]]).dot(RT) ? f : e))
+const left = t => mid(centre(t.p), centre(t.s)).dot(RD)
+const TE = ties.filter(t => t.p && t.s).reduce((a, b) => (left(b) < left(a) ? b : a))
+
+// the structure in three keyframes that share their edges, so no line cross-fades: the project, project 0 at R0; the team, every project at RP, its members at SMALL their size;
+// folded, every project at RQ, its corners turned to dots and its lines toned in its shape's hue over a faint disc of that hue: from afar points of one size, near by simpler or busier inside.
+// Users first, so each user stays the same particle on the next page
+const SMALL = 0.45
+function build(stage) {
+	const F = figure(), count = k => projects.reduce((n, { v, me, own }) => n + [me.length, v.length - me.length - own.length, own.length][k], 0)
+	const people = F.add(count(0), { kind: 0 }), agents = F.add(count(1), { kind: 1, size: 1.1 }), devices = F.add(count(2), { kind: 3, size: 2 })
+	const discs = projects.map(({ name }) => F.add(1, { kind: 4, size: stage === 2 ? 9.5 : 0, alpha: 0.28, tone: TONE[name] })[0]), [pj, tm] = F.add(2, { kind: 4, size: 0 })
+	const r = p => [p ? RP : R0, RP, RQ][stage]
+	let nu = 0, na = 0, nd = 0
+	const ids = projects.map(({ name, v, me, own }, p) => v.map((_, k) => {
+		const id = me.includes(k) ? people[nu++] : own.includes(k) ? devices[nd++] : agents[na++]
+		if (stage === 2) { F.kind[id] = 4; F.size[id] = 0.7; F.tone[id] = TONE[name] } else if (stage || p) F.size[id] *= SMALL
+		F.at(id, corner(p, k, r(p)))
+		return id
+	}))
+	discs.forEach((id, p) => F.at(id, centre(p)))
+	F.at(pj, mid(corner(0, LE[0], r(0)), corner(0, LE[1], r(0))))
+	F.at(tm, mid(corner(TE.p, TE.a, r(TE.p)), corner(TE.s, TE.b, r(TE.s))))
+	const on = ids.map(() => [])
+	const edge = (p, a, b, cls, t, tone = 0, pace = 0) => F.link(ids[p][a], ids[p][b], cls, 0, { on: t, tone, pace })
+	// project 0, step by step: the user; an agent drawn out from the user; a device that both reach
+	const [u, ag, dv] = FACE
+	on[0][u] = T.user; on[0][ag] = T.agent; on[0][dv] = T.device
+	edge(0, u, ag, 1, T.agent - 0.3); edge(0, ag, dv, 1, T.device - 0.3); edge(0, u, dv, 1, T.device - 0.3)
+	F.link(ids[0][u], ids[0][ag], 3, 1 / 0.35, { on: T.ask, off: 0 }); F.link(ids[0][ag], ids[0][dv], 3, 1 / 0.35, { on: T.ask + 0.35, off: 0 })
+	// the project: each round is drawn out from the corners that already stand
+	const stands = [...FACE]
+	ROUNDS.forEach((round, k) => {
+		for (const v of round) { on[0][v] = T.rounds[k] + 0.25; for (const w of stands) if (near(v, w)) edge(0, w, v, 1, T.rounds[k]) }
+		for (const v of round) for (const w of round) if (v < w && near(v, w)) edge(0, v, w, 1, T.rounds[k] + 0.35)
+		stands.push(...round)
+	})
+	// the other projects, each in its shape's hue: the tie from the parent comes first, then the corners spread from the one it reaches, a hop at a time
+	for (const p of depth.map((_, i) => i).slice(1).sort((a, b) => depth[a] - depth[b])) {
+		const { name, v, edges } = projects[p], tie = ties.find(t => (t.p === parent[p] && t.s === p) || (t.s === parent[p] && t.p === p))
+		const [entry, exit] = tie.p === p ? [tie.a, tie.b] : [tie.b, tie.a], t0 = Math.max(grow(p), on[parent[p]][exit]) + 0.3
+		const hops = v.map((_, k) => (k === entry ? 0 : Infinity))
+		for (let h = 0; h < v.length; h++) for (const [a, b] of edges) { hops[b] = Math.min(hops[b], hops[a] + 1); hops[a] = Math.min(hops[a], hops[b] + 1) }
+		v.forEach((_, k) => { on[p][k] = t0 + 0.1 * hops[k] })
+		for (const [a, b] of edges) { const [x, y] = hops[a] <= hops[b] ? [a, b] : [b, a]; edge(p, x, y, 1, on[p][x], TONE[name], hops[x] === hops[y] ? 0 : 10) }
+	}
+	ids.forEach((cs, p) => cs.forEach((id, k) => F.when(id, { on: on[p][k] })))
+	// the ties stay faint while the team grows: one from each parent as its child starts, the others once both ends have grown
+	let teamAt
+	for (const tie of ties) {
+		const { p, s, a, b } = tie, [x, y, i, j] = depth[p] <= depth[s] ? [p, s, a, b] : [s, p, b, a]
+		const start = x === parent[y] ? on[y][j] - 0.3 : Math.max(on[x][i], on[y][j], Math.max(grow(x), grow(y)) + 0.5)
+		F.link(ids[x][i], ids[y][j], 0, 0, { on: start })
+		if (tie === TE) teamAt = start + 0.3
+	}
+	// halfway through the fold project 0's lines take its shape's hue too, and the ties, now the team's edges, come up
+	const half = (T.fold[0] + T.fold[1]) / 2
+	for (const [a, b] of ICO.edges) edge(0, a, b, 1, half, TONE.icosa)
+	for (const { p, s, a, b } of ties) F.link(ids[p][a], ids[s][b], 1, 0, { on: half })
+	// once folded, messages run between projects along every fifth tie, again and again
+	ties.forEach(({ p, s, a, b }, k) => k % 5 || F.link(ids[p][a], ids[s][b], 3, 0.3, { on: T.spin + 0.06 * k, off: 0, every: 1 / 0.3 }))
+	F.focus = people[0]
+	return { F, teamAt, mark: { user: ids[0][u], agent: ids[0][ag], device: ids[0][dv], project: pj, team: tm } }
+}
+const [P0, P1, Q] = [0, 1, 2].map(build), mark = P0.mark
+for (const { F } of [P1, Q]) F.edges = P0.F.edges
+for (const { F } of [P0, P1, Q]) seal(F)
+for (const el of document.querySelectorAll(`${S} .lab[data-mark]`)) el.dataset.node = mark[el.dataset.mark]
+document.querySelector(`${S} [data-mark="team"]`).style.setProperty('--at', `${P0.teamAt}s`)
+
+// the camera looks at the first face from close by, draws back to the project, then to the team from 30's view as the project settles; once the team has folded it turns as 30's body does
+const FC = mid(...FACE.map(k => corner(0, k, R0))), C0 = centre(0), FAR = REF * 1.55
+const cam = t => {
+	const k1 = inOutExpo(seg(t, 2.9, 4.2)), k2 = inOutExpo(seg(t, 4.2, 6.0)), s = Math.max(t - T.spin, 0), a = -SPIN * (s - 1.5 * (1 - Math.exp(-s / 1.5)))
+	const look = FC.clone().lerp(C0, k1).lerp(V(), k2), dist = Math.exp(Math.log(700) + (Math.log(1150) - Math.log(700)) * k1 + (Math.log(FAR) - Math.log(1150)) * k2)
+	const dir = FN.clone().lerp(D, k2).normalize().applyAxisAngle(Y, a)
+	return { pos: look.clone().addScaledVector(dir, dist), look, fov: 30, shift: [440, 0] }
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [20, 14, 12, 9, 5, 12], uLnWidth: [1.0, 1.6, 1, 1.5], uLnAlpha: [0.72, 0.9, 0.6, 1], uFog: new THREE.Vector2(2620, 4260), uFogMax: 0.7 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 4.2, 6.0), f = seg(t, ...T.fold)
+		if (f > 0) return { A: P1.F, B: Q.F, m: linear(inOutExpo(f)), cam: c }
+		if (prev && t < 0.4) return { A: prev.F, gA: prev.g, B: P0.F, gB: 1, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.4))) }
+		return g > 0 ? { A: P0.F, B: P1.F, m: linear(inOutExpo(g)), cam: c } : { A: P0.F, cam: c }
+	},
+})
+</script>

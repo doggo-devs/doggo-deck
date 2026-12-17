@@ -1,0 +1,118 @@
+<section class="slide paper" id="s-29" data-chapter="接入和部署" data-hold="10" data-still="8.6">
+	<div class="head">
+		<div class="h" data-split>下载一个程序<br>30 秒后开始第一次对话</div>
+		<div class="sub" data-split style="--steps: 2.4s 3.5s">在桌面端双击启动，完成部署<br>无需管理员权限，不用命令行</div>
+	</div>
+	<div class="setup">
+		<div class="row"><svg><g></g><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>双击启动，网关运行</div>
+		<div class="row"><svg><g></g><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>本机接入，成为第一台设备</div>
+		<div class="row"><svg><g></g><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>打开引导页，用户完成配对</div>
+		<div class="row"><svg><g></g><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>填入模型密钥，智能体就绪</div>
+		<div class="row"><svg><g></g><path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>发出第一条消息，对话开始</div>
+		<div class="row open"><svg><path d="M12 5v14M5 12h14"/></svg>随时添加用户、设备、平台</div>
+	</div>
+	<div class="lab" data-split data-mark="gate" data-dx="-80" data-dy="-60" style="--at: 1600ms">网关</div>
+	<div class="lab" data-split data-mark="device" data-dx="26" data-dy="-18" style="--at: 2900ms">网关本机<small>第一台设备</small></div>
+	<div class="lab me" data-split data-mark="member" data-dx="26" data-dy="-18" style="--at: 4000ms">用户</div>
+	<div class="lab" data-split data-mark="agent" data-dx="30" data-dy="-18" style="--at: 5100ms">智能体</div>
+</section>
+
+<style>
+/* the setup's steps, one row each, on the page clock: a row comes up from below with a spinner, ticks when its thing stands on the figure, and is pushed up and out by the next */
+#s-29 .setup { left: 132px; top: 0; }
+#s-29 .row { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 18px; font-size: 30px; line-height: 40px; white-space: nowrap; opacity: 0; }
+#s-29 .row svg { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+#s-29 .row g { color: var(--mute); }
+#s-29 .row path { stroke: var(--ok); stroke-dasharray: 1; stroke-dashoffset: 1; }
+#s-29 .row.open { color: var(--mute); }
+#s-29 .row.open path { stroke: currentColor; stroke-dasharray: none; stroke-dashoffset: 0; }
+</style>
+
+<script>
+// a simplex grows one dimension at a time: the program that starts is the gateway (a point), it brings up this computer as the first device (an edge), the member pairs (a triangle on the ground), the agent rises from the middle and stands on all three (a tetrahedron). The first conversation runs up the member's edge and stays lit
+// beside it the setup's steps scroll up, each ticking as its point stands; an open last row says what joins later
+const L = 800, RAD = L / Math.sqrt(3), H = L * Math.sqrt(2 / 3)
+const T = { gate: 1.3, device: 2.4, member: 3.5, agent: 4.6, talk: 5.9, more: 7.8 }, MOVE = 0.6, HOP = 0.4, LAP = 8
+const SIZE = [24, 15, 12, 9, 5, 12]
+const G = V(-L / 2, 0, -RAD / 2), D = V(L / 2, 0, -RAD / 2), M = V(0, 0, RAD), TOP = V(0, H, 0)
+const MID = G.clone().lerp(D, 0.5), CEN = V(0, 0, 0)
+// a low, close, wide eye: the ground triangle lies open and the fourth point has room to rise; the camera holds, the figure moves
+const cam = t => {
+	const az = -0.26 + 0.004 * drift(t), el = 0.25, look = V(0, H * 0.28, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.72)), look, fov: 44, shift: [230, 30] }
+}
+// a line stops at the rim of the point it runs to, as the settled camera sees it: the place on the way from `c` to `p` where a point `size` across at `c` ends
+const rimOf = (() => {
+	const k = cam(T.talk), eye = new THREE.PerspectiveCamera(k.fov, 16 / 9, 20, 20000)
+	eye.position.copy(k.pos); eye.lookAt(k.look); eye.updateMatrixWorld()
+	const axis = k.look.clone().sub(k.pos).normalize()
+	const px = p => { const v = p.clone().project(eye); return new THREE.Vector2(v.x * 960, v.y * 540) }
+	return (c, size, p) => {
+		const r = size / 2 * REF / c.clone().sub(k.pos).dot(axis), at = f => c.clone().lerp(p, f)
+		let f = r / px(p).distanceTo(px(c))
+		for (let i = 0; i < 3; i++) f *= r / px(at(f)).distanceTo(px(c)) // perspective: equal steps along the line are not equal on the stage
+		return at(f)
+	}
+})()
+// stage k: how many of the four stand; the ones still to come wait unseen where they will leave the figure
+function make(k) {
+	const F = figure()
+	const [member] = F.add(1, { kind: 0 })
+	const [agent] = F.add(1, { kind: 1, size: 1.7, hot: 1 })
+	const [gate] = F.add(1, { kind: 5, size: 2.1 }), [device] = F.add(1, { kind: 3, size: 2.5 })
+	const dAt = k > 1 ? D : G, mAt = k > 2 ? M : MID, top = k > 3 ? TOP : CEN
+	F.at(gate, G); F.at(device, dAt); F.at(member, mAt); F.at(agent, top)
+	const hid = p => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); return id }
+	const ring = [G, dAt, mAt].map(p => hid(rimOf(top, SIZE[1] * 1.7 * 1.3 * 0.9, p))), disc = [G, dAt, top].map(p => hid(rimOf(mAt, SIZE[0], p)))
+	const call = T.talk + HOP, back = call + HOP + 0.15, reply = back + HOP, end = reply + HOP
+	F.when(device, { on: T.device, flash: call + HOP }); F.when(member, { on: T.member, flash: end }); F.when(agent, { on: T.agent })
+	F.kick([agent, ...ring], { at: T.agent + 0.35, by: V(0, 24, 0) }) // it stands, a little too far, and settles
+	// a line is there, with no length, before its far end sets out: the device pulls its line out of the gateway, the member pulls two out of that line
+	F.link(gate, device, 1, 0, { on: T.device - 0.3 })
+	F.link(gate, disc[0], 1, 0, { on: T.member - 0.3 }); F.link(device, disc[1], 1, 0, { on: T.member - 0.3 })
+	;[gate, device, disc[2]].forEach((v, i) => F.link(v, ring[i], 1, 0, { on: T.agent - 0.3 }))
+	// the first conversation: the member asks, and that line stays; the agent calls the device, the device answers, the agent replies. Then the same round every LAP seconds, as dots
+	F.link(disc[2], ring[2], 3, 1 / HOP, { on: T.talk })
+	F.link(ring[1], device, 3, 1 / HOP, { on: call, off: reply })
+	;[[disc[2], ring[2], T.talk + LAP], [ring[1], device, call + LAP], [device, ring[1], back], [ring[2], disc[2], reply]].forEach(([a, b, on]) => F.link(a, b, 3, 1 / HOP, { on, off: 0, every: LAP }))
+	return { F, mark: { gate, device, member, agent } }
+}
+const K = [1, 2, 3, 4].map(make)
+for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-29'
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = K[0].mark[el.dataset.mark]
+
+// the steps on the page clock: row k comes up into the slot as its step begins and ticks as its point stands; done rows climb and fade; the open row waits under the last
+const slide = document.querySelector(S), rows = [...slide.querySelectorAll('.setup .row')], open = rows.pop()
+const SLOT = 650, ROW = 58, AT = [T.gate, T.device, T.member, T.agent, T.talk], ON = AT.map(a => a - 0.6)
+const ease = x => x * x * (3 - 2 * x)
+for (const g of slide.querySelectorAll('.setup g')) for (let n = 0; n < 8; n++) g.insertAdjacentHTML('beforeend', `<line x1="12" y1="3" x2="12" y2="7.5" transform="rotate(${n * 45} 12 12)" opacity="${0.3 + n * 0.1}"/>`)
+const ui = t => {
+	const s = ON.reduce((a, on) => a + ease(seg(t, on, on + 0.45)), -1)
+	rows.forEach((r, k) => {
+		const p = k - s, tick = seg(t, AT[k] + 0.3, AT[k] + 0.55)
+		r.style.transform = `translateY(${SLOT + p * ROW}px)`
+		r.style.opacity = p > 0 ? 1 - p : Math.max(0, 1 + p * 0.42)
+		r.querySelector('g').style.display = tick > 0 ? 'none' : ''
+		r.querySelector('g').setAttribute('transform', `rotate(${(Math.floor(t * 10) % 8) * 45} 12 12)`)
+		r.querySelector('path').style.strokeDashoffset = 1 - tick
+	})
+	const k = ease(seg(t, T.more, T.more + 0.45))
+	open.style.transform = `translateY(${SLOT + ROW + (1 - k) * 16}px)`
+	open.style.opacity = k
+}
+
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: SIZE, uLnWidth: [0.7, 1.5, 1.4, 2.3], uLnAlpha: [0.3, 0.9, 0.85, 1], uDof: 4 },
+	pose(t, prev) {
+		// the engine also settles this page while another is on show; the steps follow only its own frames
+		if (slide.classList.contains('active')) ui(t)
+		// the camera is in place before the gateway shows, so the one point does not wander
+		const c = prev ? mixCam(prev.cam, cam(t), inOutExpo(seg(t, 0, 0.7))) : cam(t), g = seg(t, T.gate, T.gate + 0.4)
+		if (t < T.device) return prev ? { A: prev.F, gA: prev.g, B: K[0].F, gB: g, m: seg(t, 0, 0.4), cam: c } : { A: K[0].F, gA: g, cam: c }
+		const i = t < T.member ? 0 : t < T.agent ? 1 : 2, at = [T.device, T.member, T.agent][i]
+		return { A: K[i].F, B: K[i + 1].F, m: seg(t, at, at + MOVE), cam: c }
+	},
+})
+</script>

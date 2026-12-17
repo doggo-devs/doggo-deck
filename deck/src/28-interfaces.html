@@ -1,0 +1,143 @@
+<section class="slide night" id="s-28" data-chapter="接入和部署" data-hold="10.6" data-still="10.1">
+	<div class="head low">
+		<div class="h" data-split>多维度可拓展可定制</div>
+		<div class="sub" data-split style="--steps: 1.3s 2.45s 4s">消息入口、模型、Skill、MCP、设备能力、功能模块<br>均可自举拓展<sup>1</sup>，并在自举实例由智能体快速验证<br>校验通过后根据需求决定是否热开关与更新</div>
+	</div>
+	<div class="note" data-split>自举能力受模型能力限制</div>
+	<div class="lab t4" data-split data-slot="1:9" data-dx="34" data-dy="-22" style="--at: 1100ms">消息平台</div>
+	<div class="lab t6" data-split data-slot="4:9" data-dx="-134" data-dy="-44" style="--at: 1150ms">大模型</div>
+	<div class="lab t8" data-split data-slot="3:9" data-dx="-30" data-dy="-62" style="--at: 1200ms">技能</div>
+	<div class="lab t5" data-split data-slot="2:4" data-dx="-34" data-dy="14" style="--at: 1250ms">MCP</div>
+	<div class="lab t7" data-split data-slot="0:0" data-dx="20" data-dy="-46" style="--at: 1300ms">设备</div>
+	<div class="lab t9" data-split data-slot="5:1" data-dx="-146" data-dy="4" style="--at: 1350ms">功能模块</div>
+	<div class="lab" data-split data-node="0" data-dx="-132" data-dy="6" style="--at: 900ms">doggo</div>
+	<div class="lab" data-split data-mark="frame" data-dx="-124" data-dy="-48" style="--at: 1950ms">服务页面</div>
+	<div class="lab" data-split data-mark="copy" data-dx="-60" data-dy="-150" style="--at: 2150ms">自举实例</div>
+	<div class="lab me" data-split data-mark="user" data-dx="-78" data-dy="-20" style="--at: 2550ms">用户</div>
+	<div class="lab" data-split data-mark="user" data-dx="-212" data-dy="24" style="--at: 3050ms; --until: 4s"><small>在服务页面里试用</small></div>
+	<div class="lab fresh t4" data-split data-fresh="0" style="--at: 2600ms; --until: 6.12s"><small>自研 IM</small></div>
+	<div class="lab fresh t6" data-split data-fresh="1" style="--at: 4750ms; --until: 6.79s"><small>自研模型</small></div>
+	<div class="lab fresh t8" data-split data-fresh="2" style="--at: 5540ms; --until: 7.42s"><small>自写技能</small></div>
+	<div class="lab fresh t5" data-split data-fresh="3" style="--at: 6270ms; --until: 8.01s"><small>内部 ERP</small></div>
+	<div class="lab fresh t7" data-split data-fresh="4" style="--at: 6940ms"><small>产线终端</small></div>
+	<div class="lab fresh t9" data-split data-fresh="5" style="--at: 7570ms"><small>审批模块</small></div>
+	<div class="lab fresh t5" data-split data-fresh="6" style="--at: 8160ms"><small>工单系统</small></div>
+</section>
+
+<style>
+#s-28 .lab.fresh small { color: inherit; margin-left: 0; }
+</style>
+
+<script>
+// six interface rings through one sphere, doggo at the centre; doggo serves a small copy of itself inside a preview frame. Seven objects of a firm's own drop into the copy one by one, are tried there (the first by a user, the rest by one quick round trip), then fly into the same slot of the big sphere, wire to the hub and carry its next message, a little sooner each time
+const C = V(470, 20, 0), R = 300, ROT = new THREE.Euler(0.1, -0.85, 0.5), S = '#s-28'
+// rings: 0 设备, 1 平台, 2 MCP, 3 技能, 4 模型, 5 功能模块; each has open slots, shown as faint dots; a newcomer takes one and wears its ring's series tone
+const TONE = [7, 4, 5, 8, 6, 9]
+const GAP = [[3, 7], [1, 6], [2, 6, 8], [2, 5, 7], [2, 5], [3, 9]]
+const NEW = [[1, 1], [4, 2], [3, 5], [2, 6], [0, 7], [5, 9], [2, 8]] // 自研 IM, 自研模型, 自写技能, 内部 ERP, 产线终端, 审批模块, 工单系统: all on the side facing us, spread round the hub
+// where each one's name stands from it in stage pixels: in the copy, inside the frame; in the big sphere, clear of the lines
+const NAME = [[[-104, -20], [-104, -20]], [[14, 10], [18, 10]], [[14, 4], [14, 4]], [[-40, 16], [18, -14]], [[-48, 14], [-18, 22]], [[14, -34], [22, -40]], [[18, -24], [20, -42]]]
+// the copy: doggo's dashed line reaches the frame's corner, the pen draws the frame from there, the copy's rings unroll inside
+const DASH = 1.6, PEN = 1.85, UNROLL = 2.05, SPELL = 0.35
+// 自研 IM drops into the copy and a user tries it until 4.0; each later one is tried by a round trip of LEG s a way and flies out as the next drops in
+const LEG = [0.25, 0.22, 0.19, 0.16, 0.14, 0.12, 0.1], DROP = [2.45, 4.6], FLY = [4]
+for (let i = 1; i < NEW.length; i++) { FLY[i] = DROP[i] + 0.35 + 2 * LEG[i]; if (i + 1 < NEW.length) DROP[i + 1] = FLY[i] }
+const WIRE = [1, 0.9, 0.8, 0.75, 0.7, 0.65, 0.6], HOP = [0.45, 0.42, 0.4, 0.38, 0.36, 0.35, 0.35] // in the big sphere: the wire's pulse to the hub, then the hub's next message back out
+const READY = FLY.map((t, i) => t + 0.35 + WIRE[i]), DONE = READY.map((t, i) => t + HOP[i]), LAP = 8
+// the user's first try: a message from the user to the copy's hub, out through 自研 IM, back to the user
+const TRY = { send: 3.05, hub: 3.35, im: 3.55, back: 3.9 }
+// the rings keep their own traffic all along, through each newcomer: one message on each ring goes round and round, so nothing stops or restarts
+const RUN = 9.6, FROM = [[0, 3], [1, 57], [2, 27], [3, 57], [4, 57], [5, 9]] // ring, joint the message sets out from
+// push in from 1.3 REF while swinging 0.5 rad round the vertical, settled by 1.6 s; then a slow drift
+const cam = t => {
+	const e = outExpo(seg(t, 0, 1.6)), a = -0.5 * (1 - e) + 0.018 * drift(t), d = REF * (1 + 0.3 * (1 - e))
+	const dir = V(Math.sin(a), 0, Math.cos(a)), right = V(Math.cos(a), 0, -Math.sin(a))
+	const look = C.clone().addScaledVector(right, -C.x).setY(0)
+	return { pos: look.clone().addScaledVector(dir, d), look, fov: 30 }
+}
+// the frame faces the still camera, 150 nearer than the big sphere's centre so the fog leaves it clear; a point of its plane at stage pixel x, y
+const still = cam(+document.querySelector(S).dataset.still), ahead = still.look.clone().sub(still.pos).normalize()
+const right = V(-ahead.z, 0, ahead.x).normalize(), up = right.clone().cross(ahead), NEAR = 1 - 150 / REF
+const stage = (x, y) => still.pos.clone().addScaledVector(ahead, REF * NEAR).addScaledVector(right, (x - 960) * NEAR).addScaledVector(up, (540 - y) * NEAR)
+const BOX = [570, 160, 950, 490], CS = stage(760, 340), HUMAN = stage(526, 400)
+const frame = { at: stage(BOX[0], BOX[1]), u: right, v: up.clone().negate(), w: (BOX[2] - BOX[0]) * NEAR, h: (BOX[3] - BOX[1]) * NEAR }
+const at = (F, i) => V().fromArray(F.pos, i * 3)
+// one frame of the motion: where each newcomer stands at second t0 (waiting by the copy, in the copy, or in the big sphere)
+const keyframe = t0 => {
+	const F = figure()
+	const r = rings(F, { R, at: C, rot: ROT, has: (k, s) => !GAP[k].includes(s) })
+	F.focus = r.hub
+	const fresh = F.add(NEW.length, { kind: 5, hot: 1 }) // the newcomers stand a little larger
+	const tag = F.add(NEW.length, { kind: 4, size: 0 }) // unseen: each name hangs here and moves with its newcomer
+	const corner = plane(F, frame).path([[1, 1], [1, 0], [0, 0], [0, 1], [1, 1]], 1, { on: PEN, speed: 4000 })
+	F.link(r.hub, corner[0], 2, 0, { on: DASH, pace: 1 / 0.25 })
+	// the copy: the same rings a third the size, its open slots only, standing still from the start and drawn on the clock
+	const e0 = F.edges.length, n0 = F.n, s = rings(F, { R: (R / 3) * NEAR, at: CS, rot: ROT, has: () => false })
+	for (let i = n0; i < F.n; i++) F.stem(i, -1)
+	F.edges.slice(e0).forEach((E, n) => { const q = n % 60; E.on = UNROLL + ((q < 30 ? q : 59 - q) / 30) * SPELL; E.pace = 30 / SPELL })
+	F.size[s.hub] = 1.1
+	F.when(s.hub, { on: UNROLL - 0.05 })
+	s.gaps.forEach((row, k) => row.forEach((id, j) => {
+		if (!GAP[k].includes(j)) F.alpha[id] = 0
+		else F.when(id, { on: UNROLL + (Math.min(6 * j + 3, 57 - 6 * j) / 30) * SPELL })
+	}))
+	const [user] = F.add(1, { kind: 0 })
+	F.at(user, HUMAN)
+	F.when(user, { on: 2.5, flash: TRY.back })
+	NEW.forEach(([k, j], i) => {
+		const big = at(F, r.gaps[k][j]), small = at(F, s.gaps[k][j])
+		const where = t0 >= FLY[i] ? 2 : t0 >= DROP[i] ? 1 : 0
+		F.at(fresh[i], [small.clone().sub(CS).multiplyScalar(1.8).add(CS), small, big][where]) // waits unseen outside the copy
+		F.alpha[fresh[i]] = where ? 1 : 0
+		const [dx, dy] = NAME[i][where >> 1], P = where === 2 ? big : small, d = P.clone().sub(still.pos).dot(ahead) / REF
+		F.at(tag[i], P.clone().addScaledVector(right, dx * d).addScaledVector(up, -dy * d))
+		F.tone[fresh[i]] = TONE[k]
+		F.when(fresh[i], { flash: DONE[i] })
+	})
+	return { F, r, s, fresh, tag, user, corner }
+}
+const E = [...new Set([...DROP, ...FLY])].sort((a, b) => a - b), K = [-1, ...E].map(keyframe)
+const { F, r, s, fresh, tag, user, corner } = K[0]
+NEW.forEach(([k], i) => {
+	const tone = TONE[k], wire = DROP[i] + 0.3
+	// in the copy: wired to its hub, lit until the try comes back
+	F.link(fresh[i], s.hub, 3, 1 / LEG[i], { on: wire, off: i ? wire + 2 * LEG[i] : TRY.back, tone })
+	if (i) F.link(s.hub, fresh[i], 3, 1 / LEG[i], { on: wire + LEG[i], off: 0, tone })
+	// in the big sphere: one pulse runs to the hub and lights the wire, the hub's next message goes out through it at once, and the light settles into a thin line in the ring's hue
+	F.link(fresh[i], r.hub, 3, 1 / WIRE[i], { on: FLY[i] + 0.35, off: DONE[i], tone })
+	F.link(fresh[i], r.hub, 1, 0, { on: FLY[i] + 0.35, tone })
+	F.link(r.hub, fresh[i], 3, 1 / HOP[i], { on: READY[i], off: 0, tone })
+})
+F.link(user, s.hub, 3, 1 / (TRY.hub - TRY.send), { on: TRY.send, off: TRY.back })
+F.link(s.hub, fresh[0], 3, 1 / (TRY.im - TRY.hub), { on: TRY.hub, off: 0, tone: TONE[1] })
+F.link(fresh[0], user, 3, 1 / (TRY.back - TRY.im), { on: TRY.im, off: TRY.back })
+// later laps, as dots on three of the new wires: one turn. A message comes in from the firm's IM, its own model is called and asks for the line terminal, the terminal answers, the model writes the reply, and the reply goes out
+;[[0, 1], [1, 0], [1, 1], [4, 0], [4, 1], [1, 0], [1, 1], [0, 0]].forEach(([i, inward], k) => F.link(inward ? fresh[i] : r.hub, inward ? r.hub : fresh[i], 3, 1 / HOP[0], { on: DONE.at(-1) + 1 + k * HOP[0], off: 0, every: LAP, tone: TONE[NEW[i][0]] }))
+FROM.forEach(([k, q0], n) => {
+	const js = r.joints[k], d = n % 2 ? -1 : 1, t0 = 2.0 + 0.3 * n
+	for (let q = 0; q < js.length; q++) F.link(js[(q0 + d * q + 60) % 60], js[(q0 + d * (q + 1) + 60) % 60], 2, RUN, { on: t0 + q / RUN, off: 0, every: js.length / RUN })
+})
+for (const k of K) { k.F.edges = F.edges; seal(k.F) }
+const mark = { frame: corner[1], copy: s.hub, user }
+for (const el of document.querySelectorAll(`${S} .lab:not([data-node])`)) {
+	const m = mark[el.dataset.mark], [k, j] = (el.dataset.slot ?? '').split(':').map(Number)
+	el.dataset.node = m ?? (el.dataset.fresh ? tag[+el.dataset.fresh] : r.slots[k][j])
+}
+const IN = 1.4, ease = x => 1 - (1 - x) ** 4
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [22, 15, 12, 9, 5, 11], uLnWidth: [0.7, 1.0, 1, 1.4], uLnAlpha: [0.42, 0.7, 0.95, 1], uFog: new THREE.Vector2(REF - 80, REF + 360), uFogMax: 0.85 },
+	pose(t, prev) {
+		const c = cam(t)
+		if (t < E[0]) {
+			const g = seg(t, 0.3, 0.3 + IN * 1.2)
+			if (!prev) return { A: F, gA: g, cam: c }
+			// the page before falls onto this figure's stems, then the rings unroll the same way
+			return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.0))) }
+		}
+		// one move per step: a newcomer drops into the copy, or flies to the big sphere as the next drops in
+		const i = E.findLastIndex(x => t >= x), dur = Math.min(0.6, (E[i + 1] ?? Infinity) - E[i])
+		return { A: K[i].F, B: K[i + 1].F, m: linear(ease(seg(t, E[i], E[i] + dur))), cam: c }
+	},
+})
+</script>

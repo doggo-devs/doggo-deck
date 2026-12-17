@@ -1,0 +1,89 @@
+<section class="slide night" id="s-20" data-chapter="安全可控" data-hold="11" data-still="8">
+	<div class="head mid">
+		<div class="h" data-split>端到端后量子加密</div>
+		<div class="sub" data-split style="--steps: 1.6s 4.2s">设备用混合后量子握手建立加密链路<br>公网只见密文，网关用双签名核验设备</div>
+	</div>
+	<div class="lab under" data-split data-frame="0" style="--at: 900ms">上行设备<br><small>签名 P-521 + ML-DSA-87</small></div>
+	<div class="lab under" data-split data-frame="1" style="--at: 1100ms">公网<br><small>AES-256-GCM 密文</small></div>
+	<div class="lab under" data-split data-frame="2" style="--at: 1300ms">网关<br><small>握手 P-521 + ML-KEM-1024</small></div>
+</section>
+
+<style>
+#s-20 .lab.under { width: 400px; margin-left: -200px; text-align: center; }
+#s-20 .lab.under small { margin: 0; }
+</style>
+
+<script>
+// one message as rows of dots on an 8 by 8 lattice: the device seals its copy into a shear of the lattice inside its own frame; the ciphertext crosses the relay to the gateway as one rigid block, and the gateway opens it inside its frame; the relay keeps only what it saw
+// then a reply and the next message cross as one dot on the wire, and the end that receives it lights up
+const N = 8, CELL = 42, SPAN = 640, Y0 = -134, DEEP = 70
+// the message: four ragged lines of text
+const TEXT = [[6, 6], [5, 8], [4, 7], [3, 4]].flatMap(([y, n]) => Array.from({ length: n }, (_, x) => [x, y]))
+// two shears modulo N: a bijection of the lattice, so the ciphertext has the same dots on the same grid and stays inside a frame
+const shear = ([x, y]) => { const u = (x + 3 * y) % N; return [u, (y + 5 * u) % N] }
+const spot = (f, [x, y]) => V((f - 1) * SPAN + (x - (N - 1) / 2) * CELL, Y0 + (y - (N - 1) / 2) * CELL, 0)
+// the travelling copy, stage by stage: [frame, sealed]; each leg moves it from one stage to the next: seal on the device, cross to the relay, on to the gateway, open there
+const STAGES = [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]], LEGS = [[2.2, 3.0], [3.2, 4.2], [4.5, 5.5], [5.7, 6.5]]
+const T = { seal: LEGS[0][0], relay: LEGS[1][1], home: LEGS[3][1], calm: 8 }
+// the calm: a pass every PASS seconds, back then out; a dot takes HOP along each wire and is out of sight for HOLD while the relay holds it
+const PASS = 4.5, LEAD = 0.6, HOP = 0.5, HOLD = 0.6, LAND = LEAD + 2 * HOP + HOLD
+const make = (stage, calm) => {
+	const F = figure(), h = (N * CELL) / 2 + 10
+	// frames: the two ends solid, the relay dashed; a wire through the three
+	const corner = [0, 1, 2].map(f => {
+		const ids = F.add(4, { kind: 4, size: 0 })
+		ids.forEach((id, c) => { F.at(id, (f - 1) * SPAN + (c === 0 || c === 3 ? -h : h), Y0 + (c < 2 ? -h : h), 0); F.link(id, ids[(c + 1) % 4], f === 1 ? 2 : 1) })
+		ids.forEach((id, c) => c && F.stem(id, ids[0]))
+		// a second square behind makes the frame a slab
+		const back = F.add(4, { kind: 4, size: 0 })
+		back.forEach((id, c) => { F.at(id, F.pos[ids[c] * 3], F.pos[ids[c] * 3 + 1], -DEEP); F.stem(id, ids[c]); F.link(id, back[(c + 1) % 4], 0); F.link(id, ids[c], 0) })
+		return ids
+	})
+	// each wire leaves the frame on its left: its near end rises along that frame's edge, the far end runs out of it
+	const wire = F.add(4, { kind: 4, size: 0 })
+	wire.forEach((id, k) => { F.at(id, (k < 2 ? -1 : 1) * (SPAN / 2) + (k % 2 ? 1 : -1) * (SPAN / 2 - h), Y0, 0); F.stem(id, k % 2 ? wire[k - 1] : corner[k / 2][1]); if (k % 2) F.link(wire[k - 1], id, 0) })
+	;[[3, 2, 1, 0], [0, 1, 2, 3]].forEach((w, back) => [0, 2].forEach(k => F.link(wire[w[k]], wire[w[k + 1]], 0, 1 / HOP, { on: T.calm + back * PASS + LEAD + (k / 2) * (HOP + HOLD), off: 0 })))
+	// the copy that stays on the device, the one that travels, and what the relay saw
+	const kept = F.add(TEXT.length, { kind: 4, size: 2.1 }), sent = F.add(TEXT.length, { kind: 4, size: 2.1, hot: 1 }), seen = F.add(TEXT.length, { kind: 4, size: 2.1, alpha: 0.55 })
+	const [f, sealed] = STAGES[stage]
+	TEXT.forEach((p, i) => {
+		F.at(kept[i], spot(0, p)); F.stem(kept[i], corner[0][0])
+		F.at(sent[i], spot(f, sealed ? shear(p) : p))
+		F.at(seen[i], spot(1, shear(p)))
+	})
+	F.when(sent, { on: T.seal - 0.2, flash: calm ? T.calm + PASS + LAND : T.home })
+	if (calm) F.when(kept, { flash: T.calm + LAND })
+	F.when(seen, { on: T.relay - 0.05 })
+	return { F, corner }
+}
+const K = STAGES.map((_, k) => make(k)), C = make(STAGES.length - 1, true)
+for (const k of [...K, C]) { k.F.edges = K[0].F.edges; seal(k.F) }
+const S = '#s-20'
+for (const el of document.querySelectorAll(`${S} .lab.under`)) { el.dataset.edge = `${K[0].corner[+el.dataset.frame][0]},${K[0].corner[+el.dataset.frame][1]}`; el.dataset.dy = 22 }
+
+// from the left at about 40 degrees: the device frame stands near and large, the relay and the gateway recede along the wire; the camera settles from further left and drifts a little
+const cam = t => {
+	const e = outExpo(seg(t, 0, 2.0)), az = -0.34 * (1 - e) - 0.72 + 0.012 * drift(t), el = 0.1
+	const look = V(0, Y0, 0)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * (0.86 + 0.15 * (1 - e)))), look, fov: 30, shift: [200, 70] }
+}
+const ease = x => linear(x * x * (3 - 2 * x))
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.3, 1.2, 1.5], uLnAlpha: [0.55, 1, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2400, 4200), uFogMax: 0.5 },
+	pose(t, prev) {
+		const c = cam(t), F0 = K[0].F
+		if (t < T.seal) {
+			const g = seg(t, 0.2, 1.6)
+			if (!prev) return { A: F0, gA: g, cam: c }
+			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.65))) }
+		}
+		if (t < T.calm) {
+			const i = LEGS.findLastIndex(([a]) => a <= t)
+			return { A: K[i].F, B: K[i + 1].F, m: ease(seg(t, ...LEGS[i])), cam: c }
+		}
+		// the calm: the figure's clock runs round one lap of two passes, so the dots set out and each end flashes again
+		return { A: C.F, time: T.calm + ((t - T.calm) % (2 * PASS)), cam: c }
+	},
+})
+</script>

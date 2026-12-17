@@ -1,0 +1,112 @@
+<section class="slide paper" id="s-23" data-chapter="可靠和成本" data-hold="12.6" data-still="10.6">
+	<div class="head">
+		<div class="h" data-split>修改提示、工具、设定或重启系统<br>已有的前缀内容仍复用缓存</div>
+		<div class="sub" data-split style="--steps: 3.7s 5.7s">系统提示逐会话冻结、前缀逐字节一致<br>前后台复用热缓存，变更通过通知发送，不改写前缀<sup>1</sup></div>
+	</div>
+	<div class="note" data-split>因管理员重置或依赖库问题仍可能重写前缀</div>
+	<div class="lab" data-split data-mark="gw" data-dx="26" data-dy="-64" style="--at: 1100ms">网关</div>
+	<div class="lab" data-split data-mark="gw" data-dx="26" data-dy="-24" style="--at: 7600ms">升级重启后旧会话不变</div>
+	<div class="lab" data-split data-mark="trunk" data-dx="-150" data-dy="46" style="--at: 1300ms">同类智能体共用系统提示缓存</div>
+	<div class="lab" data-split data-mark="tail" data-dx="22" data-dy="-20" style="--at: 2300ms">各会话前缀</div>
+	<div class="lab" data-split data-mark="fresh" data-dx="24" data-dy="-20" style="--at: 5000ms">新会话使用新版本系统提示</div>
+	<div class="lab" data-split data-mark="tip" data-dx="24" data-dy="-20" style="--at: 5900ms">设置和工具变动末尾追加</div>
+	<div class="lab" data-split data-mark="branch" data-dx="24" data-dy="-20" style="--at: 9900ms">分叉会话</div>
+</section>
+
+<script>
+// the sessions of one kind of agent, seen from above: their contexts run together as one ribbon (the system prompt as it was first sent), part at the fork, and each grows only at its end. The gateway sends a request down the ribbon to a session's tip, where it adds one turn. Three things happen at the gateway and none of them changes the ribbon: the prompt is edited, and the one session opened afterwards writes a new thin line beside the ribbon; a tool is loaded, and it joins its session at the end; the gateway restarts: a front runs right to left and leaves every line dashed where it passes, and once the gateway is up a front from the start makes the same lines solid again, since the prefix did not change and stood there all along. Afterwards the requests run down the old ribbon as before, and one session forks again from a turn of its own
+const F = figure()
+const FAR = -1450, FORK = -330, OPEN = 230, STEP = 92, RIB = 62, BEND = 36, SUB = 7, LANE = 56, SPEED = 1500, DRAW = 310, EVERY = 8
+// the sessions at the start: [lane, turns so far]; lane 6 is empty until a session forks into it
+const OLD = [[0, 4], [1, 7], [2, 5], [3, 2], [4, 3], [5, 5], [7, 4], [8, 3], [9, 4]]
+const zr = r => (r - 4) * 5.5, zt = lane => (lane - 4.5) * LANE, ZB = zr(0) - 45, ZN = zt(0) - 92
+// what happens when: a request; the prompt is edited; a tool is loaded into session 3; the gateway goes down, comes back at `up` and the lines turn solid from `re`; requests again, and session 5 forks at its second turn
+const T = { meet: 0.8, edit: 3.5, tool: 4.7, down: 6.2, up: 7.5, re: 7.6, fork: 8.3, idle: 13.2 }
+const ROUNDS = [[1, 2.4], [3, 8.2], [2, 8.6]], TOOL = 3, FORKS = 5, FROM = 2
+const at = id => V().fromArray(F.pos, id * 3)
+const pt = (p, opt = { kind: 4, size: 0 }) => { const [id] = F.add(1, opt); F.at(id, p); return id }
+// one step of a line: an unseen point (or a dot) that grows out of the one before it; short even steps, so the line comes out at one pace
+const step = (last, p, cls, opt) => { const id = pt(p, opt); F.stem(id, last); F.link(last, id, cls); return id }
+// the way from the ribbon's lane to a session's lane: a smooth S
+const bend = (z0, z1, q) => { const u = q / BEND; return V(FORK + (OPEN - FORK) * u, 0, z0 + (z1 - z0) * u * u * (3 - 2 * u)) }
+const old = OLD.map(([lane, turns], r) => {
+	// the ribbon from beyond the left edge, the fork, then the session's turns so far: a dot each
+	const ids = [pt(V(FAR, 0, zr(r)))], dots = []
+	for (let q = 1; q <= RIB; q++) ids.push(step(ids.at(-1), V(FAR + ((FORK - FAR) * q) / RIB, 0, zr(r)), 1))
+	for (let q = 1; q <= BEND; q++) ids.push(step(ids.at(-1), bend(zr(r), zt(lane), q), 1))
+	for (let q = 1, last = ids.at(-1); q <= turns; q++) { for (let k = 1; k <= SUB; k++) last = step(last, V(OPEN + (q - 1 + k / SUB) * STEP, 0, zt(lane)), 0, k < SUB ? undefined : { kind: 4, size: 1.8 }); dots.push(last) }
+	return { ids, dots, z: zt(lane), tip: dots.at(-1), n: turns }
+})
+F.focus = old[4].ids[RIB]
+// the gateway stands off the ribbon and joins it at the hub: the first one goes at T.down; the same one stands again at T.up, swings a little and comes to rest
+const GATE = V(-900, 0, -200), HUB = 39, gw = F.add(2, { kind: 5, size: 2 })
+gw.forEach((g, k) => { F.at(g, GATE); F.link(g, old[0].ids[HUB], 2, 0, k ? { on: T.up + 0.1, pace: 4 } : { on: T.meet + 0.2, off: T.down, pace: 4 }) })
+F.when(gw[0], { on: T.meet, off: T.down + 0.3, flash: T.edit }); F.when(gw[1], { on: T.up, flash: T.up + 0.1 })
+F.kick(gw[1], { at: T.up, by: at(old[0].ids[HUB]).sub(GATE).setLength(24) })
+// a comet along a chain of particles at one speed; with a class it draws the line it runs along. Returns when it arrives
+const run = (path, t, { cls = 0, every = 0, speed = SPEED } = {}) => {
+	for (let k = 1; k < path.length; k++) {
+		const len = at(path[k - 1]).distanceTo(at(path[k]))
+		F.link(path[k - 1], path[k], cls, speed / len, cls ? { on: t } : { on: t, off: 0, every })
+		t += len / speed
+	}
+	return t
+}
+// a request to an old session: from the gateway into the ribbon (each session keeps its own lane, so it joins a little further on), through the fork and down the session's own line as far as the particle `to`
+const ask = (r, t, to = old[r].tip, every) => run([gw[+(t > T.up)], old[r].ids[HUB + Math.round(r / 3)], ...old[r].ids.slice(RIB), to], t, { every })
+// one more turn at a session's end: a hot stretch to a new mark, a dot or (a tool) a diamond
+const add = (s, t, opt = { kind: 4, size: 2.2, hot: 1 }) => {
+	const d = pt(V(OPEN + (s.n + 1) * STEP, 0, s.z), opt)
+	F.link(s.tip, d, 3, DRAW / STEP, { on: t }); F.when(d, { on: t + 0.3, flash: t + 0.35 })
+	s.tip = d; s.n++
+	return d
+}
+for (const [r, t] of ROUNDS.slice(0, 1)) add(old[r], ask(r, t))
+// the prompt is edited: the gateway flashes, and the first request of the next new session writes its own line from the start, beside the ribbon and apart from it, out to a lane of its own
+const band = Array.from({ length: 11 }, (_, q) => pt(V(FAR + ((FORK - FAR) * q) / 10, 0, ZB)))
+for (let q = 1; q <= BEND; q++) band.push(pt(bend(ZB, ZN, q)))
+const fresh = { z: ZN, n: 1, tip: pt(V(OPEN + STEP, 0, ZN), { kind: 4, size: 2.2, hot: 1 }) }
+F.when(fresh.tip, { on: run([...band, fresh.tip], T.edit + 0.2, { cls: 3 }) - 0.1 })
+// its later requests leave the gateway's line where that crosses the new one
+const askNew = (t, every) => run([gw[+(t > T.up)], band[6], band[10], ...band.slice(11), fresh.tip], t, { every })
+// a tool is loaded: it joins the session at its end, as a turn does
+const tool = add(old[TOOL], ask(TOOL, T.tool), { kind: 5, size: 1.3, hot: 1 })
+// what stands when the gateway goes down: every line but the gateway's own and the requests
+const lines = F.edges.filter(e => e.off > 1e8 && !gw.includes(e.a))
+// after the restart the requests run down the old ribbon as before
+for (const [r, t] of ROUNDS.slice(1)) add(old[r], ask(r, t))
+add(fresh, askNew(T.fork + 0.1))
+// one session forks again at a turn of its own: the request runs as far as that turn and writes the new branch from there into the empty lane
+const stem = old[FORKS], from = stem.dots[FROM - 1], x0 = OPEN + FROM * STEP, twig = [from]
+for (let q = 1; q <= 6; q++) { const u = q / 6; twig.push(pt(V(x0 + 1.3 * STEP * u, 0, stem.z + LANE * u * u * (3 - 2 * u)))) }
+const branch = pt(V(x0 + 2 * STEP, 0, stem.z + LANE), { kind: 4, size: 2.2, hot: 1 })
+const forked = run([...twig, branch], ask(FORKS, T.fork, from), { cls: 3, speed: DRAW })
+F.when(branch, { on: forked - 0.05, flash: forked })
+// afterwards three sessions go on asking, one of them the new one
+ask(4, T.idle, undefined, EVERY); askNew(T.idle + 0.8, EVERY); ask(8, T.idle + 1.6, undefined, EVERY)
+// the restart: every line runs left to right, so a step's x says when a front passes it; one front from the far right end leaves the lines dashed, one from the start makes them solid again
+const XL = FAR, XR = Math.max(...lines.map(e => F.pos[e.b * 3])), FRONT = 2000
+for (const e of lines) {
+	const xa = F.pos[e.a * 3], xb = F.pos[e.b * 3]
+	Object.assign(e, { pace: FRONT / (xb - xa), dash: [T.down + (XR - xb) / FRONT, T.re + (xa - XL) / FRONT] })
+}
+seal(F)
+const S = '#s-23', mark = { gw: gw[0], trunk: old.at(-1).ids[44], tail: old[7].tip, fresh: fresh.tip, tip: old[TOOL].tip, branch }
+for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
+
+// a steep look down on the band, turned a little so the ribbon comes in from the far left
+const cam = t => {
+	const e = outExpo(seg(t, 0.1, 2.4)), az = -0.2 + 0.006 * drift(t), el = 0.9 - 0.1 * (1 - e), d = REF * (1.22 + 0.3 * (1 - e))
+	const look = V(130 - 500 * (1 - e), 0, -315)
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d)), look, fov: 30, shift: [40, 14] }
+}
+world.page(S, {
+	...PAPER,
+	style: { uPtSize: [22, 15, 12, 9, 5, 13], uLnWidth: [1.2, 1.1, 1.3, 1.45], uLnAlpha: [0.9, 0.8, 0.9, 0.85], uLnDash: [0, 0, 6, 0], uFog: new THREE.Vector2(2600, 5200), uFogMax: 0.8 },
+	pose(t, prev) {
+		const c = cam(t), g = seg(t, 0.45, 2.65)
+		if (!prev) return { A: F, gA: g, cam: c }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+	},
+})
+</script>

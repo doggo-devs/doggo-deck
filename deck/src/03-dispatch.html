@@ -1,0 +1,178 @@
+<section class="slide night" id="s-03" data-chapter="集群协作" data-hold="10" data-still="6.7">
+	<div class="head">
+		<div class="h" data-split>用户下发任务<br>集群按需协作</div>
+		<div class="sub" data-split style="--steps: 3.1s 5.4s">每个智能体都有自己的子智能体小组可委派<br>各智能体间也可互相协同，异步回执不阻塞</div>
+	</div>
+	<div class="quote" style="left: 132px; top: 490px; width: 530px">
+		<div class="tail" data-on="one" data-off="again"><p><small>用户 A · 14:02:07</small>v2.4 周四发布，准备工作分头做吧</p></div>
+		<div class="tail" data-rail><div class="row"><svg viewBox="0 0 24 24"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg><span>4 个 worker 运行中</span></div></div>
+		<div class="tail" data-w="0"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg><span><b>兼容性测试</b></span><small>0:00</small></div></div>
+		<div class="tail" data-w="1"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg><span><b>发布说明</b></span><small>0:00</small></div></div>
+		<div class="tail" data-w="2"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg><span><b>迁移脚本</b></span><small>0:00</small></div></div>
+		<div class="tail" data-w="3"><div class="row"><svg viewBox="0 0 24 24"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9"/><path d="M12 12v3"/></svg><span><b>安全审计</b></span><small>0:00</small></div></div>
+		<p data-on="again"><small>用户 A · 14:05:15</small>迁移脚本好了吗？</p>
+		<p data-on="answer"><small>发版 · 14:06:08</small>好了，测试库已经跑通。</p>
+		<p data-on="end"><small>发版 · 14:09:14</small>发布准备齐了，四项都已通过。</p>
+	</div>
+	<i class="leader" data-mark="u1" data-to="133,821"></i>
+	<div class="lab me" data-split data-mark="u1" data-dx="-50" data-dy="26">用户 A</div>
+	<div class="lab me" data-split data-mark="u2" data-dx="-100" data-dy="14">用户 B</div>
+	<div class="lab" data-split data-mark="knot" data-dx="26" data-dy="-20" style="--at: 1900ms">发版</div>
+	<div class="lab" data-split data-mark="temp" data-dx="18" data-dy="14" style="--at: 3580ms; --until: 9.4s">安全审计<small>临时智能体</small></div>
+</section>
+
+<script>
+// a net with six-sided meshes, level, running off into the distance: its knots are the standing agents, none above the rest. A task comes in at a knot: the knot passes parts along the cords, which stay heavy until the answer is back, and lets down threads with temporary agents; each of those reports alone and is taken back up
+// a second task comes in at another side while the first is out, and the first user gets an answer to a new question at once; after that a small task comes in every few seconds, from the three users in turn
+const F = figure()
+const NI = 4, NK = 10, SIDE = 150, W = SIDE * Math.sqrt(3) / 2
+const HOP = 0.34, DROP = 0.36, PULL = 0.3, STEPS = 5
+// chains of knots run into the depth; every second knot has a straight cord to the next chain
+const odd = (i, k) => (((i + k) % 2) + 2) % 2
+const spot = (i, k) => V((i - NI / 2) * 1.5 * SIDE + (odd(i, k) - 0.5) * 0.5 * SIDE, 0, (NK / 2 - k) * W)
+const P = id => V().fromArray(F.pos, id * 3)
+const people = F.add(3, { kind: 0 })
+const SEAT = [[1, -1], [-1, 2], [NI + 1, 7]]
+const knot = new Map(), K = ([i, k]) => knot.get(`${i},${k}`)
+for (let i = 0; i <= NI; i++) for (let k = 0; k <= NK; k++) { const [id] = F.add(1, { kind: 1 }); F.at(id, spot(i, k)); knot.set(`${i},${k}`, id) }
+// a user sits at a place of the net outside its rim, with a cord to the knot beside it
+people.forEach((p, n) => { F.at(p, spot(...SEAT[n])); knot.set(String(SEAT[n]), p) })
+const near = new Map([...knot.values()].map(id => [id, []]))
+for (const [at, id] of knot) {
+	const [i, k] = at.split(',').map(Number)
+	for (const o of [K([i, k + 1]), odd(i, k) ? K([i + 1, k]) : undefined]) { if (o === undefined) continue; F.link(id, o, people.includes(id) || people.includes(o) ? 1 : 0); near.get(id).push(o); near.get(o).push(id) }
+}
+// the knots at each number of cords from `from`
+const rings = (from, depth, each) => { const seen = new Map(from.map(id => [id, 0])); let edge = from; for (let d = 1; d <= depth && edge.length; d++) { const next = []; for (const a of edge) for (const b of near.get(a)) if (!seen.has(b)) { seen.set(b, d); each?.(b, a); next.push(b) } edge = next } return seen }
+// the net grows inward from the users
+rings(people, 99, (b, a) => F.stem(b, a))
+
+// the weight of a task: the knot it lands on dips, and the knots round it follow
+const push = new Map()
+const dip = (k, at) => { for (const [id, d] of rings([k], 2)) if (!people.includes(id) && !push.has(id)) { push.set(id, { at: at + d * 0.07, by: V(0, -[46, 20, 8][d], 0) }); F.kick(id, push.get(id)) } }
+
+// a thread from `top` down to `end`: short steps, drawn in order by the part that runs down them, and taken back up from the end at `gone`
+const thread = (top, end, t, gone, by) => {
+	let last = top
+	for (let j = 1; j <= STEPS; j++) {
+		let id = end
+		if (j < STEPS) { [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, P(top).lerp(P(end), j / STEPS)); F.stem(id, top); by && F.kick(id, by) }
+		F.link(last, id, 2, STEPS / DROP, { on: t + (j - 1) * DROP / STEPS, off: gone + (STEPS - j) * PULL / STEPS })
+		last = id
+	}
+}
+// a temporary agent on a thread under `top`, at `at`: it stands when the part reaches it; after `work` seconds its report runs up, and a moment later it is taken back
+const temp = (top, at, t, work, size = 1) => {
+	const [w] = F.add(1, { kind: 2, size }), by = push.get(top)
+	F.at(w, at); F.stem(w, top); by && (F.kick(w, by), push.set(w, by))
+	return { w, t, back: t + DROP + work }
+}
+// its thread, its report and its withdrawal; the answer is the second at which the report reaches `top`
+const hang = (top, { w, t, back }) => {
+	const gone = back + DROP + 0.45
+	F.when(w, { on: t + DROP - 0.06, off: gone })
+	thread(top, w, t, gone, push.get(top))
+	F.link(w, top, 2, 1 / DROP, { on: back, off: 0 })
+	return back + DROP
+}
+// the threads of a knot hang as a fan under its straight cord, on the side away from its chain, so a fan stays inside one mesh
+const LEN = [150, 196, 118, 172, 214, 134], OUT = [12, 48, 84, 30, 66, 102], DEEP = [8, -14, 10, -8, 16, -6]
+const WORK = [1.1, 2.0, 1.5, 2.5, 1.8, 1.0, 2.3, 1.3, 2.1]
+const mark = { u1: people[0], u2: people[1], knot: K([1, 0]) }
+// a part goes from `from` to the knot at node.at. The knot lets down node.n threads, or does its part itself, and passes parts on to node.kids; when all of its own are back, its conclusion returns along the same cord
+// node.crew, if given, gets each of the knot's own threads: when it sets out and when its report is back at the knot
+// job: { heavy: the cord stays heavy while the knot owes an answer, n: the place in WORK, scale: how long the work takes }
+const run = (from, node, t, job, depth = 0) => {
+	const k = K(node.at), got = t + HOP, p = P(k), side = odd(...node.at) ? 1 : -1
+	let done = got + (node.n ? 0 : 0.25)
+	for (let i = 0; i < node.n; i++) {
+		const s = ((node.slot ?? 0) + i) % 6, at = V(p.x + side * (OUT[s] + (node.out ?? 0)), -LEN[s], p.z + DEEP[s])
+		const me = temp(k, at, got + 0.15 + i * 0.14, node.long?.[0] === i ? node.long[1] : WORK[job.n++ % WORK.length] * job.scale / (1 + 0.45 * depth))
+		// it can let down its own, and waits for them
+		if (node.deep === i) for (let j = 0; j < 3; j++) {
+			const sub = temp(me.w, V(at.x + (j - 1) * 30, at.y - 70 - (j % 2) * 20, at.z), me.t + DROP + 0.2 + j * 0.14, WORK[job.n++ % WORK.length] * 0.5, 0.7)
+			me.back = Math.max(me.back, hang(me.w, sub) + 0.2)
+		}
+		const back = hang(k, me)
+		done = Math.max(done, back); node.crew?.push({ on: me.t, back })
+		if (node.mark === i) mark.temp = me.w
+	}
+	node.kids?.forEach((kid, j) => { done = Math.max(done, run(k, kid, got + 0.15 + j * 0.22, job, depth + 1)) })
+	const back = done + 0.15
+	F.link(from, k, job.heavy ? 3 : people.includes(from) ? 1 : 0, 1 / HOP, { on: t, off: job.heavy ? back + HOP : 0 })
+	F.link(k, from, people.includes(from) ? 1 : 0, 1 / HOP, { on: back, off: 0 })
+	return back + HOP
+}
+const T = { one: 2.3, two: 3.7, again: 5.44, small: 7.0 }, LAP = 12, EVERY = 4
+const answer = T.again + 2 * HOP + 0.2
+dip(K([1, 0]), T.one + HOP); dip(K([0, 2]), T.two + HOP)
+const crew = []
+const end1 = run(people[0], { at: [1, 0], n: 4, mark: 3, long: [3, 5.0], crew, kids: [
+	{ at: [2, 0], n: 0, kids: [{ at: [2, 1], n: 4, slot: 1, deep: 1, kids: [{ at: [3, 1], n: 0, kids: [{ at: [3, 2], n: 4, slot: 2 }] }] }] },
+	{ at: [1, 1], n: 0, kids: [{ at: [1, 2], n: 3, slot: 3 }] },
+] }, T.one, { heavy: true, n: 3, scale: 1.35 })
+const end2 = run(people[1], { at: [0, 2], n: 6, slot: 2, out: 50, kids: [
+	{ at: [0, 3], n: 4, slot: 4, deep: 0, kids: [{ at: [1, 3], n: 0, kids: [{ at: [1, 4], n: 4, slot: 1 }] }, { at: [0, 4], n: 4, slot: 3, out: 30 }] },
+] }, T.two, { heavy: true, n: 4, scale: 0.7 })
+F.when(people[1], { flash: end2 })
+// the first user asks again while its task is out: the question wakes the knot, and the knot answers at once
+F.link(people[0], K([1, 0]), 1, 1 / HOP, { on: T.again, off: 0 }); F.when(K([1, 0]), { flash: T.again + HOP })
+F.link(K([1, 0]), people[0], 1, 1 / HOP, { on: answer - HOP, off: 0 }); F.when(people[0], { flash: answer })
+// the task's result reaches the first user: a twin on the same spot lights, as a particle flashes only once
+const [twin] = F.add(1, { kind: 0 }); F.at(twin, P(people[0])); F.when(twin, { on: end1 - 0.05, flash: end1 })
+// small tasks, one every EVERY seconds, from the three users in turn. The third user's first one starts in the first lap; the clock then turns back one LAP while that task's copy is out, so the round has no seam
+const SMALL = [
+	[2, { at: [NI, 7], n: 3, slot: 1, kids: [{ at: [NI, 8], n: 2, slot: 4 }] }],
+	[0, { at: [1, 0], n: 3, slot: 2, kids: [{ at: [2, 0], n: 0, kids: [{ at: [2, 1], n: 2, slot: 1 }] }] }],
+	[1, { at: [0, 2], n: 3, slot: 3, kids: [{ at: [0, 3], n: 2, slot: 1 }] }],
+]
+const ends = [0, 1, 2, 3].map(q => run(people[SMALL[q % 3][0]], SMALL[q % 3][1], T.small + q * EVERY, { n: q % 3 * 2, scale: 0.9 }))
+F.when(people[2], { flash: ends[0] })
+const T1 = T.small + EVERY - 0.4 // the round runs from here: the two large tasks are back, and the second small one has not set out
+seal(F)
+const S = '#s-03'
+for (const el of document.querySelectorAll(`${S} [data-mark]`)) el.dataset.node = mark[el.dataset.mark]
+
+// the quote on the page clock: a user's message enters as its part leaves the user, a reply as it reaches the user; the rail's summary and a row per worker open as its thread sets out, and a row folds away as its report reaches the knot. The first message leaves the quote when the user asks again. Clocks and the stamps run a minute per page second; T.one is 14:02:07
+const slide = document.querySelector(S), quote = slide.querySelector('.quote'), leader = slide.querySelector('.leader')
+const last = Math.max(...crew.map(x => x.back)), ON = { one: T.one, again: T.again, answer, end: end1 }, MIN = 60
+const rows = [...quote.children].map(el => {
+	const d = el.dataset, w = crew[d.w]
+	const at = w ? w.on : d.rail !== undefined ? crew[0].on : ON[d.on], until = w ? w.back : d.rail !== undefined ? last : ON[d.off]
+	el.style.setProperty('--at', `${Math.round(at * 1000)}ms`)
+	until && el.style.setProperty('--until', `${Math.round(until * 1000)}ms`)
+	return { el, at, until, w, clock: el.querySelector('small:last-child') }
+})
+const sum = quote.querySelector('[data-rail] span'), spin = quote.querySelector('[data-rail] svg')
+leader.style.setProperty('--at', `${T.one * 1000}ms`)
+// the leader lights when a row comes or goes (a dispatch, a report back, the user asking again and the answer) and fades a second later
+const beats = rows.flatMap(r => [r.at, r.until ?? r.at])
+const glow = t => Math.max(0, ...beats.map(b => (t < b ? 0 : Math.min(1, (t - b) / 0.2, (b + 1.3 - t) / 0.6))))
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+const ui = t => {
+	sum.textContent = `${Math.max(1, crew.filter(x => x.on <= t && t < x.back).length)} 个 worker 运行中`
+	spin.style.rotate = `${Math.floor(t * 8) % 8 * 45}deg`
+	for (const { w, clock: c } of rows) if (w) c.textContent = clock(Math.max(0, Math.min(t, w.back) - w.on) * MIN)
+	// the leader meets the quote's line where it ends: under the last row in
+	const end = rows.findLast(r => r.at <= t && !(r.until < t - 0.3))?.el
+	if (end) leader.dataset.to = `133,${Math.round(quote.offsetTop + end.offsetTop + end.offsetHeight)}`
+	leader.style.opacity = glow(t)
+}
+
+// the camera starts overhead, where the net is a flat chart, then drops until the net lies as a sheet that runs off into the distance and the threads hang clear below it
+const cam = t => {
+	const x = seg(t, 0.3, 2.3), e = x * x * (3 - 2 * x), az = 0.2 + 0.012 * drift(t), el = 1.3 - 0.7 * e, d = 2400 - 500 * e
+	const look = V()
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d)), look, fov: 42, shift: [400, -97] }
+}
+world.page(S, {
+	...NIGHT,
+	style: { uPtSize: [24, 16, 16, 9, 5, 12], uLnWidth: [0.8, 1.2, 0.9, 1.9], uLnAlpha: [0.42, 0.8, 0.6, 1], uLnDash: [0, 0, 0, 0], uLnDot: [3, 5, 2.6, 3.4], uFog: new THREE.Vector2(1900, 3300), uFogMax: 0.8, uDof: 5 },
+	pose(t, prev) {
+		if (slide.classList.contains('active')) ui(t)
+		const c = cam(t), g = seg(t, 0.3, 2.2), time = t < T1 + LAP ? t : T1 + (t - T1) % LAP
+		if (!prev) return { A: F, gA: g, cam: c, time }
+		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.4))), time }
+	},
+})
+</script>

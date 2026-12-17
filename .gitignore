@@ -1,0 +1,6 @@
+node_modules/
+# build.ts and the preview/export tools
+deck/*.html
+*.tmp
+deck/export/
+deck/shots/
