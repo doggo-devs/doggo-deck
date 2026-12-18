@@ -1,13 +1,37 @@
 /**
- * Assemble the pages of each edition into a fixed-stage HTML deck.
+ * Assemble the pages of each edition into a fixed-stage HTML deck, in Chinese and in each translation in deck/src/lang/.
  * usage: bun build.ts [dir, default deck] | --ordinal <file prefix>
  */
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 type Row = string | [name: string, chapter: string]
+/** A translation: a page name, or "*" for every page, to { Chinese phrase in the source: its translation } */
+export type Book = Record<string, Record<string, string>>
 const deck = join(import.meta.dir, 'deck')
-export const entry = () => `${process.env.DECK_EDITION ?? 'index'}.html`
+// deck/src is written in Chinese; a translated build names its language: eng.en.html
+export const SOURCE = 'zh'
+export const output = (edition: string, lang = SOURCE) => `${edition}${lang === SOURCE ? '' : `.${lang}`}.html`
+export const entry = () => output(process.env.DECK_EDITION ?? 'index', process.env.DECK_LANG)
+
+/** Each translation, deck/src/lang/<lang>.json, by its language. */
+export function books(dir = deck): Record<string, Book> {
+	const at = join(dir, 'src', 'lang')
+	if (!existsSync(at)) return {}
+	return Object.fromEntries(readdirSync(at).filter(f => f.endsWith('.json')).sort().map(f => [f.slice(0, -5), JSON.parse(readFileSync(join(at, f), 'utf8'))]))
+}
+
+/** A page's code in a translation: each phrase of the page and of "*" gives way to its translation, the longest first; `used` collects the phrases met. */
+export function translate(book: Book, page: string, text: string, used?: Set<string>) {
+	const words = { ...book['*'], ...book[page] }
+	const keys = Object.keys(words).filter(k => words[k]).sort((a, b) => b.length - a.length)
+	if (!keys.length) return text
+	return text.replace(new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'), k => (used?.add(k), words[k]))
+}
+
+/** The Chinese runs left in translated code, comments aside. */
+export const untranslated = (code: string) =>
+	code.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|(?<![:\\])\/\/.*/g, '').match(/[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]+/g) ?? []
 
 /** Resolve names once. Ordinals count drawn pages only; an edition can override a page's chapter. */
 export function editions(dir = deck) {
@@ -39,9 +63,11 @@ function checkAssets(dir: string, owner: string, html: string) {
 	}
 }
 
-/** The first edition also owns index.html. Only the edition being packed must be complete. */
-export function build(dir = deck, selected?: string, release = false) {
-	const all = editions(dir), first = Object.keys(all)[0]
+/** The first edition also owns index.html; `lang` builds one language, unset all. Only the edition and language being packed must be complete. */
+export function build(dir = deck, selected?: string, release = false, lang?: string) {
+	const all = editions(dir), first = Object.keys(all)[0], tongues = books(dir)
+	const langs = lang ? [lang] : [SOURCE, ...Object.keys(tongues)]
+	for (const l of langs) if (l !== SOURCE && !Object.hasOwn(tongues, l)) throw new Error(`unknown language: ${l}`)
 	const src = join(dir, 'src')
 	const read = (f: string) => readFileSync(join(src, f), 'utf8')
 	const forms = readdirSync(join(src, 'forms')).filter(f => f.endsWith('.js')).sort()
@@ -64,21 +90,34 @@ export function build(dir = deck, selected?: string, release = false) {
 			const take = (tag: string) => [...html.matchAll(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'g'))].map(m => m[1].trim()).join('\n')
 			const retitled = override === undefined ? section : section.replace(/^<section\b[^>]*>/, open =>
 				/\bdata-chapter=/.test(open) ? open.replace(/\bdata-chapter="[^"]*"/, `data-chapter="${override}"`) : open.replace(/>$/, ` data-chapter="${override}">`))
-			return { f, section: retitled, style: take('style'), script: take('script') }
+			return { f, name, section: retitled, style: take('style'), script: take('script') }
 		})
-		const fill: Record<string, string> = {
-			'/* @styles */': parts.filter(p => p.style).map(p => `/* ${p.f} */\n${p.style}`).join('\n'),
-			'<!-- @slides -->': parts.map(p => `<!-- ${p.f} -->\n${p.section}`).join('\n'),
-			'/* @engine */': engine,
-			'/* @pages */': parts.filter(p => p.script).map(p => `// ${p.f}\n{\n${p.script}\n}`).join('\n'),
+		for (const l of langs) {
+			const book = tongues[l], left: string[] = []
+			const local = book ? parts.map(p => {
+				const [section, style, script] = [p.section, p.style, p.script].map(code => translate(book, p.name, code))
+				if (untranslated(section + style + script).length) left.push(p.name)
+				return { ...p, section, style, script }
+			}) : parts
+			if (left.length) {
+				const message = `${edition} ${l}: Chinese left on ${left.join(', ')}`
+				if (release) throw new Error(message)
+				console.warn(message)
+			}
+			const fill: Record<string, string> = {
+				'/* @styles */': local.filter(p => p.style).map(p => `/* ${p.f} */\n${p.style}`).join('\n'),
+				'<!-- @slides -->': local.map(p => `<!-- ${p.f} -->\n${p.section}`).join('\n'),
+				'/* @engine */': engine,
+				'/* @pages */': local.filter(p => p.script).map(p => `// ${p.f}\n{\n${p.script}\n}`).join('\n'),
+			}
+			const html = Object.entries(fill).reduce((s, [mark, text]) => s.replace(mark, () => text), book ? shell.replace(/<html lang="[^"]*"/, `<html lang="${l}"`) : shell)
+			for (const out of new Set([output(edition, l), ...(edition === first ? [output('index', l)] : [])])) {
+				const tmp = join(dir, `${out}.${process.pid}.tmp`)
+				writeFileSync(tmp, html)
+				renameSync(tmp, join(dir, out))
+			}
+			console.error(`${join(dir, output(edition, l))} · ${pages.length} pages · ${(html.length / 1024).toFixed(0)} KB`)
 		}
-		const html = Object.entries(fill).reduce((s, [mark, text]) => s.replace(mark, () => text), shell)
-		for (const out of new Set([`${edition}.html`, ...(edition === first ? ['index.html'] : [])])) {
-			const tmp = join(dir, `${out}.${process.pid}.tmp`)
-			writeFileSync(tmp, html)
-			renameSync(tmp, join(dir, out))
-		}
-		console.error(`${join(dir, `${edition}.html`)} · ${pages.length} pages · ${(html.length / 1024).toFixed(0)} KB`)
 	}
 	return all
 }

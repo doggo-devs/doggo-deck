@@ -1,10 +1,10 @@
 /**
- * Deck dev server: rebuilds deck/src on change, serves deck/ on loopback, reloads the open page, writes copy edits back
+ * Deck dev server: rebuilds deck/src on change, serves deck/ on loopback, reloads the open page, writes copy edits back to the page's language
  * usage: bun dev.ts [port, default 4750]; in the page, E arms the open slide for editing (dev-edit.js)
  */
 import { readdirSync, readFileSync, watch, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { build } from './build.ts'
+import { books, build, translate } from './build.ts'
 
 const dir = join(import.meta.dir, 'deck')
 const port = Number(process.argv[2] ?? 4750)
@@ -28,21 +28,25 @@ function events() {
 	return new Response(stream, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } })
 }
 
-// Rewrites the k-th text of page `id` ("s-07") when it still reads `old`; the edit stays uncommitted in the working tree.
+// Rewrites the k-th text of page `id` ("s-07") when it still reads `old`: in the page's source, or in a translated page as that text's phrase
+// in deck/src/lang/<lang>.json; the edit stays uncommitted in the working tree.
 async function edit(req: Request) {
-	const { id, k, old, next } = (await req.json()) as { id: string; k: number; old: string; next: string }
+	const { id, k, old, next, lang } = (await req.json()) as { id: string; k: number; old: string; next: string; lang: string }
 	const name = readdirSync(join(dir, 'src')).find(f => f.startsWith(`${id.slice(2)}-`))
 	if (!name) return new Response('no such page', { status: 404 })
-	const file = join(dir, 'src', name)
-	let n = 0, hit = false
-	const html = readFileSync(file, 'utf8').replace(TEXT, (all, open: string, inner: string) => {
+	const book = books(dir)[lang], page = name.replace(/^\d+-|\.html$/g, '')
+	const text = next.replace(/<(?!br>|\/?b>|\/?sup>|\/small>|small[\s>])[^>]*>/g, '') // the tags dev-edit.js clean() lets through
+	let n = 0, phrase: string | undefined
+	const html = readFileSync(join(dir, 'src', name), 'utf8').replace(TEXT, (all, open: string, inner: string) => {
 		if (n++ !== k) return all
-		hit = inner.trim() === old
-		return hit ? open + next.replace(/<(?!br>|\/?b>|\/?sup>|\/small>|small[\s>])[^>]*>/g, '') : all // the tags dev-edit.js clean() lets through
+		phrase = inner.trim()
+		return open + text
 	})
-	if (!hit) return new Response('stale', { status: 409 })
-	quiet.set(join('src', name), Date.now() + 1000)
-	writeFileSync(file, html)
+	if (phrase === undefined || (book ? translate(book, page, phrase) : phrase) !== old) return new Response('stale', { status: 409 })
+	if (book) (book[page] ??= {})[phrase] = text
+	const file = join('src', ...(book ? ['lang', `${lang}.json`] : [name]))
+	quiet.set(file, Date.now() + 1000)
+	writeFileSync(join(dir, file), book ? `${JSON.stringify(book, null, '\t')}\n` : html)
 	return new Response(null, { status: 204 })
 }
 
@@ -78,7 +82,7 @@ for (const hostname of ['127.0.0.1', '::1']) Bun.serve({
 		if (!resolve(dir, `.${path}`).startsWith(dir) || !(await file.exists())) return new Response('not found', { status: 404 })
 		// the fonts (about 50 MB) stay in the browser's cache across the reloads on every save; the rest is never cached
 		const headers = { 'cache-control': path.startsWith('/fonts/') ? 'max-age=86400' : 'no-store' }
-		if (!/(\/|^\/[\w-]+\.html)$/.test(path)) return new Response(file, { headers })
+		if (!/(\/|^\/[\w.-]+\.html)$/.test(path)) return new Response(file, { headers })
 		return new Response((await file.text()).replace('</body>', `${RELOAD}${edits()}</body>`), { headers: { ...headers, 'content-type': 'text/html;charset=utf-8' } })
 	},
 })

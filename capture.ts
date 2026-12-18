@@ -1,6 +1,6 @@
 /**
  * Deck capture: one start for every tool that renders frames (probe.ts, seam.ts, skill/scripts/deck.ts)
- * rebuilds a source deck, serves it, opens DECK_EDITION's HTML in capture mode with fonts loaded and the clock pinned
+ * rebuilds a source deck, serves it, opens DECK_EDITION's HTML in DECK_LANG in capture mode with fonts loaded and the clock pinned
  */
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'

@@ -13,7 +13,7 @@ const USAGE = `usage: bun deck.ts <command> <deck-dir> [options]
   shot   [--slides 1,3-5] [--at 0.3,1,4] [--out dir]  PNG per slide and time (seconds after entering; default: its data-still)
   pdf    [--out file.pdf]                    one page per slide at its data-still
   video  [--out file.mp4] [--fps 30] [--slides 1-4] [--jobs 4]  every slide for its data-hold, exact frames, H.264; jobs browsers render runs of slides in parallel
-  DECK_EDITION=<name> (environment) opens <name>.html instead of index.html
+  DECK_EDITION=<name> (environment) opens <name>.html instead of index.html; DECK_LANG=en opens its translation, <name>.en.html
   a deck with sources (<deck-dir>/src) is rebuilt before it is served or captured
   --gpu  (any command) render WebGL on the GPU through Edge's D3D11 on Windows instead of SwiftShader; several times faster for video`
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the deck, shoot one page at several seconds and tile the frames: ./shoot.sh <file prefix, e.g. 04> <secs, e.g. 0.5,2,6> [cols] [scale] [crop x,y,w,h]
-# DECK_EDITION selects an edition from deck/src/editions.json; unset is the first edition
+# DECK_EDITION selects an edition from deck/src/editions.json, unset the first edition; DECK_LANG=en shoots its translation
 # output: /tmp/ds-<worktree name>/<prefix>.png, frames under /tmp/ds-<worktree name>/<prefix>/; one directory per worktree, so parallel work does not collide
 set -euo pipefail
 cd "$(dirname "$0")"

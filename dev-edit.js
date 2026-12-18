@@ -1,5 +1,6 @@
 // Copy editing in the dev preview: E stops the open slide at its still and arms it; each changed text goes to POST /__edit, which rewrites
-// its line in deck/src; E (or Esc outside the text) again puts the text back in place and lets the clock run on, without a reload.
+// its line in deck/src, or on a translated page its phrase in deck/src/lang/<lang>.json; E (or Esc outside the text) again puts the text
+// back in place and lets the clock run on, without a reload.
 {
 	const SEL = 'div.h, div.sub, div.who, div.lab, div.note'
 	// the split characters and lines (.ch, .ln) go back to the source's one run of text
@@ -44,9 +45,9 @@
 		if (!bared.delete(el) && !next.includes('<b>')) for (const [, x] of old.matchAll(/<b>([^<]+)<\/b>/g)) if (next.split(x).length === 2) next = next.replace(x, () => `<b>${x}</b>`)
 		if (next === old) return
 		const k = [...slide.querySelectorAll(SEL)].indexOf(el)
-		const res = await fetch('/__edit', { method: 'POST', body: JSON.stringify({ id: slide.id, k, old, next }) })
+		const res = await fetch('/__edit', { method: 'POST', body: JSON.stringify({ id: slide.id, k, old, next, lang: document.documentElement.lang }) })
 		if (res.ok) el.dataset.old = next
-		else stale = true, alert(`没有保存（${res.status}）：源文件里的这一处已经变了。按 E 退出后再改。`)
+		else stale = true, alert(`Not saved (${res.status}): this text has changed in the source. Press E to leave, then edit again.`)
 	}
 	// Ctrl+B: a selection within one line becomes a <b>; inside a <b>, that <b> goes and save() does not put it back
 	const bared = new WeakSet()

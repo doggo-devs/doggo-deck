@@ -5,13 +5,13 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { $ } from 'bun'
-import { build } from './build.ts'
+import { build, output, SOURCE } from './build.ts'
 
-const [edition, out] = process.argv.slice(2)
-if (!edition || !out) throw new Error('run bun pack.ts')
+const [edition, lang, out] = process.argv.slice(2)
+if (!edition || !lang || !out) throw new Error('run bun pack.ts')
 const root = import.meta.dir, deck = join(root, 'deck')
-build(deck, edition, true)
-let html = await Bun.file(join(deck, `${edition}.html`)).text()
+build(deck, edition, true, lang)
+let html = await Bun.file(join(deck, output(edition, lang))).text()
 
 // Match CSS aliases and canvas/font preloads to the renamed subsets.
 const aliases: Record<string, string> = { WenKai: 'DeckKai', 'Source Han Sans CN': 'DeckSans', Inter: 'DeckLatin', 'JetBrains Mono': 'DeckMono' }
@@ -61,8 +61,9 @@ const notices = ['THIRD_PARTY_NOTICES.md', 'deck/vendor/three/LICENSE',
 	...['LXGWWenKaiScreen', 'SourceHanSans', 'inter', 'jetbrains-mono'].map(f => `fonts/${f}-OFL.txt`),
 	...['Apache-2.0', 'BSL-1.0', 'CC0-1.0', 'Lucide', 'claudedesignskills', 'frontend-slides', 'gl-matrix', 'wondelai-skills'].map(f => `licenses/${f}.txt`),
 ].map(file => `${file}\n\n${readFileSync(join(root, file), 'utf8')}`).join('\n\n')
-html = html.replace('</body>', () => `<dialog id="licenses" aria-label="第三方许可" style="margin:auto;max-width:80vw;max-height:80vh;padding:1.5rem">
-<form method="dialog" style="position:sticky;top:0;text-align:right"><button style="padding:.4rem 1rem">关闭</button></form><pre style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text">${Bun.escapeHTML(notices)}</pre>
+const [label, close] = lang === SOURCE ? ['第三方许可', '关闭'] : ['Third-party licenses', 'Close']
+html = html.replace('</body>', () => `<dialog id="licenses" aria-label="${label}" style="margin:auto;max-width:80vw;max-height:80vh;padding:1.5rem">
+<form method="dialog" style="position:sticky;top:0;text-align:right"><button style="padding:.4rem 1rem">${close}</button></form><pre style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text">${Bun.escapeHTML(notices)}</pre>
 </dialog>
 <script>
 const licenses = document.getElementById('licenses')
