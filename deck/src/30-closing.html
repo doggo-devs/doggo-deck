@@ -40,8 +40,8 @@
 const PIECES = 30, R = 265, EL = 0.22, SPIN = 0.12, STILL = 9.5, BAR = 0.85, T0 = 1.0, STEP = 0.15, FLY = 1.7, COOL = 0.5, FRONT = 8
 const ME = [0, 8, 10], OWN = [2, 4, 6]
 const slide = document.querySelector('#s-30')
-// the pages that are edges, this one last: a page marked data-aside (it compares doggo with others) takes none, and its piece of the bar goes with the bar
-const PAGE = slides.slice(0, slides.indexOf(slide) + 1).filter(s => !s.hasAttribute('data-aside')), cut = PAGE.map(s => cuts[slides.indexOf(s)])
+// the pages before this one are the edges, one each in deck order; this page takes none, and its own piece of the bar goes with the bar
+const PAGE = slides.slice(0, slides.indexOf(slide)), cut = cuts.slice(0, PAGE.length)
 const CAM = { pos: V(0, Math.sin(EL), Math.cos(EL)).multiplyScalar(REF), look: V(), fov: 30, shift: [0, -168] }
 // a member on top and the agent opposite at the bottom, on the vertical axis the body turns about; at the still the user FRONT of the lower ring faces the viewer,
 // so the outline stands mirror-symmetric (turning in place, the body never reaches the text)
@@ -91,7 +91,7 @@ ORDER.forEach(([a, b], k) => F.link(ids[b], ids[a], 1, 0, { on: LAND[k], pace: 4
 const joint = () => F.add(PIECES * 2, { kind: 4, size: 0 })
 const bar = joint(), fly = joint()
 // each page's title (its first line) as it stands in the deck, hung from the tail of its piece
-const trails = PAGE.slice(0, -1).map((s, k) => {
+const trails = PAGE.map((s, k) => {
 	const h = s.querySelector('.h'), line = [...h.childNodes].findIndex(n => n.nodeName === 'BR')
 	const el = Object.assign(document.createElement('div'), { className: 'lab trail', textContent: [...h.childNodes].slice(0, line < 0 ? undefined : line).map(n => n.textContent).join('').trim() })
 	Object.assign(el.dataset, { node: fly[2 * k + 1], dx: -11, dy: 10 })
