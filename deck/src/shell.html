@@ -421,10 +421,11 @@ function split(el) {
 	while (walk.nextNode()) nodes.push(walk.currentNode)
 	let i = 0
 	for (const node of nodes) {
-		const frag = document.createDocumentFragment()
+		const frag = document.createDocumentFragment(), ruled = node.parentElement.closest('b')
 		for (const [w] of node.data.matchAll(/\s+|[「『（《“‘]*(?:[A-Za-z0-9][\w'’.+-]*|\S)[，。；：、！？）」』》”’]*/gu)) {
-			if (/^\s/.test(w)) { frag.append(w); continue }
-			const ch = Object.assign(document.createElement('span'), { className: 'ch', textContent: w })
+			if (/^\s/.test(w) && !ruled) { frag.append(w); continue }
+			// a space within a <b> carries its piece of the rule too, so the rule runs on between Latin words
+			const ch = Object.assign(document.createElement('span'), { className: 'ch', textContent: /^\s/.test(w) ? '\u00a0' : w })
 			ch.style.setProperty('--i', i++)
 			frag.append(ch)
 		}
