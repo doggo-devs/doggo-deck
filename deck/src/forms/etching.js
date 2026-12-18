@@ -1,7 +1,8 @@
 /**
- * Etching: translucent facets, filaments and soft lights in one ordered draw, under the graph's outlines.
- * Page.etch(t, pen) paints in world space with sRGB inks. Page.outline(i,u) supplies four contours for the turn.
+ * Etching: translucent facets and filaments in one ordered draw under the graph's outlines.
+ * Page.relief(t, pen) paints in world space with sRGB inks.
  */
+const etchingInks = (...colors) => colors.map(c => parseInt(c.slice(1), 16))
 function etching(scene, u, fresh) {
 	const cap = 8192, data = new THREE.InterleavedBuffer(new Float32Array(cap * 4 * 8), 8).setUsage(THREE.DynamicDrawUsage)
 	const geo = new THREE.BufferGeometry(), indices = new Uint16Array(cap * 6)
@@ -79,45 +80,14 @@ function etching(scene, u, fresh) {
 			vertex(x + rx, y + ry, color, alpha, 1, 1); vertex(x - rx, y + ry, color, alpha, -1, 1)
 		},
 	}
-	return (paint, t, pose, cam, from, to) => {
+	return (paint, t, pose, cam) => {
 		mesh.visible = !!paint
 		if (!paint) return
 		state = pose; next = 0
 		projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-		if (to && t > 0.03 && t < 0.72) {
-			const focus = cpuPos(pose.A, pose.A.focus, pose.gA ?? 1, pose.timeA, V())
-			weave(pen, t, from ?? (() => focus), to, u.uGround.value.r < 0.3)
-		}
 		paint(t, pen)
 		if (next > buf.length) throw new Error(`etching: ${next / 32} facets exceed ${cap}`)
 		geo.setDrawRange(0, next / 32 * 6)
 		if (next) { data.clearUpdateRanges(); data.addUpdateRange(0, next); data.needsUpdate = true }
-	}
-}
-
-// Refracted impressions of the outgoing contours fold into the four leading lines of the new drawing.
-function weave({ line, light, face }, t, from, to, dark) {
-	const reveal = smooth(0.03, 0.17, t) * (1 - smooth(0.39, 0.72, t))
-	const ink = dark ? 0xb4dcff : 0x253f7a, accent = dark ? 0xff9563 : 0xb45328
-	for (let i = 0; i < 4; i++) {
-		const prev = []
-		for (let j = 0; j <= 32; j++) {
-			const u = j / 32, a = from(i, u), b = to(i, u)
-			let left, corner
-			for (let k = 0; k < 8; k++) {
-				const p = smooth(0.03, 0.51, t - 0.014 * k - 0.03 * i - 0.09 * Math.sin(Math.PI * u))
-				const bend = 4 * p * (1 - p), point = a.clone().lerp(b, p)
-				point.y += (i % 2 ? -1 : 1) * bend * (135 - k * 8)
-				point.z -= bend * 270
-				const alpha = reveal * (k ? bend * (k === 7 ? 0.61 : 0.29) : 0.79)
-				if (j) {
-					if (k) face(left, point, prev[k], corner, ink, 0.11 * alpha)
-					line(prev[k], point, k ? 1.26 : 2.2, k === 7 ? accent : ink, alpha)
-				}
-				if (k === 0 && j % 4 === 0) light(point, 7, 7, ink, alpha)
-				left = point; corner = prev[k]
-				prev[k] = point
-			}
-		}
 	}
 }

@@ -225,11 +225,75 @@ const INK = /* glsl */ `
 const STYLE = ['uPtSize', 'uPtAlpha', 'uLnWidth', 'uLnAlpha', 'uLnDash', 'uLnDot', 'uLnSpell', 'uFog', 'uFogMax', 'uDof']
 const lerp = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : a.isVector2 ? a.clone().lerp(b, k) : a.map((x, j) => x + (b[j] - x) * k))
 
+// Across chapters only, marks lift off the old graph and curve towards the incoming focus.
+function handoff(scene, u) {
+	const geo = quad(), marks = new THREE.InstancedBufferAttribute(new Float32Array(800 * 4), 4)
+	geo.setAttribute('mark', marks)
+	const clock = { value: 0 }
+	const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+		uniforms: { ...u, clock }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+		vertexShader: `
+			attribute vec2 corner; attribute vec4 mark; uniform vec4 uFlip; uniform float uPR; uniform float clock;
+			varying float alpha;
+			void main() {
+				vec2 span = vec2(580., 215.);
+				vec2 focus = span * tanh((uFlip.xy / uPR - vec2(960., 540.)) / span);
+				vec2 d = mark.xy - focus, normal = vec2(-d.y, d.x);
+				float age = clock - mark.z * .15, k = smoothstep(0., .48, age);
+				float bend = .08 + mark.w * .11;
+				vec2 p = focus + (1. - k) * d + sin(k * 3.14159) * bend * normal;
+				vec2 tail = d - cos(k * 3.14159) * 3.14159 * bend * normal;
+				p += corner.x * (.009 + .16 * k * (1. - k)) * tail;
+				p += corner.y * (.55 + .5 * mark.w) * vec2(-tail.y, tail.x) / max(length(tail), 1.);
+				alpha = (.46 - .35 * corner.x) * smoothstep(0., .09, age) * (1. - smoothstep(.36, .96, k));
+				gl_Position = vec4(p / vec2(960., 540.), 0., 1.);
+			}`,
+		fragmentShader: FLIP + `
+			uniform vec3 uPt; uniform vec3 uPt0; varying float alpha;
+			void main() { gl_FragColor = linearToOutputTexel(vec4(mix(uPt0, uPt, flipped()), alpha)); }`,
+	}))
+	mesh.frustumCulled = false; mesh.renderOrder = -0.25
+	scene.add(mesh)
+	// Space marks by projected length, once per turn, independent of the frame rate and of optional page effects.
+	function sample({ F, g, time }, camera) {
+		const rand = mulberry32(743), spans = [], points = [], state = {}
+		let length = 0
+		for (let i = 0; i < F.n; i++) {
+			if (seen(F, i, g, time, state).line < .01) continue
+			const p = cpuPos(F, i, g, time, V()).project(camera)
+			if (Math.abs(p.z) > 1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2) continue
+			points[i] = p.set(p.x * 960, p.y * 540, 0)
+			if (state.dot > .01) spans.push([p, p, length += 8])
+		}
+		for (const { a, b, on, off } of F.edges) {
+			if (time < on || time >= off || !points[a] || !points[b]) continue
+			spans.push([points[a], points[b], length += points[a].distanceTo(points[b])])
+		}
+		let n = 0, start = 0
+		const step = Math.max(5, length / marks.count)
+		for (const [a, b, end] of spans) {
+			while (n < marks.count && (n + .5) * step < end) {
+				const p = tmpP.copy(a).lerp(b, ((n + .5) * step - start) / (end - start))
+				marks.setXYZW(n++, p.x, p.y, rand(), rand())
+			}
+			start = end
+		}
+		geo.instanceCount = n; marks.needsUpdate = true
+	}
+	return { sample, frame(t) { clock.value = t; mesh.visible = t > 0 && t < .63 } }
+}
+
 function createWorld(canvas) {
 	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true }) // kept, so a preview annotation's screenshot holds the figure
 	renderer.outputColorSpace = THREE.SRGBColorSpace
 	const scene = new THREE.Scene()
 	const camera = new THREE.PerspectiveCamera(30, 16 / 9, 20, 20000)
+	function aim(cam) {
+		camera.fov = cam.fov ?? 30
+		// shift: slide the picture right and down in stage pixels without changing perspective
+		camera.setViewOffset(1920, 1080, -(cam.shift?.[0] ?? 0), -(cam.shift?.[1] ?? 0), 1920, 1080)
+		camera.position.copy(cam.pos); camera.lookAt(cam.look); camera.updateMatrixWorld()
+	}
 	const REF = 540 / Math.tan((15 * Math.PI) / 180) // at this distance one world unit is one stage pixel
 	const u = {
 		uA: { value: null }, uB: { value: null }, uGA: { value: 1 }, uGB: { value: 1 }, uM: { value: 0 }, uStag: { value: 0 }, uTime: { value: 0 }, uTimeA: { value: 0 },
@@ -550,7 +614,7 @@ function createWorld(canvas) {
 		if (!settled.has(j)) { const P = pages.get(slides[j]); settled.set(j, P ? settle(P, holdOf(j), settledAt(j - 1)) : settledAt(j - 1)) }
 		return settled.get(j)
 	}
-	let cur = null, last = null, silk
+	let cur = null, last = null, silk, transfer
 	let etcher
 	const tmp = V(), tmp2 = V()
 	const api = {
@@ -566,7 +630,13 @@ function createWorld(canvas) {
 			const step = cur && Math.abs(i - cur.i) === 1
 			const j = step ? cur.i : i - 1, P0 = pages.get(slides[j])
 			const prev = !step ? settledAt(j) : !P0 ? cur.prev : capturing ? settle(P0, Math.max(left, holdOf(j)), cur.prev) : still(P0, REDUCED ? left + holdOf(j) : left, cur.prev, cur.prev?.look ?? cur.P0 ?? P0)
-			cur = { i, prev, P0 }
+			const chapter = prev && slides[j].dataset.chapter !== slides[i].dataset.chapter
+			if (chapter && !REDUCED) {
+				aim(prev.cam)
+				transfer ??= handoff(scene, u)
+				transfer.sample(prev, camera)
+			}
+			cur = { i, prev, P0, chapter }
 		},
 		frame(i, t) {
 			const P = pages.get(slides[i])
@@ -590,16 +660,14 @@ function createWorld(canvas) {
 			for (let j = 0; j < 6; j++) { u.uSer.value[j].set((P.series ?? PAPER.series)[j]); u.uSer0.value[j].set((W.series ?? PAPER.series)[j]) }
 			for (const key of STYLE) u[key].value = look.style[key]
 			u.uGlow.value = look.glow; u.uFocus.value = s.cam.pos.distanceTo(s.cam.look)
-			camera.fov = s.cam.fov ?? 30
-			// shift: the picture slides this many stage pixels right and down with no change of perspective, as a shift lens does
-			camera.setViewOffset(1920, 1080, -(s.cam.shift?.[0] ?? 0), -(s.cam.shift?.[1] ?? 0), 1920, 1080)
-			camera.position.copy(s.cam.pos); camera.up.set(0, 1, 0); camera.lookAt(s.cam.look); camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+			aim(s.cam)
 			// flip: the new ground spreads from the focus particle's spot on screen
 			nodeAt(s, B.focus, tmp).project(camera)
 			const res = u.uRes.value, pr = u.uPR.value, cx = (tmp.x * 0.5 + 0.5) * res.x, cy = (tmp.y * 0.5 + 0.5) * res.y, rim = 40 * pr
 			const far = Math.hypot(Math.max(cx, res.x - cx), Math.max(cy, res.y - cy)) + rim
 			const f = seg(t, 0, 0.7), disc = far * outExpo(f)
 			u.uFlip.value.set(cx, cy, f < 1 ? disc : 1e6, rim)
+			transfer?.frame(cur.chapter ? t : 0)
 			// the disc in stage px, out to the rim's widest reach: the shell hides the DOM of the page left behind inside it
 			api.flip = f < 1 ? [cx / pr, 1080 - cy / pr, (disc + 0.75 * rim) / pr] : null
 			// the glyph left behind is wiped out the way it came
@@ -615,7 +683,7 @@ function createWorld(canvas) {
 			const outgoing = f < 1 && cur.P0?.silk
 			if (P.silk || outgoing || silk) (silk ??= makeSilk(scene, u))(P.silk, s, outgoing, cur.prev)
 			// Optional etching between plates and ink. Keep the outgoing impression behind the flip.
-			if (P.relief) (relief ??= etching(scene, u, true))(P.relief, t, s, camera, W.outline, P.outline)
+			if (P.relief) (relief ??= etching(scene, u, true))(P.relief, t, s, camera)
 			else relief?.(null)
 			if (disc + 0.25 * rim < far && cur.prev && W.relief) {
 				const { F, g, time, pageTime } = cur.prev

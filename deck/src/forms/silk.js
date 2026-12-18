@@ -89,30 +89,9 @@ function makeSilk(scene, u) {
 		const ink = { ln: dye('uLn'), pt: dye('uPt'), hot: dye('uHot'), ground: dye('uGround'), ok: dye('uOk') }
 		draw({ at, node, face, quad, stroke, glow, ring, pulses, eye, ink }, pose.time)
 	}
-	// The camera can take the focus offstage. Keep the flecks it pulls from the old drawing in sight.
-	function handoff(t) {
-		const count = n / (3 * stride), rand = mulberry32(743), flip = u.uFlip.value, pr = u.uPR.value
-		const x = 960 + 580 * Math.tanh((flip.x / pr - 960) / 580), y = 570 + 215 * Math.tanh((510 - flip.y / pr) / 215)
-		const dark = u.uGround.value.r < .5
-		sign = 1
-		for (let i = 0; i < 1800; i++) {
-			const j = Math.floor(rand() * count) * 3 * stride, b = j + stride, c = b + stride
-			const u = Math.sqrt(rand()), v = rand() * u
-			const dx = data[j] * (1 - u) + data[b] * (u - v) + data[c] * v - x
-			const dy = data[j + 1] * (1 - u) + data[b + 1] * (u - v) + data[c + 1] * v - y
-			const age = t - rand() * .15, swing = (rand() - .28) * .28, s = rand(), k = smooth(0, .48, age)
-			if (k === 0 || k === 1 || !(data[j + 6] || data[b + 6] || data[c + 6])) continue
-			const r = Math.sin(k * Math.PI) * swing, a = V(x + (1 - k) * dx - r * dy, y + (1 - k) * dy + r * dx)
-			const strength = smooth(0, .08, age) * (1 - smooth(.46, .95, k)), tail = (.003 + k * (1 - k) * .17) * s
-			const color = dark ? (s > .7 ? 0xffcb82 : 0xbfe9ff) : (s > .7 ? 0xb2571c : 0x153b60)
-			stroke(a, V(a.x + dx * tail, a.y + dy * tail), .8 + s, color, strength * .76, 0)
-			glow(a, 2 + s * 3, 2 + s * 3, color, strength)
-		}
-	}
 	return (draw, pose, old, prev) => {
 		n = 0
 		if (old && prev) paint(old, { A: prev.F, gA: prev.g, cam: prev.cam, timeA: prev.time, time: prev.time }, -1)
-		if (n && draw && pose.time < .63) handoff(pose.time)
 		if (draw) paint(draw, pose, 1)
 		mesh.visible = n > 0
 		if (!n) return
