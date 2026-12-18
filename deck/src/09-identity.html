@@ -33,11 +33,11 @@
 #s-09 .tree .ring { stroke: var(--ink-3); stroke-width: 2.4; }
 #s-09 .tree .thing { fill: var(--ink-3); }
 #s-09 .tree .me { fill: var(--accent); }
-#s-09 .tree .halo { fill: var(--accent); opacity: 0.22; }
-#s-09 .tree .dot { fill: var(--paper); filter: drop-shadow(0 0 7px var(--ink-3)); }
-#s-09 .tree .dot.bad { fill: var(--bad); filter: drop-shadow(0 0 5px var(--bad)); }
+#s-09 .tree .halo { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+#s-09 .tree .dot { fill: var(--paper); }
+#s-09 .tree .dot.bad { fill: var(--bad); }
 #s-09 .tree .gate { stroke: var(--paper); stroke-width: 2; }
-#s-09 .tree .gate.bad { stroke: var(--bad); filter: drop-shadow(0 0 5px var(--bad)); }
+#s-09 .tree .gate.bad { stroke: var(--bad); }
 #s-09 .tree .wake { stroke: var(--bad); stroke-width: 1.5; }
 /* a level: three bars, the two lowest lit */
 #s-09 .tree .lv rect { fill: var(--paper); }
@@ -187,77 +187,42 @@ const ui = t => {
 	inj.style.setProperty('--box', seg(t, E[5] + 0.1, E[5] + 0.6))
 }
 const IN = 1.4
-// Eight polished cross sections cut through a winding of fine fibres. A lookup discharges along one spoke only.
-const tau = 2 * Math.PI, silver = 0xc3e6ff, blue = 0x638dff, copper = 0xff7946
+// Eight folded ribbons wind round the accounts. Their near edges catch the light.
+const tau = 2 * Math.PI, [ink, rim] = etchingInks(NIGHT.ln, NIGHT.pt)
 const tilt = new THREE.Quaternion().setFromEuler(rot)
-const shell = (u, v, r = 100) => {
+const shell = (u, v, r) => {
 	const w = 260 + r * Math.cos(v)
 	return V(w * Math.cos(u), r * Math.sin(v), w * Math.sin(u)).applyQuaternion(tilt).add(C)
 }
-const bands = Array.from({ length: M }, (_, k) => Array.from({ length: 49 }, (_, j) => {
-	const u = tau * k / M, v = tau * j / 48
-	return [shell(u - 0.026, v), shell(u + 0.026, v)]
-}))
-const relief = (t, { line, light, face, node, pulses }) => {
-	const form = smooth(0.52, 1.65, t), bind = smooth(1.38, 1.92, t)
+const relief = (t, { line, face, node }) => {
+	const form = smooth(0.52, 1.65, t)
 	if (!form) return
-	light(C, 680, 640, 0x264f9c, 0.26 * form)
-	const run = t >= HOLD ? [[ORDER[Math.floor((t - HOLD) / GAP) % M], t - (t - HOLD) % GAP]] : LOOK
-	const hit = run.reduce((s, [, a]) => s + (t >= a + TRIP ? Math.exp(-4 * (t - a - TRIP)) : 0), 0)
-	let tip
-	pulses(F, t, p => { tip = p })
-	// The highlight travels round the twist, leaving the edge of the torus in focus.
-	const rows = 36, steps = 112
-	for (let i = 0; i < rows; i++) {
-		const v = tau * i / rows, r = 100 + (1 - form) * (i % 3 - 1) * 114
-		let a
+	const steps = 128, roll = 0.1 * drift(t)
+	for (let i = 0; i < M; i++) {
+		const radius = 100 + (1 - form) * 70 * Math.cos(tau * i / M)
+		let l, m, r, shade
 		for (let j = 0; j <= steps; j++) {
-			const u = tau * j / steps, b = shell(u, v + 2 * u + 0.13 * t, r)
-			const glint = Math.pow(0.5 + 0.5 * Math.cos(3 * u - 2 * v - 0.42 * t), 6)
-			const depth = 0.26 + 0.74 * smooth(-170, 185, b.z)
-			const alpha = form * depth * (0.17 + glint * 0.69)
-			if (a) line(a, b, 0.9 + 0.65 * glint, i % 4 ? blue : silver, alpha)
-			if ((i * 13 + j) % 9 === 0) light(b, 3.8, 3.8, silver, alpha * 1.6)
-			a = b
+			const u = tau * j / steps, v = tau * i / M + 2 * u + roll
+			const a = shell(u, v, radius), b = shell(u, v + 0.18, radius + 4), c = shell(u, v + 0.7, radius)
+			const depth = 0.3 + 0.7 * smooth(-220, 210, b.z)
+			const s = form * depth * (0.32 + 0.68 * (0.5 + 0.5 * Math.cos(2 * v - u)) ** 2)
+			if (j) {
+				face(l, a, b, m, rim, 0, 0, 0.23 * s, 0.23 * shade)
+				face(m, b, c, r, ink, 0.46 * shade, 0.46 * s, 0.06 * s, 0.06 * shade)
+				line(m, b, 1.4, rim, shade, s)
+			}
+			l = a; m = b; r = c; shade = s
 		}
 	}
-	for (let k = 0; k < M; k++) {
-		const p = node(acct(k)), a = bind * (0.65 + p.z / 720)
-		const event = run.find(([j]) => j === k), dt = event ? t - event[1] : -1
-		const charge = dt < 0 ? 0 : Math.exp(-3.2 * dt)
-		for (let j = 1; j < bands[k].length; j++) {
-			const [l, r] = bands[k][j - 1], [b, c] = bands[k][j]
-			face(l, b, c, r, blue, form * 0.09)
-			if (charge > 0.001) face(l, b, c, r, copper, charge * 0.5)
-			line(l, b, 1.6, silver, form * (0.26 + b.z / 1500))
-			line(r, c, 0.8, blue, form * 0.88)
-		}
-		light(p, 62, 62, 0xef4e27, 0.36 * form + charge * 0.6)
-		light(p, 88, 3, 0xffb483, 0.65 * form)
-		const spoke = smooth(0, TRIP, dt) * (1 - smooth(TRIP, TRIP + 0.8, dt))
-		line(p, mid, 7, 0x88b4ff, 0.03 * a, (0.08 + 0.16 * spoke) * a)
-		line(p, mid, 1.6, silver, (0.32 + spoke) * a)
-		if (dt >= 0 && dt < TRIP + 0.18) line(p.clone().lerp(mid, seg(dt - 0.18, 0, TRIP)), tip ?? mid, 6, copper, 0, 0.96)
-	}
-	if (tip) {
-		light(tip, 78, 78, copper, 0.84); light(tip, 12, 12, 0xffffff, 1)
-	}
-	const center = node(U[0])
-	light(center, 158, 158, 0xe44c23, bind * 0.44 + hit * 0.36)
-	light(center, 255 + hit * 160, 4, 0xffbb8a, bind)
-	light(center, 44, 44, copper, bind)
-	// A ring of light settles on the one user. During the demonstration, each arrival throws one more ring.
-	const at = (u, r) => V(Math.cos(u) * r, 0, Math.sin(u) * r).applyQuaternion(tilt).add(center)
-	for (let i = 0; i < 80; i++) {
-		const u = tau * i / 80, alpha = bind * (0.6 + 0.4 * Math.cos(u * 3 - t))
-		line(at(u, 30), at(u + tau / 80, 30), 1.8, 0xffc28f, alpha)
-		line(at(u, 40), at(u, i % 5 ? 43 : 49), 1.1, 0xffb473, alpha * 0.8)
-		if (hit > 0.01) line(at(u, 30 + 230 * (1 - hit)), at(u + tau / 80, 30 + 230 * (1 - hit)), 3, copper, hit)
+	// The spokes meet on the user's one seal.
+	const bind = smooth(1.38, 1.92, t)
+	if (bind) {
+		const center = node(U[0]), ring = u => V(32 * Math.cos(u), 0, 32 * Math.sin(u)).applyQuaternion(tilt).add(center)
+		for (let i = 0; i < Q; i++) line(ring(tau * i / Q), ring(tau * (i + 1) / Q), 1.5, rim, 0.72 * bind)
 	}
 }
 world.page('#s-09', {
-	...NIGHT, relief,
-	outline: (i, u) => shell(tau * u, i * tau / 4),
+	...NIGHT, relief, glow: 0,
 	style: { uPtSize: [17, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.2, 1, 2.1], uLnAlpha: [0.28, 0.6, 0, 0.94], uFog: new THREE.Vector2(1930, 2420), uFogMax: 0.62 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the tree follows only its own frames

@@ -76,55 +76,48 @@ const cam = t => {
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(FAR)), look, fov: FOV, shift: [0, 195] }
 }
 // The same pen cuts four relief traces into graph paper. The outage washes across their common time axis.
-const ink = 0x263e71, jade = 0x048563, red = 0xd13827
-const relief = (t, { line, face, node, light, along }) => {
+const [ink, ok, bad] = etchingInks(PAPER.ln, PAPER.ok, PAPER.bad)
+const relief = (t, { line, face, node, along }) => {
 	if (t <= T0) return
 	const x = Math.min(X1, X0 + (t - T0) * VX), z0 = rowZ(-0.2), z1 = rowZ(3.35)
 	if (x > DOWN[0]) {
 		const until = Math.min(x, DOWN[1]), a = V(DOWN[0], 0, z0), b = V(until, 0, z0)
-		face(a, b, b.clone().setZ(z1), a.clone().setZ(z1), red, 0.19, 0.19, 0.025, 0.025)
-		line(a, b, 2, red, 0.7)
-		for (const p of [a, b]) line(p, p.clone().setZ(z1), 1.4, red, 0.74, 0.24)
+		face(a, b, b.clone().setZ(z1), a.clone().setZ(z1), bad, 0.13, 0.13, 0.015, 0.015)
+		line(a, b, 2, bad, 0.6)
+		for (const p of [a, b]) line(p, p.clone().setZ(z1), 1.2, bad, 0.6, 0.15)
 		for (let u = DOWN[0]; u <= until; u += 12) {
 			const end = Math.min(until, u + 20)
-			line(V(u, 0, z0), V(end, 0, z0 + (end - u) * 0.8), 1.3, red, 0.58)
+			line(V(u, 0, z0), V(end, 0, z0 + (end - u) * 0.8), 1.1, bad, 0.42)
 		}
 	}
 	for (let i = 0; i < 4; i++) {
 		const start = i ? xOf(rows[i - 1].dev) : X0, z = rowZ(i)
 		const end = i === 1 ? Math.min(x, DONE) : x
 		if (start >= end) continue
-		for (let u = Math.ceil(start / 24) * 24; u < end; u += 24) line(V(u, 0, z - 62), V(u, 0, z + 52), 1, ink, 0, u % 120 === 0 ? 0.23 : 0.1)
-		for (const offset of [-40, 30, 50]) line(V(start, 0, z + offset), V(end, 0, z + offset), 1, ink, 0.07)
+		for (let u = Math.ceil(start / 24) * 24; u < end; u += 24) line(V(u, 0, z - 62), V(u, 0, z + 52), 1, ink, 0, u % 120 === 0 ? 0.2 : 0.08)
+		for (const offset of [-40, 30, 50]) line(V(start, 0, z + offset), V(end, 0, z + offset), 1, ink, 0.06)
 	}
 	const depth = p => V(p.x, p.y - 3, p.z + 31)
-	for (const { a, b, cls, flow, on, every } of F.edges) {
-		if (t < on) continue
-		const p = node(a), q = node(b), u = ((t - on) % (every || Infinity)) * flow
-		const tip = u < 1 ? along(p, q, u) : q, end = t - on < 1 / flow ? tip : q
-		const color = cls === 2 ? red : cls === 3 ? jade : ink
+	for (const { a, b, cls, flow, on } of F.edges) {
+		if (t < on || cls === 2) continue
+		const p = node(a), q = node(b), u = (t - on) * flow
+		const end = u < 1 ? along(p, q, u) : q, color = cls === 3 ? ok : ink
 		if (cls === 1 && p.z === q.z) {
 			const shade = 0.2 + Math.max(0, p.y, end.y) * 0.004
 			face(p, end, depth(end), depth(p), color, shade, shade, 0.015, 0.015)
 			line(depth(p), depth(end), 1.25, color, 0.26)
 			line(p, depth(p), 0.85, color, 0.32, 0)
-		} else if (cls !== 2) line(p, end, cls === 3 ? 12 : 7, color, cls === 3 ? 0.26 : 0.1)
-		if (u < 1) light(tip, 36, 36, color, 0.45)
+		} else line(p, end, cls === 3 ? 6 : 5, color, cls === 3 ? 0.28 : 0.08)
 	}
-	// Attempts stop half way up. Only the result on the restored line reaches the conversation.
-	for (const u of TRY) light(V(u + 0.5 * LAG, 0, rowZ(0.5)), 18, 18, red, 0.51 * smooth(0, 0.1, t - when(u)))
-	light(node(done), 48, 48, ink, 0.42 * smooth(0, 0.22, t - when(DONE)))
-	light(node(chat), 74, 74, jade, 0.46 * smooth(0, 0.22, t - when(xOf(chat))))
 	const power = smooth(T0, T0 + 0.2, t) * (1 - smooth(when(X1), when(X1) + 0.3, t))
 	if (power) {
-		const a = V(x, 0, z0), b = V(x, 0, z1), color = x >= DOWN[0] && x < DOWN[1] ? red : ink
-		face(a, b, b.clone().setX(Math.max(X0, x - 91)), a.clone().setX(Math.max(X0, x - 91)), color, 0.17 * power, 0.05 * power, 0, 0)
-		line(a, b, 2, color, 0.72 * power, 0.26 * power)
+		const a = V(x, 0, z0), b = V(x, 0, z1), color = x >= DOWN[0] && x < DOWN[1] ? bad : ink
+		face(a, b, b.clone().setX(Math.max(X0, x - 91)), a.clone().setX(Math.max(X0, x - 91)), color, 0.12 * power, 0.04 * power, 0, 0)
+		line(a, b, 2, color, 0.6 * power, 0.22 * power)
 	}
 }
 world.page(S, {
 	...PAPER, relief,
-	outline: (i, u) => V(X0 + (X1 - X0) * u, 0, rowZ(i)),
 	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [1.4, 2.45, 2.1, 3.6].map(x => x * LENS), uLnAlpha: [0.79, 1, 0.95, 1], uLnDash: [0, 0, 10, 0], uFog: new THREE.Vector2(FAR - 300, FAR + 900), uFogMax: 0.22, uDof: 5 },
 	pose(t, prev) {
 		const c = cam(t)

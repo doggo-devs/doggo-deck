@@ -123,71 +123,62 @@ const cam = t => {
 	const look = V(LOOK, 0, 0)
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(DIST)), look, fov: FOV, shift: SHIFT }
 }
-// Blocks rise from a strip in the order they commit. In flight the same block stretches into a bundle of filaments.
-const ink = 0x192644, steel = 0x364d88, jade = 0x00826b, copper = 0xbb6d30, red = 0xd13827
-const relief = (t, { line, face, node, light }) => {
+// Blocks rise from a strip in the order they commit. In flight the same block stretches into a ribbon between two filaments.
+const [ink, ground, ok, bad] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok, PAPER.bad)
+const relief = (t, { line, face, node }) => {
 	const k0 = K[0], rail = smooth(0.61, 1.5, t)
 	if (!rail) return
 	for (const id of [k0.src0, k0.gw, k0.devA, k0.devB]) {
-		const p = node(id), z = NEAR - rail * (NEAR - FAR), x = p.x
-		face(V(x - 24, 0, z), V(x + 24, 0, z), V(x + 24, 0, NEAR), V(x - 24, 0, NEAR), steel, 0.03 * rail, 0.13 * rail)
-		line(V(x - 24, 0, z), V(x - 24, 0, NEAR), 1.2, ink, 0, 0.5 * rail)
-		light(p, 54, 41, steel, rail * 0.21)
-		if (id === k0.devA) light(p, 72, 60, red, 0.64 * smooth(T.cut, T.cut + 0.1, t) * (1 - smooth(T.back, T.back + 0.15, t)))
+		const x = node(id).x, z = NEAR - rail * (NEAR - FAR)
+		face(V(x - 24, 0, z), V(x + 24, 0, z), V(x + 24, 0, NEAR), V(x - 24, 0, NEAR), ink, 0.015 * rail, 0.06 * rail)
+		line(V(x - 24, 0, z), V(x - 24, 0, NEAR), 1.2, ink, 0, 0.4 * rail)
 	}
-	const cell = (x, k, height, color, strength) => {
+	// shade: how dark the block's faces are, apart from how far it has risen
+	const cell = (x, k, color, strength, shade) => {
 		if (strength <= 0) return
-		const z = Z0 + k * CELL, h = height * strength
+		const z = Z0 + k * CELL, h = TICK * strength, a = strength * shade
 		const p = (dx, dz, y = 0) => V(x + dx, y, z + dz)
 		const l = p(-20, 1, h), r = p(-20, 38, h)
-		face(p(-20, 1), p(-20, 38), r, l, color, 0.88 * strength)
-		face(p(-20, 38), p(20, 38), p(20, 38, h), r, color, 0.55 * strength)
-		face(l, r, p(20, 38, h), p(20, 1, h), color, 0.34 * strength, 0.65 * strength)
-		line(l, r, 1, 0xfffcf8, 0.9 * strength)
+		face(p(-20, 1), p(-20, 38), r, l, color, 0.88 * a)
+		face(p(-20, 38), p(20, 38), p(20, 38, h), r, color, 0.55 * a)
+		face(l, r, p(20, 38, h), p(20, 1, h), color, 0.34 * a, 0.65 * a)
+		line(l, r, 1, ground, 0.9 * strength)
 	}
-	for (let k = 0; k < N; k++) cell(SRC, k, TICK, steel, smooth(0, 0.13, t - T.files - k * PEN))
+	for (let k = 0; k < N; k++) cell(SRC, k, ink, smooth(0, 0.13, t - T.files - k * PEN), 0.55)
 	DEV.forEach((d, i) => {
 		const x = node(k0.parts[i].base[0]).x
 		for (let k = 0; k < WAS; k++) {
 			const progress = smooth(0, 0.13, t - T.files - 0.2 - i * 0.15 - k * PEN)
-			cell(d.x, k, TICK, ink, 0.61 * progress * (1 - smooth(d.swap, d.swap + 0.2, t)))
+			cell(d.x, k, ink, 0.61 * progress * (1 - smooth(d.swap, d.swap + 0.2, t)), 0.5)
 		}
 		for (let k = 0; k < N; k++) {
 			const kept = smooth(0, 0.16, t - count(i, k))
 			let arrived = smooth(0, 0.12, t - land(i, k))
 			if (i === 0 && k >= KEPT && k < LANDED) arrived += smooth(0, 0.12, t - leave1(k) - FLY) * (1 - smooth(T.cut, T.cut + 0.12, t))
-			cell(x, k, TICK, jade, 0.41 * arrived + 0.59 * kept)
+			cell(x, k, ok, 0.41 * arrived + 0.59 * kept, 0.8)
 		}
 	})
 	for (const { p, start, steps, off } of k0.flights) {
 		if (t < start || t > off + 0.12) continue
 		const fade = 1 - smooth(off, off + 0.12, t), head = Math.min(steps, (t - start) / STEP)
-		const color = node(p[0]).x < 0 ? copper : jade
+		const side = (q, s) => q.clone().add(V(0, 0, 0.4 * CELL * s))
 		let a = node(p[0])
 		for (let j = 0; j < head; j++) {
 			const b = node(p[j]).lerp(node(p[j + 1]), Math.min(1, head - j))
 			const alpha = fade * (1 - (head - j) / (ARC + 2))
-			line(a, b, 13, color, 0.27 * alpha)
-			for (const s of [-1, 1]) {
-				const side = q => q.clone().add(V(0, 3 * s, 9 * s))
-				line(side(a), side(b), 1.4, color, 0.91 * alpha)
-			}
+			face(side(a, -1), side(b, -1), side(b, 1), side(a, 1), ink, 0.34 * alpha)
+			for (const s of [-1, 1]) line(side(a, s), side(b, s), 1.2, ink, 0.7 * alpha)
 			a = b
 		}
-		light(a, 27, 27, color, 0.53 * fade)
 	}
 	const down = smooth(T.cut, T.cut + 0.27, t) * (1 - smooth(DEV[0].swap, DEV[0].swap + 0.13, t))
 	if (down) {
-		const p = node(k0.parts[0].base[KEPT]), end = p.clone().lerp(node(k0.cut), down)
-		line(p, end, 16, red, 0.44 * down, 0)
-		line(p, end, 3, red, down)
-		light(p, 48, 48, red, 0.48 * down)
-		light(end, 19, 19, red, 0.74 * down)
+		const p = node(k0.parts[0].base[KEPT])
+		line(p, p.clone().lerp(node(k0.cut), down), 3, bad, down)
 	}
 }
 world.page(S, {
 	...PAPER, relief,
-	outline: (i, u) => V([SRC, 0, DEV[0].x, DEV[1].x][i], 0, FAR + u * (NEAR - FAR)),
 	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 1.8, 1.2, 2.0].map(x => x * LENS), uLnAlpha: [0.6, 0.9, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 5], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
 	pose(t, prev) {
 		const c = cam(t)

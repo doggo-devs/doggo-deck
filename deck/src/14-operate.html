@@ -133,99 +133,85 @@ const third = line(2, 270)
 F.link(...third, 3, 1 / 0.28, { on: T.edit + 0.05, off: press + 0.1 }); F.link(...third, 1, 0, { on: T.edit + 0.33 }); F.link(...script[3], 3, 0, { on: press, off: more + 0.05 })
 // afterwards the script runs again now and then: a question and an input to each device
 for (const [i, to] of [boxEnd, ...phones.map(p => p.entry)].entries()) dot(agent, to, ask(to, T.idle + 0.07 * i, EVERY) + 0.05, EVERY)
+// the computer's layers: the windows at D and the controls at 2D lie on the desktop until the turn, then stand apart with it; the phones, the agent and the dialog keep their depths
+const LIFT = Array.from({ length: F.n }, (_, i) => [i, F.pos[i * 3 + 2]]).filter(([, z]) => z === D || z === 2 * D)
 seal(F)
+const apart = t => smooth(T.turn, T.turn + 1.2, t)
+let lifted = 1
+const lift = t => {
+	const k = apart(t)
+	if (k === lifted) return
+	for (const [i, z] of LIFT) F.pos[i * 3 + 2] = z * k
+	restage(F); lifted = k
+}
 const S = '#s-14', mark = { me, pc, phone: phones[1].dev, desk: desk[25], win: winA[12], ctl: box[8], agent, script: agent, pass: boxEnd, stop: dlg[0] }
 for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
 
 // face on until the screens are drawn and have stood a moment; then it turns to the side: the computer's layers stand apart in depth and the phones move off by their own depths. A long lens keeps the near things from growing larger than the desktop; the fog lies between the layers, so the desktop is the faintest and the controls the clearest
 const FOV = 16, FAR = 540 / Math.tan((FOV / 2) * RAD), LENS = FAR / REF
 const cam = t => {
-	const u = seg(t, T.turn, T.turn + 1.2), e = u * u * (3 - 2 * u), az = -0.62 * e - 0.003 * drift(t), el = 0.16 * e
+	const e = apart(t), az = -0.62 * e - 0.003 * drift(t), el = 0.16 * e
 	const look = V(0, 0, 0)
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(FAR / 0.84)), look, fov: FOV, shift: [-340 - 60 * e, -250] }
 }
-// Exploded screen layers. Every read sweeps its own screen. The modal intercepts just the desktop beam.
-const indigo = 0x6381fc, blue = 0x87ceff, ice = 0xd5edff, amber = 0xff9f50, mint = 0x6ce1c3
-const relief = (t, { line, face, node, light, pulses }) => {
-	const appear = smooth(0.85, 1.65, t), split = smooth(T.turn, T.turn + 1.2, t), pop = smooth(T.pop, T.pop + 0.53, t) * (1 - smooth(T.shut, T.shut + 0.12, t))
+// The controls stand off the glass. Their side faces stretch back to the window.
+const ln = '#91a5e3', [ink, rim, amber, green] = etchingInks(ln, NIGHT.pt, NIGHT.warn, NIGHT.ok)
+const relief = (t, { line, face, node }) => {
+	const appear = smooth(0.85, 1.65, t), split = apart(t)
 	if (!appear) return
 	const layer = ({ cx, cy, w, h }, z, color, strength, bar = 0) => {
 		const at = (u, v) => V(cx + w * (u - 0.5), cy + h * (0.5 - v), z)
-		if (strength) {
-			const a = at(0, 0), b = at(1, 0), c = at(1, 1), d = at(0, 1)
-			face(a, b, c, d, color, 0.1 * strength, 0.44 * strength, 0.22 * strength, 0.13 * strength)
-			face(a, d, d.clone().setZ(z - 9), a.clone().setZ(z - 9), color, 0.43 * strength)
-			if (bar) face(a, b, at(1, bar / h), at(0, bar / h), color, 0.28 * strength, 0.07 * strength)
-			line(a, b, 3, ice, 0.17 * strength, 0.66 * strength)
-			line(b, c, 2, color, 0.9 * strength, 0.3 * strength)
-			line(c, d, 4, color, 0.08 * strength, 0.42 * strength)
-			light(b, 61, 61, color, 0.34 * strength)
-		}
+		const a = at(0, 0), b = at(1, 0), c = at(1, 1), d = at(0, 1)
+		// A diagonal reflection moves across the glass as the camera turns.
+		const x = 0.36 + 0.52 * split, y = x - Math.min(0.35, 0.32 * h / w)
+		const p = at(x, 0), q = at(y, 1)
+		face(a, p, q, d, color, 0.05 * strength, 0.26 * strength, 0.13 * strength, 0.04 * strength)
+		face(p, b, c, q, color, 0.18 * strength, 0.08 * strength, 0.04 * strength, 0.11 * strength)
+		face(a, d, d.clone().setZ(z - 9), a.clone().setZ(z - 9), color, 0.38 * strength, 0.1 * strength)
+		if (bar) face(a, b, at(1, bar / h), at(0, bar / h), color, 0.2 * strength, 0.04 * strength)
+		line(a, b, 1.6, rim, 0.12 * strength, 0.6 * strength)
 		return at
 	}
-	const scan = (at, start, color) => {
-		const v = seg(t, start + HOP, start + 2 * HOP)
+	const scan = (at, start) => {
+		const v = smooth(start + HOP, start + 2 * HOP, t)
 		if (!v || v === 1) return
 		const pulse = Math.sin(Math.PI * v), a = at(0, v), b = at(1, v), tail = Math.max(0, v - 0.45)
-		face(a, b, at(1, tail), at(0, tail), color, 0.47 * pulse, 0.47 * pulse, 0, 0)
-		line(a, b, 3, ice, pulse)
+		face(a, b, at(1, tail), at(0, tail), rim, 0.21 * pulse, 0.21 * pulse, 0, 0)
+		line(a, b, 1.5, rim, pulse)
 	}
-	light(V(115, 0, 0), 783, 446, 0x243b84, 0.48 * appear)
-	const desktop = layer(DESK, 0, indigo, 0.67 * appear)
-	for (let i = 0; i < 32; i++) for (let j = 0; j < 17; j++) light(desktop((i + 0.5) / 32, (j + 0.5) / 18), 1.75, 1.75, ice, 0.32 * appear)
-	layer(B, D, indigo, 0.79 * appear, 34)
-	const front = layer(A, D, blue, appear, 34)
+	layer(DESK, 0, ink, 0.6 * appear)
+	layer(B, D * split, ink, 0.75 * appear, 34)
+	const front = layer(A, D * split, ink, appear, 34)
 	for (const rect of [BOX, { ...BOX, cy: BOX.cy - 70 }, BTN]) {
-		const z = rect === BTN ? node(btnMid).z : 2 * D
-		const at = layer(rect, z, ice, appear * 0.82)
+		const at = layer(rect, rect === BTN ? node(btnMid).z : 2 * D * split, rim, appear)
 		for (const s of [0, 1]) {
 			const a = at(s, 0), b = at(s, 1)
-			face(a, b, b.clone().setZ(D), a.clone().setZ(D), blue, 0.12 * split, 0.12 * split, 0, 0)
-			line(a, a.clone().setZ(D), 1.1, blue, 0.65 * split, 0)
+			face(a, b, b.clone().setZ(D * split), a.clone().setZ(D * split), ink, 0.12 * split, 0.12 * split, 0, 0)
+			line(a, a.clone().setZ(D * split), 1.1, ink, 0.65 * split, 0)
 		}
 	}
-	for (const start of [T.step[0], T.step[1], T.shut, press + 0.02]) scan(front, start, blue)
+	for (const start of [T.step[0], T.step[1], T.shut, press + 0.02]) scan(front, start)
 	phones.forEach((phone, i) => {
-		const at = layer(phone, phone.z, blue, appear)
+		const at = layer(phone, phone.z, ink, appear)
 		T.step.forEach((start, k) => {
 			const read = start + 0.07 * (i + 1), tap = read + 3 * HOP + 0.05, p = node(phone.rows[k])
-			scan(at, read, mint)
-			const done = smooth(tap, tap + 0.15, t), power = done * (1 - smooth(tap + 0.18, tap + 0.61, t))
-			line(p, p.clone().add(V(100, 0, 0)), 22, mint, 0.23 * done + 0.5 * power, 0)
-			light(p, 43, 43, mint, 0.39 * done + 0.6 * power)
+			scan(at, read)
+			line(p, p.clone().add(V(100, 0, 0)), 15, green, 0.38 * smooth(tap, tap + 0.15, t), 0)
 		})
 	})
+	const pop = smooth(T.pop, T.pop + 0.53, t) * (1 - smooth(T.shut, T.shut + 0.12, t))
 	if (pop) {
-		const at = layer(DLG, Z, amber, 1.55 * pop, 28)
+		scan(layer(DLG, Z, amber, pop, 28), T.again)
 		layer(OK, node(okMid).z, amber, pop * smooth(T.pop + 0.45, T.pop + 0.82, t))
-		const blocked = smooth(T.step[2], T.step[2] + NEAR, t)
-		light(node(stop), 101, 101, amber, 0.66 * pop * blocked)
-		line(node(agent), node(stop), 7, amber, 0, 0.38 * pop * blocked)
-		scan(at, T.again, amber)
+		const missed = smooth(T.step[2] + NEAR * 2, T.step[2] + 0.5, t) * (1 - smooth(T.edit, T.edit + 0.12, t))
+		line(node(script[2][0]), node(script[2][1]), 15, amber, missed * 0.45, 0)
 	}
-	const ready = smooth(T.agent, T.agent + 0.38, t)
-	if (!ready) return
-	light(AG, 249, 218, indigo, 0.34 * ready); light(AG, 114, 3, ice, ready)
-	script.forEach(([a, b], k) => {
-		const at = T.step[k], lit = smooth(at, at + 0.14, t) * (1 - smooth(at + 0.65, at + 0.86, t))
-		const missed = k === 2 ? smooth(at + NEAR * 2, at + 0.5, t) * (1 - smooth(T.edit, T.edit + 0.12, t)) : 0
-		if (lit) line(node(a), node(b), 21, blue, lit * (1 - missed) * 0.56, 0)
-		if (missed) line(node(a), node(b), 21, amber, missed * 0.56, 0)
-	})
-	pulses(F, t, (p, { a, b }, from, u) => {
-		const color = pop && (a === stop || b === stop) ? amber : blue
-		line(from, p, 5, color, 0, 0.95 * (1 - smooth(0.7, 1, u)))
-		light(p, 52, 52, color, 0.66)
-	})
 }
 world.page(S, {
-	...NIGHT, relief, ln: '#91a5e3',
-	outline: (i, u) => {
-		const { cx, cy, w, h, z = i * D } = [DESK, A, ...phones][i]
-		return V(cx - w / 2, cy + h * (0.5 - u), z)
-	},
+	...NIGHT, relief, ln, glow: 0,
 	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [1.1, 1.75, 1.5, 2.2].map(x => x * LENS), uLnAlpha: [0.9, 1, 0.9, 1], uLnDot: [4, 4, 4, 4], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(3900, 4700), uFogMax: 0.3 },
 	pose(t, prev) {
+		lift(t)
 		const c = cam(t), g = seg(t, 0.45, 1.6)
 		if (!prev) return { A: F, gA: g, cam: c }
 		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }

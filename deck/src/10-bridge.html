@@ -105,25 +105,25 @@ for (const el of document.querySelectorAll(`${S} .lab`)) {
 	if (typeof m === 'string') { el.dataset.edge = m; el.dataset.at = 0.5 } else el.dataset.node = m
 }
 
-// Twin fluted walls rise from the paper. Only the two ribs at the approved crossing part.
-const ink = 0x182444, glass = 0x45649a, jade = 0x007752, white = 0xfffefa
+// Twin fluted walls rise from the paper, in the page's ink. Only the two ribs at the approved crossing part.
+const [ink, ground, ok] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok)
 const relief = (t, { line, face, light, node, pulses }) => {
 	const grow = smooth(0.78, 1.93, t), open = smooth(T.pick, T.open, t), raised = smooth(T.card, T.card + 0.59, t)
 	if (!grow) return
-	for (const { c, phase, laps, seat } of [B, A]) {
+	for (const { c, phase, laps } of [B, A]) {
 		const steps = 144, arc = Math.PI * 2 / steps
 		const at = (u, r, h = 0) => on(c, r, phase + u).setY(h)
 		const lit = laps.map(([start, dur, cycle]) => ((t - start) % (cycle || Infinity)) / dur).filter(p => p > 0 && p < 1)
-		light(c.clone().setY(-42), c === CA ? 465 : 367, c === CA ? 326 : 206, ink, grow * 0.34)
+		light(c.clone().setY(-42), c === CA ? 400 : 316, c === CA ? 280 : 178, ink, grow * 0.16)
 		for (let i = 0; i < steps; i++) {
 			const u = arc * i, v = u + arc, p = at(u, WALL), q = at(v, WALL)
-			face(p, q, at(v, WALL + 75, -16), at(u, WALL + 75, -16), ink, 0.2 * grow, 0.2 * grow, 0, 0)
-			face(c, c, q, p, white, grow, grow, 0.55 * grow, 0.55 * grow)
-			face(at(u, TABLE + 17), at(v, TABLE + 17), at(v, TABLE - 16), at(u, TABLE - 16), glass, 0.07 * grow)
-			line(at(u, TABLE - 45), at(u, TABLE - (i % 6 ? 36 : 24)), 1.4, glass, 0.47 * grow)
+			face(p, q, at(v, WALL + 75, -16), at(u, WALL + 75, -16), ink, 0.13 * grow, 0.13 * grow, 0, 0)
+			face(c, c, q, p, ground, grow)
+			face(at(u, TABLE + 17), at(v, TABLE + 17), at(v, TABLE - 16), at(u, TABLE - 16), ink, 0.035 * grow)
+			line(at(u, TABLE - 45), at(u, TABLE - (i % 6 ? 36 : 24)), 1.2, ink, 0.26 * grow)
 			for (const head of lit) {
 				const power = Math.max(0, 1 - (head - i / steps) * 5)
-				if (i / steps <= head && power) line(at(u, TABLE), at(v, TABLE), 5, glass, power * grow)
+				if (i / steps <= head && power) line(at(u, TABLE), at(v, TABLE), 3, ink, 0.42 * power * grow)
 			}
 		}
 		// Cut the near wall on a rake to keep the cylinder clear of both labels.
@@ -135,39 +135,34 @@ const relief = (t, { line, face, light, node, pulses }) => {
 			if (!h && !g) continue
 			const a = at(u, WALL, h * (rise(u) - 1)), b = at(v, WALL, g * (rise(v) - 1))
 			const l = at(u, WALL, h * rise(u)), r = at(v, WALL, g * rise(v))
-			const shine = Math.cos(phase + u + (1 - grow) * 2) ** 6
-			face(a, b, r, l, glass, 0.07, 0.07, 0.24 + 0.28 * shine, 0.24 + 0.28 * shine)
-			line(a, l, i % 4 ? 1 : 2, ink, 0.08, 0.34)
+			const shade = Math.cos(phase + u + (1 - grow) * 2) ** 6
+			face(a, b, r, l, ink, 0.03, 0.03, 0.1 + 0.12 * shade, 0.1 + 0.12 * shade)
+			line(a, l, i % 4 ? 1 : 2, ink, 0.06, 0.26)
 			line(l, r, 2.2, ink, 0.76)
-			line(a, b, 1.3, ink, 0.56)
-			line(at(u, WALL - 14, l.y), at(v, WALL - 14, r.y), 1.1, glass, 0.56)
-			if (i === 0 || i === -1) line(i ? b : a, i ? r : l, 4, jade, open)
+			line(a, b, 1.3, ink, 0.5)
+			line(at(u, WALL - 14, l.y), at(v, WALL - 14, r.y), 1.1, ink, 0.24)
+			if (i === 0 || i === -1) line(i ? b : a, i ? r : l, 4, ok, open)
 		}
-		for (const s of seat) light(node(s), 37, 37, people.includes(s) ? 0xd6432a : glass, 0.28 * grow)
 	}
 	// Paper cantilever at the mid-point. Its accepted slot fills from the owner's end of the line.
 	if (raised) {
 		const p = card.p, shadow = (x, y) => p(x, y).addScaledVector(up, -14 * k).addScaledVector(right, 7 * k)
-		face(shadow(0, 0), shadow(1, 0), shadow(1, 1), shadow(0, 1), ink, 0.07 * raised, 0.15 * raised)
-		face(p(0, 0), p(1, 0), p(1, 1), p(0, 1), white, 0.99 * raised, 0.84 * raised)
+		face(shadow(0, 0), shadow(1, 0), shadow(1, 1), shadow(0, 1), ink, 0.05 * raised, 0.11 * raised)
+		face(p(0, 0), p(1, 0), p(1, 1), p(0, 1), ground, raised)
 		const left = PAD, top = OPT[0], edge = PAD + open * (1 - 2 * PAD)
-		face(p(left, top), p(edge, top), p(edge, top + OH), p(left, top + OH), jade, 0.18)
+		face(p(left, top), p(edge, top), p(edge, top + OH), p(left, top + OH), ok, 0.14)
 	}
 	for (let i = 0; i < 5; i++) {
-		if (i === 2) continue
+		if (i === 2 || !open) continue
 		const a = node(path[i]), b = node(path[i + 1]), end = a.clone().lerp(b, seg(t - T.open + SPAN[3], SPAN[i], SPAN[i + 1]))
-		if (open) { line(a, end, 14, jade, 0.14 * open); line(a, end, 5, jade, 0.42 * open) }
+		line(a, end, 5, ok, 0.3 * open)
 	}
 	pulses(F, t, (tip, { a, b }, from) => {
-		const crossing = path.includes(a) && path.includes(b), color = crossing && open ? jade : glass
-		if (crossing) line(from, tip, 11, color, 0, 0.66)
-		const size = crossing ? 43 : 24
-		light(tip, size, size, color, grow * 0.59)
+		if (path.includes(a) && path.includes(b)) line(from, tip, 5, open ? ok : ink, 0, 0.4)
 	})
 }
 world.page(S, {
 	...PAPER, relief,
-	outline: (i, u) => on(i < 2 ? CB : CA, i % 2 ? TABLE : WALL, u * 2 * Math.PI),
 	style: { uPtSize: [22, 17, 12, 9, 5, 15], uLnWidth: [1.2, 1.7, 1.0, 2.5], uLnAlpha: [0.7, 0.95, 0, 1], uLnDash: [0, 0, 0, 0], uLnDot: [3, 3, 5, 5], uDof: 5, uFog: new THREE.Vector2(2400, 4600), uFogMax: 0.36 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.4, 2.1)
