@@ -4,6 +4,8 @@
 
 工程版介绍协作、设备和权限设计。案例中的人物、对话和报价是演示内容。放映不需要连接 doggo 网关。
 
+[在线放映工程版](https://doggo-devs.github.io/doggo-deck/)。每次推送 `main` 后，GitHub Actions 用 `pack.ts` 打包单文件 HTML 并重新发布。
+
 本仓库按 Apache-2.0 授权，见 `LICENSE`。字体、Three.js 和图标保留各自的许可，见 `THIRD_PARTY_NOTICES.md`。
 
 ## 本地预览
