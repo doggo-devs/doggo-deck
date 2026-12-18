@@ -68,8 +68,10 @@ const temp = (top, at, t, work, size = 1) => {
 	return { w, t, back: t + DROP + work }
 }
 // its thread, its report and its withdrawal; the answer is the second at which the report reaches `top`
-const hang = (top, { w, t, back }) => {
+const threads = [], cords = []
+const hang = (top, { w, t, back }, color) => {
 	const gone = back + DROP + 0.45
+	threads.push({ top, w, t, back, gone, color })
 	F.when(w, { on: t + DROP - 0.06, off: gone })
 	thread(top, w, t, gone, push.get(top))
 	F.link(w, top, 2, 1 / DROP, { on: back, off: 0 })
@@ -83,6 +85,7 @@ const mark = { u1: people[0], u2: people[1], knot: K([1, 0]) }
 // node.crew, if given, gets each of the knot's own threads: when it sets out and when its report is back at the knot
 // job: { heavy: the cord stays heavy while the knot owes an answer, n: the place in WORK, scale: how long the work takes }
 const run = (from, node, t, job, depth = 0) => {
+	if (!depth) job.color = [0xffb565, 0x6ff5e7, 0xb19aff][people.indexOf(from)]
 	const k = K(node.at), got = t + HOP, p = P(k), side = odd(...node.at) ? 1 : -1
 	let done = got + (node.n ? 0 : 0.25)
 	for (let i = 0; i < node.n; i++) {
@@ -91,14 +94,15 @@ const run = (from, node, t, job, depth = 0) => {
 		// it can let down its own, and waits for them
 		if (node.deep === i) for (let j = 0; j < 3; j++) {
 			const sub = temp(me.w, V(at.x + (j - 1) * 30, at.y - 70 - (j % 2) * 20, at.z), me.t + DROP + 0.2 + j * 0.14, WORK[job.n++ % WORK.length] * 0.5, 0.7)
-			me.back = Math.max(me.back, hang(me.w, sub) + 0.2)
+			me.back = Math.max(me.back, hang(me.w, sub, job.color) + 0.2)
 		}
-		const back = hang(k, me)
+		const back = hang(k, me, job.color)
 		done = Math.max(done, back); node.crew?.push({ on: me.t, back })
 		if (node.mark === i) mark.temp = me.w
 	}
 	node.kids?.forEach((kid, j) => { done = Math.max(done, run(k, kid, got + 0.15 + j * 0.22, job, depth + 1)) })
 	const back = done + 0.15
+	cords.push({ from, k, got, back, color: job.color })
 	F.link(from, k, job.heavy ? 3 : people.includes(from) ? 1 : 0, 1 / HOP, { on: t, off: job.heavy ? back + HOP : 0 })
 	F.link(k, from, people.includes(from) ? 1 : 0, 1 / HOP, { on: back, off: 0 })
 	return back + HOP
@@ -165,8 +169,56 @@ const cam = t => {
 	const look = V()
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d)), look, fov: 42, shift: [400, -97] }
 }
+
+// Loom: each cell of the canopy catches the colour of the job on its rim. Below it the light splits into threads.
+const cells = []
+for (let i = 0; i < NI; i++) for (let k = 0; k < NK - 1; k++) if (odd(i, k)) {
+	const ids = [[i, k], [i + 1, k], [i + 1, k + 1], [i + 1, k + 2], [i, k + 2], [i, k + 1]].map(K)
+	const on = .3 + 1.9 * (.1 + .6 * Math.max(...ids.map(id => F.delay[id])))
+	cells.push({ ids, on, hits: cords.filter(c => ids.includes(c.k)) })
+}
+const loom = (p, t) => {
+	const ice = 0x85caff, opening = smooth(.45, 1.8, t)
+	p.glow(V(1350, 475), 965, 680, 0x213f65, opening * .82)
+	for (const { ids, on, hits } of cells) {
+		const k = smooth(on, on + .4, t)
+		if (k === 0) continue
+		const corners = ids.map(p.node), mid = corners.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / 6)
+		const depth = smooth(100, 670, mid.y), active = hits.filter(c => t >= c.got && t < c.back + HOP)
+		const impulse = c => smooth(0, .28, t - c.got) * smooth(0, .34, c.back + HOP - t)
+		const tension = 28 * (1 + depth) + 24 * Math.max(0, ...active.map(impulse))
+		for (let j = 0; j < 6; j++) {
+			const a = corners[j], b = corners[(j + 1) % 6], hot = active.filter(c => ids[j] === c.k || ids[(j + 1) % 6] === c.k)
+			const v = k * (.16 + .26 * depth) * (j < 3 ? 1 : .55)
+			p.face(mid, a, b, 0x5e88d8, 0, v * .55, v * .84)
+			for (let i = 0; i < 13; i++) {
+				const q = (i / 13) ** 1.4, dy = q * (1 - q) * tension
+				const x = a.clone().lerp(mid, q), y = b.clone().lerp(mid, q)
+				x.y += dy; y.y += dy
+				p.stroke(x, y, i ? 1 : 2, ice, v * (1 - q) ** 2, v * .1)
+				for (const c of hot) p.stroke(x, y, 1.4, c.color, impulse(c) * (.13 + .46 * Math.cos(q * 5 - (t - c.got) * 3) ** 2) * (1 - q))
+			}
+		}
+	}
+	for (const { from, k, got, back, color } of cords) {
+		const light = smooth(got - .09, got + .16, t) * smooth(0, .2, back + HOP - t)
+		if (!light) continue
+		const a = p.node(k)
+		p.stroke(p.node(from), a, 7, color, .09 * light, .62 * light)
+		p.glow(a, 95, 80, color, .53 * light); p.ring(a, 15, 2, color, light)
+	}
+	for (const { top, w, t: start, back, gone, color } of threads) {
+		if (t < start || t > gone + PULL) continue
+		const a = p.node(top), b = p.node(w), reach = seg(t, start, start + DROP) * (1 - seg(t, gone, gone + PULL))
+		const light = smooth(0, .18, t - start - DROP) * smooth(0, .18, gone + .12 - t)
+		p.stroke(a, a.clone().lerp(b, reach), 2, color, .16, .95)
+		p.glow(b, 23, 60, color, .45 * light); p.glow(b, 11, 11, 0xfff9d5, .5 * light)
+		if (t >= back && t < back + DROP) p.flare(b.clone().lerp(a, (t - back) / DROP), 38, color, Math.sin(Math.PI * (t - back) / DROP))
+	}
+	p.pulses(F, (a, e) => { if (e.cls !== 2) p.flare(a, 65, 0xfff3cf, 1) })
+}
 world.page(S, {
-	...NIGHT,
+	...NIGHT, silk: loom, pt: '#d8e6ff', ln: '#90bbf8',
 	style: { uPtSize: [24, 16, 16, 9, 5, 12], uLnWidth: [0.8, 1.2, 0.9, 1.9], uLnAlpha: [0.42, 0.8, 0.6, 1], uLnDash: [0, 0, 0, 0], uLnDot: [3, 5, 2.6, 3.4], uFog: new THREE.Vector2(1900, 3300), uFogMax: 0.8, uDof: 5 },
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ui(t)

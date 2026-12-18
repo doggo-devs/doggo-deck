@@ -77,7 +77,7 @@ const make = th => {
 			F.when(ids[0], { on: T.chk[k] + 0.4 })
 			return ids
 		})
-		return { dev, cert: checks[2] }
+		return { dev, cert: checks[2], checks, rim }
 	}
 	const ber = side(-1), sha = side(1, true), [expired, fresh] = sha.cert
 	// 1 the member asks; the agent runs the same three checks at both ends; Shanghai's certificate is expired, a pale dot, and the beam tips
@@ -97,7 +97,7 @@ const make = th => {
 	F.when(next, { on: T.rec + 0.3 })
 	// after that the same checks go out to both ends and come back, once a lap
 	for (const { dev } of [ber, sha]) { trip([agent, dev], T.rec + 2.6, T.rec + 2.95, { every: LAP }); trip([dev, agent], T.rec + 3.05, T.rec + 3.4, { every: LAP }) }
-	return { F, me, agent, next, rec, ber: ber.dev, sha: sha.dev, cert: fresh }
+	return { F, me, agent, next, rec, ber: ber.dev, sha: sha.dev, cert: fresh, pans: [ber, sha] }
 }
 const K = [-TOP, 0, TOP].map(make), k0 = K[1]
 for (const k of K) { k.F.edges = k0.F.edges; seal(k.F) }
@@ -128,8 +128,71 @@ const ui = t => {
 	st.classList.toggle('run', run)
 	st.innerHTML = run ? `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:${String(Math.floor(Math.max(0, t - T.chk[0]) * RATE)).padStart(2, '0')}` : `${Math.floor((T.tip - T.chk[0]) * RATE)} 秒`
 }
+// A graduated brass sector fixed to the post reads the angle of the beam. The three tests light up in both pans in lockstep.
+function etch({ pin, pt, tri, quad, line, mix, glow, arc }, t) {
+	if (t < .67) return
+	const pivot = pin(k0.agent), foot = pin(k0.rec), rise = smooth(.67, 1.3, t)
+	const ink = 0x182446, gilt = 0xb57631, steel = 0x526fa1, bad = 0xcb3024, pass = 0x00815c
+	const right = pin(k0.sha), angle = Math.atan2(pivot.y - right.y, right.x - pivot.x)
+	const tilted = smooth(T.tip, T.tip + .3, t) * (1 - smooth(T.swap - .1, T.swap + .1, t))
+	const matched = smooth(T.swap, T.swap + .4, t)
+	const dial = (r, a) => pt(pivot.x + r * Math.sin(a), pivot.y + r * Math.cos(a))
+	const shift = (p, x, y) => pt(p.x + x, p.y + y)
+	glow(foot, 418, ink, .18 * rise, 50)
+	arc(foot, 76, gilt, 1.5, rise, 17)
+	tri(pivot, shift(foot, -38, 0), foot, ink, .28 * rise, .65 * rise, rise)
+	tri(pivot, shift(foot, 38, 0), foot, steel, .08 * rise, .32 * rise, .54 * rise)
+	const reach = 1.12 * rise
+	if (reach) {
+		for (const r of [142, 175, 182]) arc(pivot, r, r === 175 ? gilt : ink, r === 175 ? 3 : 1, .61 * rise, r, Math.PI / 2 - reach, Math.PI / 2 + reach)
+		for (let i = -36; i < 36; i++) {
+			const u = i * 1.12 / 36, v = u + 1.12 / 36
+			if (Math.abs(u) > reach) continue
+			quad(dial(142, u), dial(142, v), dial(175, v), dial(175, u), gilt, .01, .3 * rise)
+			line(dial(i % 6 ? 159 : 144, u), dial(172, u), ink, i % 6 ? .8 : 2, rise * .75)
+		}
+		const needle = dial(177, angle * 3), status = t >= T.swap ? pass : tilted ? bad : gilt
+		line(dial(72, angle * 3), needle, status, 3.4, rise * .24, rise)
+		tri(dial(154, angle * 3 - .045), dial(154, angle * 3 + .045), needle, status, rise)
+		glow(needle, 54, status, .34 * rise)
+	}
+	for (const [j, { dev, rim, checks }] of k0.pans.entries()) {
+		const end = pin(dev), pan = pin(checks[1][0]), hue = j ? (t < T.swap ? bad : pass) : steel
+		const metal = j ? .46 * tilted + .24 * matched : 0
+		// A tapered beam with two ruled faces; light runs along its top while the certificate crosses.
+		tri(end, pivot, shift(pivot, 0, -16), gilt, .92 * rise, .42 * rise, .87 * rise)
+		tri(end, pivot, shift(pivot, 0, 10), ink, rise, .84 * rise, .45 * rise)
+		line(shift(end, 0, -4), shift(pivot, 0, -21), ink, .9, .8 * rise)
+		const r = rim.map(pin), n = r.length
+		glow(pt(pan.x, foot.y), 153, ink, .2 * rise, 26)
+		for (let i = 0; i < n; i++) {
+			const a = r[i], b = r[(i + 1) % n]
+			tri(end, a, b, steel, 0, rise * .17, rise * .04)
+			if (metal) tri(end, a, b, hue, 0, metal, 0)
+			tri(pan, a, b, steel, rise * .01, rise * .35, rise * .35)
+			quad(a, b, shift(b, 0, 9), shift(a, 0, 9), i < n / 4 || i >= 3 * n / 4 ? steel : gilt, .9 * rise, .32 * rise)
+		}
+		checks.forEach(([id], k) => {
+			const p = pin(id), checked = smooth(T.chk[k] + .375, T.chk[k] + .6, t), cert = j && k === 2
+			const color = cert ? hue : steel, h = checked * (cert ? 59 - 44 * tilted : 59)
+			glow(p, 43, color, .38 * checked, 19)
+			line(p, shift(p, 0, -h), color, 18, .52 * checked, 0)
+			for (let q = 1; q <= 5; q++) line(shift(p, -8, -h * q / 5), shift(p, 8, -h * q / 5), color, 1.1, checked * .46)
+			if (cert && checked) arc(p, 15, hue, 2, checked, 10)
+		})
+	}
+	glow(pivot, 53, 0xfff7dc, rise); arc(pivot, 20, gilt, 3, rise)
+	if (t > T.go && t < T.swap) {
+		const p = mix(pin(k0.ber), right, seg(t, T.go + .17, T.swap - .17))
+		glow(p, 164, 0xffce6e, smooth(T.go, T.go + .2, t) * (1 - smooth(T.swap - .2, T.swap, t)), 18)
+	}
+	if (t > T.rec) {
+		const k = smooth(T.rec, T.shot + .4, t)
+		arc(foot, 96 + 240 * k, gilt, 2, (1 - k) ** 2, 20 + 36 * k)
+	}
+}
 world.page(S, {
-	...PAPER,
+	...PAPER, etch,
 	style: { uPtSize: [26, 20, 12, 12, 6, 12], uLnWidth: [1.0, 1.7, 1.2, 1.8], uLnAlpha: [0.5, 0.9, 0.85, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2700, 4200), uFogMax: 0.4 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames

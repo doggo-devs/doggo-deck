@@ -97,7 +97,8 @@ const LINE = 0.3, reach = T.look + 0.1 + LINE, FRAME = 0.7, RULE = 0.2
 F.link(lit, foot, 1, 0, { on: reach - LINE, pace: 1 / LINE })
 // one pen draws the frame from the foot, up past the header's corner first; then each rule, the top of a row, ends as its row's words come
 card.path([[0, FOOT], [0, 0], [1, 0], [1, 1], [0, 1]], 1, { on: reach, speed: (2 * (W + H)) / FRAME, close: true })
-rows.forEach((p, k) => card.line(0, FOOT + (k * ROW) / H, 1, FOOT + (k * ROW) / H, 0, { on: parseFloat(p.style.getPropertyValue('--at')) / 1000 - RULE, speed: W / RULE }))
+const stamps = rows.map(p => parseFloat(p.style.getPropertyValue('--at')) / 1000)
+stamps.forEach((at, k) => card.line(0, FOOT + (k * ROW) / H, 1, FOOT + (k * ROW) / H, 0, { on: at - RULE, speed: W / RULE }))
 // a row types out from its own second
 for (const p of rows) p.querySelectorAll('.ch').forEach((ch, i) => ch.style.setProperty('--i', i))
 const PAD = 24 / W, mark = { admin, foot: near.dots[0], warn: near.line[1], cap: near.cap[4], head: card.bend(PAD, 16 / H), rec: card.bend(PAD, FOOT) }
@@ -105,7 +106,52 @@ seal(F)
 for (const el of slide.querySelectorAll('.lab')) el.dataset.node = mark[el.dataset.mark]
 
 world.page(S, {
-	...NIGHT,
+	...NIGHT, ln: '#9ab8ce', pt: '#ebf7ff',
+	// The height between ledger dots is the cost of the call. Each gauge fills by precisely that much.
+	foil({ face, stroke, spot }, t, node) {
+		const steel = 0x5386b4, aqua = 0x69d7d0, amber = 0xffb345, coral = 0xff5d4a, gold = 0xffdc91
+		const stop = T.stop + RISE, opening = smooth(T.foot, T.foot + 0.9, t)
+		const floor = (i, offset) => RUN.clone().multiplyScalar(i).add(V(offset))
+		for (const j of [-3, -2, -1, 1, 2, 3]) stroke(floor(-0.3, j * 38), floor(6.7, j * 38), 1.4, steel, 0.53 * opening, 0)
+		for (let i = 0; i <= 30; i++) stroke(floor(i / 5, -135), floor(i / 5, 135), 1.3, steel, 0.43 * opening, 0)
+		cols.forEach(({ at, cap, dots }, i) => {
+			const { cap: max, warn } = COLS[i], show = smooth(T.cap + i * 0.1, T.cap + i * 0.1 + 0.6, t)
+			const left = i ? -31 : -17 // clear the front column's foot label
+			const panel = (from, to, ink, a, b) => face(at(from, left), at(from, 31), at(to, 31), at(to, left), ink, a, b)
+			panel(0, max, steel, show * 0.06, show * 0.24)
+			for (let h = 0; h < max; h += 2) stroke(at(h, left), at(h, left + (h % 10 ? 3 : 7)), 1.3, 0xbcdaff, show * (h % 10 ? 0.38 : 0.9))
+			let level = 0
+			for (const id of dots) {
+				const on = F.life[id * 4], p = node(id), h = p.y / UNIT
+				if (t < on) break
+				const fill = smooth(on, on + 0.21, t), tint = !i && h >= warn ? amber : aqua
+				level += (h - level) * fill
+				spot(p, 31, tint, fill * 0.7)
+				spot(p, 38 * smooth(on, on + 0.53, t), tint, 1 - smooth(on + 0.18, on + 0.53, t), 2)
+			}
+			if (level > 0) {
+				const top = Math.min(level, warn), hot = level >= warn ? amber : aqua
+				panel(0, top, aqua, 0.03, 0.34)
+				if (level > warn) panel(warn, level, amber, 0.1, 0.54)
+				stroke(at(0, 29), at(level, 29), 3, hot, 0.08, 0.93)
+				stroke(at(level, left), at(level, 30), 9, hot, 0.09, 0.85, true)
+				stroke(at(0), at(-24), 55, aqua, 0.3, 0, true)
+			}
+			const capHit = !i && t >= stop ? Math.exp(-4 * (t - stop)) : 0
+			for (let k = 1; k < cap.length; k++) stroke(node(cap[k - 1]), node(cap[k]), 13 + capHit * 57, i ? steel : coral, show, show, true)
+		})
+		spot(node(admin), 84 * smooth(told + HOP, told + HOP + 0.63, t), amber, 1 - smooth(told + HOP, told + HOP + 0.86, t), 2)
+		spot(node(near.cap[2]), 91 * smooth(stop, stop + 0.49, t), coral, 1 - smooth(stop, stop + 0.56, t), 3)
+		// Trace one charge back to its record. Light the rules as the pen reaches each field.
+		const p = node(lit), read = smooth(T.look, T.look + 0.24, t), head = smooth(reach, reach + FRAME, t)
+		spot(p, 91, gold, read); spot(p, 34, gold, read, 4)
+		stroke(p, p.clone().lerp(node(foot), seg(t, reach - LINE, reach)), 16, gold, 0.88 * read, 0.36 * read, true)
+		face(card.p(0, 0), card.p(1, 0), card.p(1, FOOT), card.p(0, FOOT), gold, 0.28 * head, 0.06 * head)
+		for (let k = 0; k < rows.length; k++) {
+			const y = FOOT + k * ROW / H, light = smooth(stamps[k] - RULE, stamps[k], t)
+			face(card.p(0, y), card.p(0, y + ROW / H), card.p(1, y + ROW / H), card.p(1, y), steel, light * (k % 2 ? 0.14 : 0.25), 0)
+		}
+	},
 	style: { uLnWidth: [1.3, 2.2, 1.5, 2.2], uLnAlpha: [0.7, 1, 0.95, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1500, 4200), uFogMax: 0.25, uDof: 0.8 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.45, 1.6)

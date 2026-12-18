@@ -127,7 +127,7 @@ function build(stage) {
 	// once folded, messages run between projects along every fifth tie, again and again
 	ties.forEach(({ p, s, a, b }, k) => k % 5 || F.link(ids[p][a], ids[s][b], 3, 0.3, { on: T.spin + 0.06 * k, off: 0, every: 1 / 0.3 }))
 	F.focus = people[0]
-	return { F, teamAt, mark: { user: ids[0][u], agent: ids[0][ag], device: ids[0][dv], project: pj, team: tm } }
+	return { F, teamAt, ids, on, mark: { user: ids[0][u], agent: ids[0][ag], device: ids[0][dv], project: pj, team: tm } }
 }
 const [P0, P1, Q] = [0, 1, 2].map(build), mark = P0.mark
 for (const { F } of [P1, Q]) F.edges = P0.F.edges
@@ -143,8 +143,79 @@ const cam = t => {
 	const dir = FN.clone().lerp(D, k2).normalize().applyAxisAngle(Y, a)
 	return { pos: look.clone().addScaledVector(dir, dist), look, fov: 30, shift: [440, 0] }
 }
+
+// The first triangle is a facet of the project. Its cut repeats at team scale; the grazing faces catch the light.
+const cuts = [], seed = mulberry32(156)
+const arrivals = Q.on.map((times, i) => i ? Math.min(...times) : 5)
+for (const [i, j] of ICO.edges) for (let k = j + 1; k < ico.length; k++) if (near(i, k) && near(j, k)) {
+	const dots = Array.from({ length: 180 }, () => [Math.sqrt(seed()), seed(), seed(), seed()])
+	cuts.push({ ids: [i, j, k], n: mid(ico[i], ico[j], ico[k]).normalize(), dots })
+}
+const crystal = (p, t) => {
+	const team = smooth(4.5, 5.5, t), fold = smooth(...T.fold, t), catchLight = Math.exp(-(((t - 8.1) / .32) ** 2))
+	const light = 0xffe6b5, ice = 0xafecff, pearl = 0xfff9df
+	p.glow(V(1400, 540), 1050, 960, 0x1d3d60, (.32 + .44 * team) * smooth(.2, 1.8, t))
+	const facet = (teamSize, weight) => {
+		if (weight < .002) return
+		const spots = teamSize ? ico.map(v => p.at(v.clone().multiplyScalar(R))) : P0.ids[0].map(p.node)
+		const times = teamSize ? arrivals : P0.on[0]
+		const view = p.eye.position.clone().sub(teamSize ? V() : C0).normalize()
+		for (const { ids, n, dots } of cuts) {
+			const time = Math.max(...ids.map(i => times[i])), k = smooth(time, time + .42, t) * weight
+			if (k <= 0) continue
+			const [a, b, c] = ids.map(i => spots[i]), front = smooth(.02, .25, n.dot(view))
+			const edge = 1 - Math.abs(n.dot(view)), gold = n.x + n.z > .15 && n.y > -.25, tint = gold ? light : ice
+			const shine = k * (.14 + .86 * front) * (.28 + edge * .72 + catchLight * .34)
+			p.face(a, b, c, gold ? 0x956650 : 0x426abf, shine * .9, shine * .24, shine * .42)
+			p.face(a, c, b, tint, .01 * shine, .1 * shine, .58 * shine)
+			// Striae narrow into the brightest edge, with inclusions trapped in the surface.
+			for (let j = 0; j < 20; j++) {
+				const q = (j / 20) ** 1.7
+				p.stroke(b.clone().lerp(a, q), c.clone().lerp(a, q), j ? 1 : 3, tint, shine * (j ? .65 * (1 - q) ** 4 : 1), 0)
+			}
+			if (front > 0) for (const [r, h, z, s] of dots) {
+				const d = a.clone().lerp(b, r).lerp(c, h * h), w = 1.5 + 2.8 * s ** 4
+				p.glow(d, w, w, tint, shine * (1 - h) * (.35 + z))
+			}
+		}
+		for (const { p: i, s: j, a: m, b: n } of ties) {
+			const k = weight * smooth(Math.max(times[i], times[j]), Math.max(times[i], times[j]) + .32, t)
+			const a = teamSize ? p.node(Q.ids[i][m]) : spots[i], b = teamSize ? p.node(Q.ids[j][n]) : spots[j]
+			const color = ico[i].y > 0 ? ice : pearl, strength = k * (.16 + .84 * smooth(-.65, .25, mid(ico[i], ico[j]).dot(view)))
+			p.stroke(a, b, 7, color, strength * .3, 0); p.stroke(a, b, 2.5, color, strength, strength * .36)
+		}
+	}
+	facet(false, 1 - team); facet(true, team * (.55 + .45 * fold))
+	if (team < 1) for (const [i, id] of P0.ids[0].entries()) {
+		const age = t - P0.on[0][i], k = smooth(0, .28, age) * (1 - team), a = p.node(id), ink = P0.F.kind[id] ? ice : 0xff7850
+		p.flare(a, 135, ink, k * (.68 + Math.exp(-3 * Math.max(0, age - .25))))
+		if (P0.F.kind[id]) p.glow(a, 40, 40, 0x080a21, .94 * k)
+		p.ring(a, 36 + 165 * outExpo(age * .4), 1.6, ink, k * .7 * (1 - smooth(.2, 1.1, age)))
+	}
+	if (team > 0) for (let i = 0; i < ico.length; i++) {
+		const age = t - arrivals[i], k = team * smooth(0, .3, age), a = p.at(centre(i))
+		const color = [0x9acdff, 0x99ffed, 0xffb7ac, light, 0xb5eec5][TONE[projects[i].name] - 4]
+		const front = smooth(-.8, .8, ico[i].dot(p.eye.position.clone().normalize()))
+		if (i && age > -.3 && age < .45) {
+			const from = p.at(centre(parent[i])), r = mulberry32(230 + i)
+			for (let j = 0; j < 72; j++) {
+				const f = seg(age - r() * .28, -.3, .17), spread = 26 * Math.sin(f * Math.PI)
+				const dust = from.clone().lerp(a, f).add(V((r() - .5) * spread, (r() - .5) * spread))
+				p.glow(dust, 3, 3, color, .04 * spread)
+			}
+		}
+		const radius = (20 + 10 * front) * (1.8 - .8 * fold)
+		p.flare(a, 96 + 60 * front, color, k * (.16 + .48 * front + catchLight + 1 - smooth(.2, .8, age)))
+		p.glow(a, radius * 1.65, radius * 1.65, 0x080c23, k * 1.15)
+		p.ring(a, radius, 1.5, color, k * (.26 + .55 * front))
+	}
+	p.pulses(Q.F, (a, e, start) => {
+		const head = t < 3 ? 120 : 64
+		p.stroke(start, a, 3, light, 0, 1); p.flare(a, head, light, 1.24)
+	})
+}
 world.page(S, {
-	...NIGHT,
+	...NIGHT, silk: crystal, ln: '#94bde6', pt: '#d6e8ff', glow: .34,
 	style: { uPtSize: [20, 14, 12, 9, 5, 12], uLnWidth: [1.0, 1.6, 1, 1.5], uLnAlpha: [0.72, 0.9, 0.6, 1], uFog: new THREE.Vector2(2620, 4260), uFogMax: 0.7 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 4.2, 6.0), f = seg(t, ...T.fold)

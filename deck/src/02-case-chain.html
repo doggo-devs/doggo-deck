@@ -91,7 +91,7 @@ const project = (c, R, made, spots, gap) => {
 	const hub = bend(c, FAINT)
 	call(hub, made); circle(c, R, 40, made)
 	if (c.y) { const base = bend(V(c.x, 0, c.z), FAINT); ink(hub, base, 0, made); circle(V(c.x, 0, c.z), 16, 12, made + 0.1) }
-	return { hub, spots: spots.map(([deg, r], k) => [round(c, r, deg), made + 0.15 + k * gap]) }
+	return { hub, c, R, made, spots: spots.map(([deg, r], k) => [round(c, r, deg), made + 0.15 + k * gap]) }
 }
 
 // the Feishu group joins the project: the customer and the front agent's chat, their conversation both ways
@@ -243,8 +243,68 @@ const cam = t => {
 	const az = 0.002 * (drift(t) - drift(STILL))
 	return { pos: V(Math.sin(az) * Math.cos(EL), Math.sin(EL), Math.cos(az) * Math.cos(EL)).multiplyScalar(REF * NEAR), look: V(), fov: FOV, shift: [XF - 960, Y0 - 540] }
 }
+
+// Three turned enamel dials. Each new chat seats one stud; a sweep around the supervisor counts down to the next progress check.
+const dials = [[prodP, [p0, p1, p2, p3, p4, p5], 0x156378], [testP, [t0, t1, t2], 0x45478e], [hotP, [h0, h1, h2], 0xad5424]]
+const exchange = (p, t) => {
+	const brass = 0xc07b2a, ink = 0x111d36, pin = 0xfff9d9, clock = p.node(sup), ready = smooth(.45, .85, t)
+	if (ready === 0) return
+	p.glow(clock, 740, 670, 0xacc4c4, .45 * ready)
+	for (let x = -160; x < 1110; x += 32) for (let z = -620; z < 630; z += 32) {
+		const k = 1 - ((x - 490) / 650) ** 2 - (z / 640) ** 2
+		if (k > 0) p.glow(p.at(V(x, 0, z)), 2.4, 2.4, ink, k * ready * .37)
+	}
+	for (const [{ c, R, made, spots }, studs, color] of dials) {
+		const age = t - made, k = smooth(0, .35, age)
+		if (k === 0) continue
+		const centre = p.at(c), base = p.at(c.clone().setY(0)), depth = c.y ? 29 : 7
+		const angle = seg(age, 0, .32), point = (a, r, h = 0) => p.at(round(c, r * R, a).add(V(0, -h, 0)))
+		p.glow(base, R * 1.8, R * .82, color, k * .34)
+		p.glow(centre.clone().add(V(10, depth + 12)), R * 2.1, R, ink, k * .44)
+		const steps = Math.ceil(144 * angle), rim = Array.from({ length: steps + 1 }, (_, i) => point(Math.min(i * 2.5, 360 * angle), 1))
+		if (c.y) for (let i = 0; i < steps; i++) {
+			const x = point(i * 2.5, .29, c.y), y = point(i * 2.5 + 2.5, .29, c.y)
+			p.face(base, x, y, color, 0, .28 * k, .28 * k)
+			if (!(i % 4)) p.stroke(point(i * 2.5, .29), x, 1, color, .42 * k, .1 * k)
+		}
+		for (let i = 0; i < steps; i++) {
+			const a = rim[i], b = rim[i + 1], x = point(i * 2.5, 1, depth), y = point(Math.min(i * 2.5 + 2.5, 360 * angle), 1, depth)
+			if ((a.x - b.x) * (x.y - a.y) < (a.y - b.y) * (x.x - a.x)) continue
+			p.quad(a, b, y, x, color, k * .8)
+			p.quad(a, b, y, x, ink, k * .06, k * .06, k * .64, k * .64)
+			p.stroke(a, x, i % 4 ? .8 : 2, pin, .5 * k, 0)
+			p.stroke(x, y, 2, brass, k)
+		}
+		for (let i = 0; i < steps; i++) {
+			const a = rim[i], b = rim[i + 1], light = Math.cos((i * 2.5 - 220) * TAU / 360)
+			p.face(centre, a, b, 0xfffbee, k)
+			p.face(centre, a, b, color, .04 * k, (.45 - .27 * light) * k, (.45 - .27 * light) * k)
+		}
+		for (let i = 0; i < steps; i++) {
+			const a = rim[i], b = rim[i + 1], u = i * 2.5
+			p.stroke(a, b, 6, color, k); p.stroke(a, b, 2, pin, k * .85)
+			p.stroke(point(u, .95), point(u, i % 6 ? .91 : .84), i % 6 ? 1 : 2, ink, k * .65)
+		}
+		for (const [i, id] of studs.entries()) {
+			const a = p.node(id), live = smooth(0, .2, t - spots[i][1])
+			p.glow(a, 33, 33, pin, live * 1.6); p.ring(a, 12, 2.5, color, live)
+		}
+	}
+	const phase = t < T.timer ? 0 : (t - T.timer) % 4 / 4
+	p.glow(clock, 100, 100, pin, .9 * ready)
+	for (let i = 0; i < 31; i++) {
+		const a = TAU * (i / 40 - .375), spoke = r => clock.clone().add(V(Math.cos(a) * r, Math.sin(a) * r))
+		p.stroke(spoke(18), spoke(i % 5 ? 23 : 29), 2, i < phase * 31 ? brass : ink, ready * .82)
+	}
+	p.ring(clock, 14, 3, brass, ready)
+	p.pulses(F, (a, e, from) => {
+		const ticket = e.cls === 3, r = ticket ? 42 : 27
+		p.stroke(from, a, ticket ? 11 : 4, brass, 0, .66)
+		p.glow(a, r, r, 0xffaa29, .92); p.ring(a, ticket ? 12 : 7, 2, ink, .84)
+	})
+}
 world.page(S, {
-	...PAPER,
+	...PAPER, silk: exchange, ln: '#18344e', hot: '#873e16',
 	style: { uPtSize: [26, 20, 20, 12, 6, 13].map(x => x * NEAR * 0.9), uLnWidth: [1.1, 2.6, 1.2, 4.6].map(x => x * NEAR * 0.9), uLnAlpha: [0.6, 0.95, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 6], uFog: new THREE.Vector2(2700, 3700), uFogMax: 0.4, uDof: 3 },
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ui(t)

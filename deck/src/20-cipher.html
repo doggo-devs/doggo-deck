@@ -22,6 +22,7 @@ const TEXT = [[6, 6], [5, 8], [4, 7], [3, 4]].flatMap(([y, n]) => Array.from({ l
 // two shears modulo N: a bijection of the lattice, so the ciphertext has the same dots on the same grid and stays inside a frame
 const shear = ([x, y]) => { const u = (x + 3 * y) % N; return [u, (y + 5 * u) % N] }
 const spot = (f, [x, y]) => V((f - 1) * SPAN + (x - (N - 1) / 2) * CELL, Y0 + (y - (N - 1) / 2) * CELL, 0)
+const spotAt = ([f, sealed], p) => spot(f, sealed ? shear(p) : p)
 // the travelling copy, stage by stage: [frame, sealed]; each leg moves it from one stage to the next: seal on the device, cross to the relay, on to the gateway, open there
 const STAGES = [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]], LEGS = [[2.2, 3.0], [3.2, 4.2], [4.5, 5.5], [5.7, 6.5]]
 const T = { seal: LEGS[0][0], relay: LEGS[1][1], home: LEGS[3][1], calm: 8 }
@@ -45,16 +46,15 @@ const make = (stage, calm) => {
 	;[[3, 2, 1, 0], [0, 1, 2, 3]].forEach((w, back) => [0, 2].forEach(k => F.link(wire[w[k]], wire[w[k + 1]], 0, 1 / HOP, { on: T.calm + back * PASS + LEAD + (k / 2) * (HOP + HOLD), off: 0 })))
 	// the copy that stays on the device, the one that travels, and what the relay saw
 	const kept = F.add(TEXT.length, { kind: 4, size: 2.1 }), sent = F.add(TEXT.length, { kind: 4, size: 2.1, hot: 1 }), seen = F.add(TEXT.length, { kind: 4, size: 2.1, alpha: 0.55 })
-	const [f, sealed] = STAGES[stage]
 	TEXT.forEach((p, i) => {
 		F.at(kept[i], spot(0, p)); F.stem(kept[i], corner[0][0])
-		F.at(sent[i], spot(f, sealed ? shear(p) : p))
+		F.at(sent[i], spotAt(STAGES[stage], p))
 		F.at(seen[i], spot(1, shear(p)))
 	})
 	F.when(sent, { on: T.seal - 0.2, flash: calm ? T.calm + PASS + LAND : T.home })
 	if (calm) F.when(kept, { flash: T.calm + LAND })
 	F.when(seen, { on: T.relay - 0.05 })
-	return { F, corner }
+	return { F, corner, wire, sent, kept, seen }
 }
 const K = STAGES.map((_, k) => make(k)), C = make(STAGES.length - 1, true)
 for (const k of [...K, C]) { k.F.edges = K[0].F.edges; seal(k.F) }
@@ -68,8 +68,59 @@ const cam = t => {
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * (0.86 + 0.15 * (1 - e)))), look, fov: 30, shift: [200, 70] }
 }
 const ease = x => linear(x * x * (3 - 2 * x))
+// By the first transmission both wires have finished growing, so the two bundles have fixed world coordinates.
+const bundles = [0, 1].map(k => {
+	const { F, wire } = K[0], a = V().fromArray(F.pos, wire[2 * k] * 3), b = V().fromArray(F.pos, wire[2 * k + 1] * 3)
+	return Array.from({ length: 32 }, (_, j) => Array.from({ length: 21 }, (_, i) => {
+		const u = i / 20, angle = Math.PI * (u + j / 16), r = 104 - 84 * Math.sin(Math.PI * u)
+		return a.clone().lerp(b, u).add(V(0, r * Math.cos(angle), 0.55 * r * Math.sin(angle) * Math.sin(Math.PI * u)))
+	}))
+})
 world.page(S, {
-	...NIGHT,
+	...NIGHT, ln: '#91b0cd', pt: '#dae7f8',
+	// An optical bench: plaintext is warm at both ends. Only cold, already sheared cells enter the bundle.
+	foil({ face, stroke, spot: glow }, t, node) {
+		const amber = 0xffba57, ice = 0x54f0e2, blue = 0x4583da, z = V(0, 0, -DEEP)
+		const { corner, wire, sent, kept, seen } = K[0], frame = smooth(0.94, 1.54, t)
+		const seal = smooth(...LEGS[0], t), open = smooth(...LEGS[3], t), seenAt = smooth(T.relay - 0.05, T.relay + 0.2, t)
+		corner.forEach((ids, k) => {
+			const [a, b, c, d] = ids.map(node), tint = k === 1 ? ice : amber
+			face(a, b, c, d, k === 1 ? 0x13646f : 0x95602d, frame * 0.25, 0)
+			face(a, b, b.clone().add(z), a.clone().add(z), tint, 0.34 * frame, 0)
+			face(a, d, d.clone().add(z), a.clone().add(z), tint, 0.31 * frame, 0.03 * frame)
+			stroke(b, c, 14, tint, 0.78 * frame, 0.12 * frame, true)
+			for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+				glow(spot(k, [i, j]), 2, tint, frame * 0.48, 2)
+			}
+		})
+		// A half-twist on either side of the relay. The light follows the block, then the reply and the next request.
+		for (const k of [0, 1]) {
+			const a = node(wire[2 * k]), b = node(wire[2 * k + 1]), [start, end] = LEGS[k + 1]
+			const on = smooth(start, end, t), lap = (t - T.calm) % (2 * PASS), back = lap < PASS
+			const time = (lap % PASS) - LEAD - (back ? 1 - k : k) * (HOP + HOLD)
+			const front = t < T.calm ? on + Math.max(0, t - end) : back ? 1 - time / HOP : time / HOP
+			if (t < start) continue
+			for (const [j, ray] of bundles[k].entries()) for (let i = 0; i < on * 20; i++) {
+				const q = i + 1 > on * 20 ? ray[i].clone().lerp(ray[i + 1], on * 20 - i) : ray[i + 1]
+				const lit = Math.max(0, 1 - Math.abs(front - i / 20) * 4)
+				stroke(ray[i], q, 1.2 + 1.7 * lit, j % 3 ? blue : ice, 0.34 + 0.66 * lit)
+			}
+			stroke(a, b, 129, ice, 0.19 * on, 0.19 * on, true)
+		}
+		TEXT.forEach((p, i) => {
+			glow(node(kept[i]), 34, amber, frame * 0.71)
+			glow(node(seen[i]), 29, ice, seenAt * 0.79)
+			const head = node(sent[i])
+			glow(head, 35, ice, 0.92 * seal * (1 - open))
+			glow(head, 32, amber, 0.74 * open)
+			for (const [j, [a, b]] of LEGS.entries()) {
+				if (t < a || t > b + 0.22) continue
+				const end = k => spotAt(STAGES[k], p), tail = end(j).lerp(end(j + 1), smooth(a, b, t - 0.22))
+				stroke(tail, head, 18, ice, 0, 0.64, true)
+				stroke(tail, head, 2, 0xe9ffff, 0, 0.92)
+			}
+		})
+	},
 	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.3, 1.2, 1.5], uLnAlpha: [0.55, 1, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2400, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		const c = cam(t), F0 = K[0].F

@@ -457,6 +457,7 @@ function createWorld(canvas) {
 		})
 	}
 
+	let relief, outgoingRelief
 	const glyphs = new Map()
 	// A giant glyph is a plane in the scene, drawn over the net so that nothing covers its strokes.
 	function glyph(key, { text, size, color }) {
@@ -492,12 +493,15 @@ function createWorld(canvas) {
 	const clocks = (s, t, prev) => { s.time ??= t; s.timeA = s.B && s.A === prev?.F ? prev.time + t : s.time; return s }
 	// edges: the outgoing set fades over the first 40% of the morph, the incoming one over the last 50%; keyframes of one structure share their edge list and draw once
 	const fades = (A, B, m) => (A === B || A.edges === B.edges ? [0, 1] : [Math.max(0, 1 - m / 0.4), clamp01((m - 0.5) / 0.5)])
+	// An opt-in foil is drawn under the graph, from its exact particle positions. Keep the last pose for the outgoing half of a flip.
+	let foil
+	const foilAt = (P, s, t, prev) => P.foil && { draw: P.foil, t, pose: clocks(s, t, prev) }
 	const pages = new Map() // slide element -> page def
 	const holdOf = j => Number(slides[j].dataset.hold ?? 5)
 	// page P at T as one figure: the one of the two that shows more, on the clock frame() gives it (a figure left behind runs on from prev's)
 	const settle = (P, T, prev) => {
 		const s = P.pose(T, prev), b = s.B && (s.m ?? 0) > 0.5, back = s.B && !b && s.A === prev?.F
-		return { F: b ? s.B : s.A, g: b ? (s.gB ?? 1) : (s.gA ?? 1), cam: s.cam, glyph: s.glyph, under: s.under, time: back ? prev.time + T : (s.time ?? T) }
+		return { F: b ? s.B : s.A, g: b ? (s.gB ?? 1) : (s.gA ?? 1), cam: s.cam, glyph: s.glyph, under: s.under, time: back ? prev.time + T : (s.time ?? T), foil: foilAt(P, s, T, prev) }
 	}
 	// page P at T as frame() draws it, baked into one still figure: each particle where it shows, as big and as strong; the lines on show, at their strength, where they are drawn and on their clock.
 	// From then on it holds still: no growth, push or timetable of its own, only a fade-in, ring or flash under way runs out
@@ -537,7 +541,7 @@ function createWorld(canvas) {
 		// ceiling: a held set with more ends than the particles left over loses the rest of its lines; none comes near
 		F.edges = E.edges.flatMap((e, k) => (ink[e.a] > 0 && ink[e.b] > 0 && free < N - 1 ? [{ ...e, a: end(e.a), b: end(e.b), phase: phaseOf(e, k) }] : []))
 		seal(F)
-		return { F, g: 1, cam: s.cam, glyph: s.glyph, under: s.under, time: now, look: styleAt(W, P, T) }
+		return { F, g: 1, cam: s.cam, glyph: s.glyph, under: s.under, time: now, age: T, pageTime: T, look: styleAt(W, P, T), foil: foilAt(P, s, T, prev) }
 	}
 	const settled = new Map()
 	// Settled state of page j when entered from the page before it in order (the rule for jumps, so shots and video agree).
@@ -546,7 +550,8 @@ function createWorld(canvas) {
 		if (!settled.has(j)) { const P = pages.get(slides[j]); settled.set(j, P ? settle(P, holdOf(j), settledAt(j - 1)) : settledAt(j - 1)) }
 		return settled.get(j)
 	}
-	let cur = null, last = null
+	let cur = null, last = null, silk
+	let etcher
 	const tmp = V(), tmp2 = V()
 	const api = {
 		u, camera, REF, glyph, flip: null,
@@ -603,6 +608,23 @@ function createWorld(canvas) {
 			if (out && out !== s.glyph && t < 0.3) { out.reveal.value = 1 - seg(t, 0, 0.3); scene.add(out.mesh) }
 			if (s.glyph) { s.glyph.reveal.value = s.reveal ?? outExpo(seg(t, 0.15, 1.0)); scene.add(s.glyph.mesh) }
 			lay(f < 1 ? cur.prev?.under : null, s.under)
+			// Optional ink on the surfaces below the graph; wipe both pages with the ground.
+			if (P.etch || (f < 1 && cur.P0?.etch)) etcher ??= makeEtcher(scene, u)
+			etcher?.(P, t, s, camera, f < 1 ? cur : null)
+			// An optional wash under the graph, cut by the same disc as the plates.
+			const outgoing = f < 1 && cur.P0?.silk
+			if (P.silk || outgoing || silk) (silk ??= makeSilk(scene, u))(P.silk, s, outgoing, cur.prev)
+			// Optional etching between plates and ink. Keep the outgoing impression behind the flip.
+			if (P.relief) (relief ??= etching(scene, u, true))(P.relief, t, s, camera, W.outline, P.outline)
+			else relief?.(null)
+			if (disc + 0.25 * rim < far && cur.prev && W.relief) {
+				const { F, g, time, pageTime } = cur.prev
+				outgoingRelief ??= etching(scene, u, false)
+				outgoingRelief(W.relief, pageTime ?? time, { A: F, gA: g, timeA: time }, camera)
+			} else outgoingRelief?.(null)
+			const oldFoil = f < 1 && cur.prev?.foil
+			if (P.foil || oldFoil) foil ??= createFoil(scene, camera, u)
+			foil?.(oldFoil, foilAt(P, s, t, cur.prev))
 			renderer.render(scene, camera)
 			last = s
 			// labels that follow a particle (data-node) or a spot on an edge (data-edge="a,b" data-at="0.3", from a toward b)

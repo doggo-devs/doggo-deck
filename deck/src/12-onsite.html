@@ -45,7 +45,9 @@ T.turn = T.call + WAY; T.land = T.turn + 0.9; T.read = T.land + 0.15; T.write = 
 const make = deg => {
 	const F = figure(), at = id => V().fromArray(F.pos, id * 3)
 	// a place on page k: u out from the spine, z along it
-	const on = (k, u, z) => { const a = (k === TURN ? deg : REST[k]) * RAD; return V(u * Math.cos(a), u * Math.sin(a), z) }
+	// The near corner lifts first. The sheet untwists as it lands, keeping every rule straight.
+	const twist = 42 * Math.sin(Math.PI * seg(deg, REST[TURN], LANDS))
+	const on = (k, u, z) => { const a = (k === TURN ? deg + twist * z / H : REST[k]) * RAD; return V(u * Math.cos(a), u * Math.sin(a), z) }
 	// a line in short even steps from the particle `last` to b, so that it is drawn at one pace; returns the steps' ids
 	const run = (last, b, n, cls) => { const a = at(last); return Array.from({ length: n }, (_, k) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, a.clone().lerp(b, (k + 1) / n)); F.stem(id, last); F.link(last, id, cls); return (last = id) }) }
 	// the steps of a path that a dot runs, as [from, to, length]
@@ -57,7 +59,12 @@ const make = deg => {
 	// the spine runs from the device away from the viewer; every page is drawn out of its near end: along the foot, up the fore-edge and back along the top
 	const spine = run(dev, V(0, 0, H / 2), 3, 0).slice(-1)
 	spine.push(...run(spine[0], V(0, 0, -H / 2), 20, 1))
-	const pages = REST.map((_, k) => { const foot = run(spine[0], on(k, W, H / 2), 16, 1), fore = run(foot.at(-1), on(k, W, -H / 2), 20, 1), top = run(fore.at(-1), V(0, 0, -H / 2), 16, 1); return { fore, top, ring: [spine[0], ...foot, ...fore, ...top, ...spine.slice(0, -1).reverse()], all: [...foot, ...fore, ...top] } })
+	const pages = REST.map((_, k) => {
+		const foot = run(spine[0], on(k, W, H / 2), 16, 1), fore = run(foot.at(-1), on(k, W, -H / 2), 20, 1)
+		if (k === TURN) fore.forEach((id, i) => F.at(id, on(k, W, H * (0.5 - (i + 1) / fore.length))))
+		const top = run(fore.at(-1), V(0, 0, -H / 2), 16, 1)
+		return { fore, foot, top, ring: [spine[0], ...foot, ...fore, ...top, ...spine.slice(0, -1).reverse()], all: [...foot, ...fore, ...top] }
+	})
 	// the rules of the pages that lie open. The page that turns shows its front until it stands edge-on, then its back; it uncovers the next page and covers the one it lands on
 	const rules = (k, text, left, life) => text.map((row, i) => {
 		if (!row) return null
@@ -127,7 +134,7 @@ const make = deg => {
 	T.idle = T.done + 0.8
 	const t = call(T.idle, EVERY)
 	READ.forEach((i, j) => back(i, t + 0.3 + j * 0.18, EVERY))
-	return { F, dev, gw, agent, agent2, wait, book: pages[0].fore[4], read: pages[TURN + 1].top[5] }
+	return { F, dev, gw, agent, agent2, wait, pages, spine, next, book: pages[0].fore[4], read: pages[TURN + 1].top[5] }
 }
 const K = Array.from({ length: FRAMES }, (_, k) => make(REST[TURN] + ((LANDS - REST[TURN]) * k) / (FRAMES - 1)))
 for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
@@ -156,9 +163,77 @@ const cam = t => {
 	const look = V(0, 40, 0)
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.34)), look, fov: 30, shift: [341, 72] }
 }
+// Edge-lit leaves. The moving leaf carries a reflection over the fold. A lock lights just the leaf it holds.
+const ice = 0xc3e6fb, indigo = 0x536fee, amber = 0xffb358, mint = 0x61e5b3
+const relief = (t, { line, face, node, light, pulses }) => {
+	const rise = smooth(0.94, 1.68, t)
+	if (!rise) return
+	const a = node(k0.spine.at(-1)), b = node(k0.spine[0])
+	const lockOn = HELD.reduce((k, [start, off]) => k + smooth(start, start + LOCK, t) - smooth(off, off + LOCK, t), 0)
+	const chosen = 0x60bfea, halo = t >= T.fresh ? mint : t >= STALE && t < T.write2 ? amber : ice
+	light(V(0, 0, 0), 720, 634, 0x243b84, rise * 0.53)
+	for (const k of [0, 8, 1, 7, 2, 6, 3, 5, TURN]) {
+		const page = k0.pages[k], c = node(page.fore.at(-1)), d = node(page.foot.at(-1))
+		const flip = k === TURN ? Math.sin(Math.PI * smooth(T.turn, T.land, t)) : 0
+		const locked = k === TURN + 1 ? lockOn : 0
+		const edge = 0.35 + flip * 0.63 + locked * 0.6
+		const rim = (p, q) => {
+			line(p, q, 7 + 4 * locked, chosen, 0.13 * edge * rise)
+			line(p, q, 1.8 + 1.3 * locked, ice, edge * rise)
+		}
+		rim(a, c); rim(d, b)
+		let p = d, q = b
+		for (let i = 0; i < page.fore.length; i++) {
+			const x = node(page.fore[i]), y = node(k0.spine[i + 1]), f = i / page.fore.length
+			const gleam = Math.max(0, 1 - Math.abs(f - seg(t, T.turn, T.land)) * 3) ** 2
+			face(q, p, x, y, indigo, rise * 0.02, rise * (0.1 - 0.04 * f + 0.16 * locked))
+			if (flip) face(q, p, x, y, ice, 0.03 * flip, flip * (0.13 + gleam * 0.58))
+			rim(p, x)
+			line(p, p.clone().lerp(q, i % 5 ? 0.02 : 0.04), 1.3, ice, edge * rise)
+			p = x; q = y
+		}
+		if (flip) {
+			light(c, 88, 88, ice, 0.58 * flip); light(c, 225, 3, ice, flip)
+		}
+		if (locked) {
+			face(a, c, d, b, chosen, 0, locked * 0.17)
+			for (const [p, q] of [[a, c], [c, d], [d, b], [b, a]]) {
+				light(p, 81, 81, chosen, 0.42 * locked)
+				const r = p.clone().lerp(q, 0.16)
+				line(p, r, 7, ice, locked, 0)
+			}
+		}
+	}
+	line(a, b, 16, indigo, rise * 0.23); line(a, b, 2.8, ice, rise)
+	// The return stream takes three rows, not a copy of the page. Only the middle row changes width on writes.
+	for (const i of READ) {
+		const row = k0.next[i], p = node(row.a), q = node(row.b), rate = smooth(T.read + i * 0.18, T.read + i * 0.18 + 0.3, t)
+		if (!rate) continue
+		if (i === EDIT) {
+			const length = Math.max(TEXT.next[i][1], LONGER * seg(t, T.put, T.put + 0.3)) - (LONGER - MERGED) * seg(t, T.cut, T.cut + CUT)
+			q.lerp(p, 1 - length / TEXT.next[i][1])
+		}
+		const tint = i === EDIT ? halo : chosen, end = p.clone().lerp(q, rate)
+		line(p, end, 16, tint, 0.38, 0.08); line(p, end, 5, tint, 0.7)
+		light(end, 28, 28, tint, 0.74)
+	}
+	const device = node(k0.dev), gateway = node(k0.gw), lit = seg(t, T.link, T.link + DEV.distanceTo(GATE) / SPEED)
+	line(device, device.clone().lerp(gateway, lit), 7, indigo, 0.27, 0.08)
+	light(device, 137, 137, halo, rise * 0.13 + lockOn * 0.17)
+	light(gateway, 115, 115, indigo, 0.34 * rise); light(gateway, 103, 2.5, ice, 0.67 * rise)
+	pulses(k0.F, t, p => {
+		light(p, 52, 52, chosen, 0.82); light(p, 115, 3.5, ice, 0.82)
+	})
+	const waiting = smooth(T.wait, T.wait + 0.2, t) * (1 - smooth(T.go, T.go + 0.1, t))
+	if (waiting) light(node(k0.wait), 58, 58, amber, 0.82 * waiting)
+}
 world.page(S, {
-	...NIGHT,
-	style: { uPtSize: [26, 16, 13, 12, 5, 13], uLnWidth: [0.9, 1.3, 1.0, 2.0], uLnAlpha: [0.9, 0.95, 0.8, 1] },
+	...NIGHT, relief, ln: '#91a5e3',
+	outline: (i, u) => {
+		const a = REST[[0, TURN - 1, TURN, REST.length - 1][i]] * RAD
+		return V(W * Math.cos(a), W * Math.sin(a), (u - 0.5) * H)
+	},
+	style: { uPtSize: [26, 16, 13, 12, 5, 13], uLnWidth: [1.45, 1.6, 1.0, 2.5], uLnAlpha: [0.9, 0.95, 0.8, 1], uLnDot: [4, 4, 4, 4] },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the icons follow only its own frames
 		if (slide.classList.contains('active')) ui(t)

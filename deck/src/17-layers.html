@@ -94,7 +94,8 @@ const leader = (from, k, on, off) => {
 const lit = leader(own2, A, U.open, U.up), headed = lit + CH / PEN
 card.path([[0, 1], [0, 0], [1, 0], [1, 1]], 1, { on: lit, speed: PEN, close: true })
 card.line(0, HEAD, 1, HEAD, 0, { on: lit + 0.5, speed: PEN })
-F.when(top2, { on: START[2], flash: leader(top2, P, U.up) })
+const raised = leader(top2, P, U.up)
+F.when(top2, { on: START[2], flash: raised })
 // the edit opens on the project's three lines, and a fourth is typed; one layer up the fourth goes and the three are the project's, dashed as the memo line that no longer counts
 const ROW = [0.36, 0.52, 0.68, 0.84], LEN = [0.78, 0.6, 0.7, 0.66], line = k => [card.bend(0.08, ROW[k]), card.bend(0.08 + LEN[k], ROW[k])]
 ;[0, 1, 2].forEach(k => { const [a, b] = line(k); F.link(a, b, 1, 0, { on: U.edit + k * 0.12, off: U.up }); F.link(a, b, 2, 0, { on: U.up }) })
@@ -124,7 +125,59 @@ const cam = t => {
 }
 world.page(S, {
 	...PAPER,
-	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.6, 1.1, 1.0, 1.7], uLnAlpha: [0.13, 0.7, 0.5, 1], uLnDash: [0, 0, 7, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
+	// Five cut edges. Light falls through the aligned bores until a nearer value replaces the one from above.
+	foil({ face, stroke, spot }, t, node) {
+		const indigo = 0x28528b, jade = 0x007e77, amber = 0xba6a19, ivory = 0xfffcf4
+		const x = V(1), z = V(0, 0, 1), depth = V(0, -11)
+		corner.forEach((ids, k) => {
+			const fade = smooth(0.7 + k * 0.198, 0.92 + k * 0.198, t)
+			if (!fade) return
+			const [a, b, c, d] = ids.map(node), below = p => p.clone().add(depth)
+			const tint = k === A && t >= T2 ? amber : k >= P && t >= T1 + (k === A ? 0.75 : 0) ? jade : indigo
+			const lit = fade * (1 + 0.8 * Math.exp(-(((t - reaches(0, k)) / 0.21) ** 2)))
+			spot(a.clone().lerp(c, 0.5).addScaledVector(depth, 4), SIZE[k][0] * 0.78, indigo, fade * 0.2, 0, x, z)
+			face(a, b, c, d, ivory, fade, 0.1 * fade)
+			face(a, b, c, d, tint, 0.32 * lit, 0.02 * lit)
+			face(a, b, below(b), below(a), tint, 0.94 * lit, 0.44 * lit)
+			face(b, c, below(c), below(b), tint, 0.52 * lit, 0.15 * lit)
+			stroke(below(a), below(b), 2, tint, fade)
+			for (let q = 0; q < 32; q++) {
+				const r = a.clone().lerp(b, q / 32)
+				stroke(r, r.clone().addScaledVector(depth, q % 4 ? 0.4 : 1), 1.5, ivory, 0.85 * fade)
+			}
+		})
+		pass.forEach((line, j) => {
+			for (let k = FROM[j]; k <= A; k++) {
+				const age = t - reaches(j, k)
+				if (age < 0) continue
+				const override = (j === 0 && k >= P && t >= T1 + (k === A ? 0.75 : 0)) || (j === 2 && k === A && t >= T2)
+				const hue = j === 2 && override ? amber : override ? jade : indigo
+				const p = node(j === 2 && override ? own2 : line[k]), land = override ? t - (j === 0 ? T1 + (k === A ? 0.75 : 0) : T2) : age
+				if (k < A && !(j === 2 && t >= T2)) {
+					const q = p.clone().lerp(node(line[k + 1]), seg(land, override ? 0.15 : 0, override ? 0.775 : HOP))
+					stroke(p, q, override ? 46 : 26, hue, 0.11, 0.53, true)
+					stroke(p, q, override ? 6 : 3, hue, 0.48)
+				}
+				const size = (k === A || k === FROM[j] || override) ? 25 : 16
+				spot(p, size, hue, smooth(0, 0.18, age), 5, x, z)
+				spot(p, size * 2.8, hue, 0.53 * smooth(0, 0.3, age), 0, x, z)
+				spot(p, 73 * smooth(0, 0.68, land), hue, 0.85 * (1 - smooth(0.22, 0.68, land)), 3, x, z)
+			}
+		})
+		// The memo leaf is bound in the ink of the layer being read.
+		const page = smooth(lit + 0.2, lit + 0.78, t), tint = t < T2 ? indigo : t < U.up ? amber : jade
+		const active = t < U.up ? A : P, elbow = node(corner[active][2])
+		const bound = active === A ? page * (1 - smooth(U.up - 0.2, U.up, t)) : smooth(raised, raised + 0.2, t)
+		stroke(node(active === A ? own2 : top2), elbow, 4, tint, 0.62 * bound)
+		stroke(elbow, node(foot), 4, tint, 0.62 * bound)
+		const panel = (s, r, ink, opacity) => face(card.p(0, s), card.p(1, s), card.p(1, r), card.p(0, r), ink, opacity * page)
+		panel(0, 1, 0xffffff, 0.54); panel(0, HEAD, tint, 0.18); panel(0, 0.018, tint, 1)
+		for (const [j, y] of ROW.entries()) {
+			const progress = j === 3 ? seg(t, ...U.type) : seg(t, U.edit + j * 0.12, U.edit + j * 0.12 + 0.3)
+			stroke(card.p(0.08, y), card.p(0.08 + LEN[j] * progress, y), 13, tint, 0.3 * (1 - smooth(U.up, U.up + 0.18, t)))
+		}
+	},
+	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.6, 1.1, 1.6, 1.7], uLnAlpha: [0.13, 0.7, 0.7, 1], uLnDash: [0, 0, 9, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ui(t)
 		const c = cam(t), g = seg(t, 0.65, 2.3)

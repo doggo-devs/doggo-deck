@@ -96,7 +96,52 @@ const cam = t => {
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06)), look, fov: 30, shift: [350, -60] }
 }
 world.page(S, {
-	...NIGHT,
+	...NIGHT, ln: '#96acdb', pt: '#cee0ff',
+	// Each cage rises from a separate pool of light. The crossing stops at the wall and spreads in its plane.
+	foil({ face, stroke, spot, up, right }, t, node) {
+		const steel = 0x5076c3, glass = 0x7adce9, ember = 0xff5634, x = V(1), z = V(0, 0, 1)
+		const stage = smooth(0.65, 1.15, t), [a, b, c, d] = slab[0].map(node)
+		face(a, b, c, d, steel, 0.45 * stage, 0.03 * stage)
+		face(a, b, node(slab[1][1]), node(slab[1][0]), steel, 0.34 * stage, 0)
+		stroke(a, b, 13, steel, stage, stage * 0.36, true)
+		cages.forEach((bars, i) => {
+			const base = V(X[i]), lit = smooth(0.87, 1.65, t), hue = i === 3 ? 0xb593ef : glass
+			const floor = [0, 4, 5, 9].map(k => node(bars[k].foot)), lid = [0, 4, 5, 9].map(k => node(bars[k].top))
+			spot(base, W, hue, 0.32 * lit, 0, x, z)
+			face(...floor, hue, 0.12 * lit)
+			for (const k of [1, 2, 3]) {
+				face(floor[k], floor[(k + 1) % 4], lid[(k + 1) % 4], lid[k], steel, 0.31 * lit, 0.04 * lit)
+				stroke(floor[k], lid[k], 12, hue, 0.5 * lit, 0.02 * lit, true)
+			}
+			for (const [k, p] of lid.entries()) stroke(p, lid[(k + 1) % 4], 13, hue, 0.74 * lit, 0.25 * lit, true)
+			for (const id of files[i]) {
+				const fall = seg(t, 0.3, 2.2) - F.delay[id] * (1 - GROW)
+				spot(node(id), 25, hue, 0.75 * smooth(0, 0.15, fall))
+			}
+			if (i === 3) return
+			const { centre, land, ids } = bins[i], cube = node(centre), fall = smooth(land - 0.32, land - 0.04, t)
+			const hit = smooth(land - 0.04, land + 0.06, t), power = fall * (1 - smooth(land, land + 0.4, t))
+			stroke(V(X[i], TOP), cube, 72, hue, 0, power, true)
+			face(...[4, 5, 7, 6].map(k => node(ids[k])), hue, fall * 0.92, fall * 0.3)
+			face(...[5, 1, 3, 7].map(k => node(ids[k])), steel, fall * 0.95)
+			spot(cube, 100, hue, fall * 0.38 + power * 0.42)
+			spot(cube, W * 0.51 * smooth(land, land + 0.4, t), hue, hit * power, 3, x, z)
+		})
+		if (t < T.reach) return
+		const p = node(bar.mid), age = t - (T.reach + 0.45), fade = smooth(0, 0.09, age)
+		stroke(node(from[0]), node(from[0]).lerp(p, seg(t, T.reach, T.reach + 0.45)), 24, ember, 0, 1, true)
+		spot(p, 143, ember, fade * 0.68)
+		// A diamond lattice on the inside of the struck wall; each cell lights only after the impact reaches it.
+		for (let i = -4; i <= 4; i++) for (let j = -4; j <= 10; j++) {
+			const d = W / 9, q = V(bar.x + X[0], CROSS + j * d, i * d)
+			const wave = age - q.distanceTo(p) / 625, on = smooth(0, 0.07, wave)
+			if (!on) continue
+			const tail = 1 - smooth(0.08, 0.48, wave), r = d * (0.17 + 0.17 * tail), strength = on * (0.57 + 0.43 * tail)
+			face(q.clone().add(V(0, -r)), q.clone().addScaledVector(z, r), q.clone().add(V(0, r)), q.clone().addScaledVector(z, -r), ember, strength, strength * 0.39)
+		}
+		for (const r of [0, 0.16]) spot(p, 102 * smooth(r, r + 0.55, age), 0xffb98a, 1 - smooth(r + 0.2, r + 0.62, age), 4, z, V(0, 1))
+		spot(p.addScaledVector(up, 46), 64, 0x0c0b1a, fade, 0, right.clone().multiplyScalar(2.1), up)
+	},
 	style: { uPtSize: [22, 16, 12, 9, 5, 13], uLnWidth: [1.0, 1.4, 2.0, 1.6], uLnAlpha: [0.75, 1, 1, 1], uLnDash: [0, 0, 10, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.6 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.3, 2.2)

@@ -91,6 +91,18 @@ for (const e of lines) {
 	Object.assign(e, { pace: FRONT / (xb - xa), dash: [T.down + (XR - xb) / FRONT, T.re + (xa - XL) / FRONT] })
 }
 seal(F)
+// Trace the permanent weave once. Appends inherit their thread; a new prompt and the fork each begin a new colour.
+const warp = new Map(old.map((s, i) => [s.ids[0], i]))
+warp.set(band[0], OLD.length)
+const silk = [0x273b75, 0x20688c, 0x008482, 0x469481, 0x276979, 0x273b75, 0x595482, 0x20688c, 0x008482, 0xb7611e, 0x96495b]
+const strands = F.edges.filter(e => e.off > 1e8 && !gw.includes(e.a)).map(e => {
+	const lane = e.b === twig[1] ? OLD.length + 1 : warp.get(e.a)
+	warp.set(e.b, lane)
+	const a = at(e.a), b = at(e.b)
+	const width = x => lane >= OLD.length ? 9 : 2.45 + 6.5 * smooth(FORK, OPEN, x)
+	return { e, a, b, ink: silk[lane], w0: width(a.x), w1: width(b.x) }
+})
+const requests = F.edges.filter(e => !e.off && e.flow)
 const S = '#s-23', mark = { gw: gw[0], trunk: old.at(-1).ids[44], tail: old[7].tip, fresh: fresh.tip, tip: old[TOOL].tip, branch }
 for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = mark[el.dataset.mark]
 
@@ -101,7 +113,41 @@ const cam = t => {
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(d)), look, fov: 30, shift: [40, 14] }
 }
 world.page(S, {
-	...PAPER,
+	...PAPER, ln: '#25375a',
+	// Unpick the ink from the far end on shutdown. On restart a gold front lays the very same threads back down.
+	foil({ face, stroke, spot }, t, node) {
+		const gold = 0xc07b20, g = seg(t, 0.45, 2.65), p0 = V(), p1 = V(), q0 = V(), q1 = V()
+		for (const { e, a, b, w0, w1, ink } of strands) {
+			const time = e.on < 0 ? g - F.delay[e.b] * (1 - GROW) : (t - e.on) * e.flow
+			if (time <= 0) continue
+			const p = g < 1 ? node(e.a) : a
+			const q = g < 1 ? node(e.b) : time < 1 && e.on >= 0 ? a.clone().lerp(b, time) : b
+			const [down, up] = e.dash, off = down < 0 ? 0 : smooth(down - 0.05, down + 0.05, t) * (1 - smooth(up - 0.05, up + 0.05, t))
+			const alpha = (1 - off) * (e.on < 0 ? smooth(0, 0.11, time) : 1)
+			p0.copy(p).z -= w0; p1.copy(p).z += w0; q0.copy(q).z -= w1; q1.copy(q).z += w1
+			face(p0, q0, q1, p1, ink, 0.11 * alpha, 0.83 * alpha)
+			if (w0 > 3) stroke(p1, q1, 1.7, ink, 0.86 * alpha)
+			if (up > 0) {
+				const glint = Math.max(0, 1 - Math.abs(t - up) * 9)
+				stroke(p, q, 6 + w0 * 2, gold, glint * 0.85)
+			}
+			if (F.size[e.b] > 0) {
+				const mark = F.life[e.b * 4], on = mark < 0 ? alpha : smooth(mark, mark + 0.16, t)
+				spot(q, 15, ink, 0.74 * on, 2)
+				if (mark >= 0) spot(q, 54 * smooth(mark, mark + 0.64, t), ink, 1 - smooth(mark, mark + 0.7, t), 2)
+			}
+		}
+		for (const { a, b, on, flow, every } of requests) {
+			if (t < on) continue
+			const u = (every ? (t - on) % every : t - on) * flow
+			if (u >= 1) continue
+			const head = node(a).lerp(node(b), u)
+			spot(head, 46, gold, 0.75); spot(head, 18, gold, 1, 4)
+		}
+		const boot = smooth(T.meet, T.meet + 0.32, t) - smooth(T.down, T.down + 0.32, t) + smooth(T.up, T.up + 0.32, t)
+		spot(GATE, 22, silk[0], boot, 3)
+		spot(GATE.clone().lerp(node(old[0].ids[HUB]), seg(t, T.up + 0.1, T.up + 0.35)), 46, gold, smooth(T.up, T.up + 0.1, t) * (1 - smooth(T.up + 0.35, T.up + 0.64, t)))
+	},
 	style: { uPtSize: [22, 15, 12, 9, 5, 13], uLnWidth: [1.2, 1.1, 1.3, 1.45], uLnAlpha: [0.9, 0.8, 0.9, 0.85], uLnDash: [0, 0, 6, 0], uFog: new THREE.Vector2(2600, 5200), uFogMax: 0.8 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.45, 2.65)

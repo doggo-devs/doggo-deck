@@ -63,9 +63,61 @@ const cam = t => {
 	const look = V()
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(1560 * (1 + 0.2 * (1 - e)))), look, fov: 46, shift: [-330, 0] }
 }
+
+// The three trust axes carry graduated hoops. The outside agent has its own set; only the approved channel bridges the gap.
+const brass = 0xab6219, teal = 0x12677a, ink = 0x172a55, ivory = 0xfffce9
+const armillary = (p, t) => {
+	const dial = (id, centre, radius, start) => {
+		const k = smooth(start, start + .7, t)
+		if (k === 0) return
+		const here = p.node(id), offset = here.clone().sub(p.at(centre)), main = id === hub
+		const scale = main ? 1 : .35, view = p.eye.position.clone().sub(centre).normalize()
+		const r = radius * scale, tint = main ? teal : ink
+		p.glow(here, r * 1.65, r * 1.65, tint, .47 * k)
+		p.glow(here, r * .93, r * .93, ivory, k)
+		// Back halves first. One revolution of the pen inscribes each hoop, from the end of one of its axes.
+		for (const back of [true, false]) for (let j = 0; j < 3; j++) {
+			const u = AX[j], v = AX[(j + 1) % 3], steps = main ? 192 : 96, color = [ink, teal, brass][j]
+			const end = steps * smooth(start + j * .14, start + j * .14 + 1.05, t)
+			const direction = i => u.clone().multiplyScalar(Math.cos(i * 2 * Math.PI / steps)).addScaledVector(v, Math.sin(i * 2 * Math.PI / steps))
+			const at = (axis, r) => p.at(centre.clone().addScaledVector(axis, radius * r)).add(offset)
+			for (let i = 0; i < end; i++) {
+				const axis = direction(i), z = axis.dot(view)
+				if ((z < 0) !== back) continue
+				const next = direction(Math.min(end, i + 1)), a = at(axis, 1), b = at(next, 1)
+				const x = at(axis, .91), y = at(next, .91), strength = k * (.23 + .77 * smooth(-.4, .45, z))
+				p.face(here, a, b, color, 0, strength * .21, strength * .21)
+				p.quad(a, b, y, x, color, strength * .94, strength * .94, .17 * strength, .17 * strength)
+				p.stroke(a, b, main ? 2 : 1, color, strength)
+				p.stroke(x, y, 1, ink, strength)
+				p.stroke(a, at(axis, i % 4 ? .962 : .91), 1.7, ivory, strength)
+				if (main && !(i % 4)) p.stroke(at(axis, .89), at(axis, .75), .95, color, strength * .8, 0)
+			}
+		}
+		p.glow(here, 110 * scale, 110 * scale, ivory, 1.35 * k)
+	}
+	dial(hub, V(), 373, .74)
+	dial(B.hub, FAR, 158, 1.1)
+	const a = p.node(hub), b = p.node(B.hub), adminAt = p.node(admin), open = smooth(T.ok + .2, T.ok + .75, t)
+	const reach = a.clone().lerp(b, open), age = t - T.ok
+	if (open) {
+		p.stroke(a, reach, 12, ivory, .85); p.stroke(a, reach, 7, brass, .74)
+		p.ring(b, 23 + 85 * open, 2, brass, .6 * Math.sin(Math.PI * open))
+	}
+	const live = smooth(1.05, 1.9, t)
+	for (const row of [...rows, ...B.rows]) for (const id of row) p.glow(p.node(id), 20, 20, ivory, live)
+	p.glow(a, 42, 42, ivory, 1.65 * live); p.ring(a, 35, 3, brass, live)
+	p.glow(b, 26, 26, ivory, 1.5 * live); p.ring(b, 14, 2, brass, live)
+	p.ring(adminAt, 16, 2, brass, smooth(-.6, -.2, age))
+	p.glow(adminAt, 85, 85, 0xff9958, smooth(0, .1, age) * (1 - smooth(.1, .9, age)))
+	p.pulses(F, (a, e, from) => {
+		p.stroke(from, a, 11, 0xffc84a, .04, .91)
+		p.glow(a, 54, 54, 0xffad39, .87); p.ring(a, 14, 2.4, ink, .95)
+	})
+}
 world.page(S, {
-	...PAPER,
-	style: { uPtSize: [20, 16, 12, 9, 5, 13], uLnWidth: [0.6, 1.5, 1.1, 1.8], uLnAlpha: [0.13, 0.9, 0.7, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.62 },
+	...PAPER, silk: armillary, hot: '#6f3519', ln: '#16264b',
+	style: { uPtSize: [20, 16, 12, 9, 5, 13], uLnWidth: [0.6, 1.5, 1.1, 1.8], uLnAlpha: [0.13, 0.9, 0.7, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.62, uDof: 3 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.2, 1.9)
 		if (!prev) return { A: F, gA: g, cam: c }
