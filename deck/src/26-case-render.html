@@ -149,86 +149,67 @@ const ui = t => RUN.forEach(([a, b], k) => {
 	st.innerHTML = key < 0 ? '' : `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:${String(Math.floor((t - a) * RATE)).padStart(2, '0')}`
 })
 // Print the strip between the two rails. The empty gate stays put while the seventh exposure lifts to the workstation.
-function etch({ pin, pt, mix, quad, line, glow, arc }, t) {
+function etch({ pin, pt, mix, quad, line, ribbon, arc }, t) {
 	if (t < .67) return
-	const ice = 0x85e2ff, amber = 0xffae5c, white = 0xfff7dd, green = 0x69edac, red = 0xff6549
+	const ink = 0x91b5dc, edge = 0xe9efff, paper = 0xf3efe6, ground = 0x0c0b1a, warm = 0x956650
 	const film = k0.frames.map(f => f.corners.map(pin)), lift = smooth(T.lift, T.dock, t) - smooth(T.home, T.in, t)
 	const fresh = smooth(T.dock, T.shot + .2, t), change = smooth(T.back, T.back + .25, t) - fresh
-	const current = t < T.back ? ice : t < T.shot ? red : green
+	const current = t < T.back ? ink : t < T.shot ? 0xf0785f : 0x5cc98d
 	const slot = film[5].map((p, i) => mix(p, film[7][i], .473))
-	const [a, b, c, d] = slot, centre = mix(a, c, .5), ws = pin(k0.ws)
-	glow(centre, 584, 0x383b8c, .35 * smooth(.9, 1.7, t), 178)
 	if (lift > 0) {
-		const [left, right] = film[6]
-		quad(left, right, c, d, 0x76adff, .25 * lift, .06 * lift)
-		for (let i = 0; i < 16; i++) {
-			const u = i / 15
-			line(mix(d, c, u), mix(left, right, u), ice, 1, .34 * lift, .04 * lift)
-		}
-		quad(a, b, c, d, 0x070817, .84 * lift)
-		glow(centre, 126, current, .26 * lift)
-	}
-	for (let i = 0; i < 3; i++) {
-		const p = pin(k0[`w${i}`]), sent = seg(t, T.edit + i * .25, T.edit + i * .25 + .4), end = mix(d, c, (i + .5) / 3)
-		const alpha = smooth(T.out + i * .1, T.out + .45 + i * .1, t) * (1 - smooth(T.rep, REP, t))
-		glow(p, 56, ice, alpha * .45)
-		line(p, mix(p, end, sent), ice, 2, .15 * alpha, alpha * .79)
+		const [a, b, c, d] = slot
+		quad(a, b, c, d, warm, .04 * lift, .44 * lift)
+		ribbon(d, c, film[6][0], -.29, warm, 1.5 * lift)
 	}
 	film.forEach((frame, k) => {
 		const opacity = smooth(.7 + k * .068, 1 + k * .068, t)
 		if (!opacity) return
-		const seven = k === 6, hot = seven ? lift : 0, glowInk = seven ? current : ice
+		const seven = k === 6, accent = seven ? current : ink
 		const [l, r, tr, tl] = seven ? slot : frame
 		// Perforations belong to the carrier, never to the moving exposure.
 		for (const [p, q, side] of [[tl, tr, -1], [l, r, 1]]) {
 			const dy = side * (l.y - tl.y) / 14
 			for (let j = 0; j < 5; j++) {
 				const x = mix(p, q, .006 + j * .219)
-				line(pt(x.x, x.y + dy), pt(x.x + (q.x - p.x) * .1, x.y + dy), ice, Math.abs(dy) * .92, .58 * opacity)
+				line(pt(x.x, x.y + dy), pt(x.x + (q.x - p.x) * .1, x.y + dy), ink, Math.abs(dy) * .92, .58 * opacity)
 			}
 		}
 		const [bl, br, ur, ul] = frame, loc = (x, y) => mix(mix(ul, ur, x), mix(bl, br, x), y)
 		const p = loc(.5, .5), size = br.x - bl.x, fade = opacity * (seven ? 1 - .52 * change : .86)
 		// The shot list in demo/world/render.ts: night skyline, hallway, reader, contact, light through the door, final lineup.
 		const panel = (x, y, w, h, color, strength) => quad(loc(x, y), loc(x + w, y), loc(x + w, y + h), loc(x, y + h), color, fade * strength, fade * .24)
-		quad(ul, ur, br, bl, 0x256384, fade, .12 * fade)
-		quad(ur, br, bl, ul, amber, (k >= 7 ? .92 : .43) * fade, 0)
+		if (seven) quad(ul, ur, br, bl, warm, .45 * opacity, .2 * opacity)
+		else quad(ul, ur, br, bl, ink, .52 * fade, .04 * fade)
+		quad(ur, br, bl, ul, paper, (seven ? .3 : .14) * fade, 0)
 		if (k === 0) {
 			for (let i = 0; i < 7; i++) {
 				const h = .32 + .4 * Math.abs(Math.sin(i * 2.6)), x = i * .136 + .035
-				panel(x, .92 - h, .115, h, 0x020824, .96)
-				line(loc(x, .96 - h), loc(x, .9), amber, 1.6, .88 * fade, 0)
+				panel(x, .92 - h, .115, h, ground, .96)
+				line(loc(x, .96 - h), loc(x, .9), paper, 1.6, .88 * fade, 0)
 			}
 		} else if (k === 1 || k === 7 || k === 8) {
-			for (const v of frame) line(v, p, white, 1, .45 * fade)
-			panel(.29, .16, .43, .69, k === 7 ? amber : 0x0a1234, .94)
-			line(loc(.32, .16), loc(.32, .85), white, k === 7 ? 8 : 2, fade)
-			glow(loc(.32, .57), size * .78, amber, (k === 7 ? 1 : .45) * fade)
+			for (const v of frame) line(v, p, edge, 1, .45 * fade)
+			panel(.29, .16, .43, .69, k === 7 ? paper : ground, k === 7 ? .48 : .94)
+			line(loc(.32, .16), loc(.32, .85), edge, k === 7 ? 4 : 1.5, fade)
 		} else if (k === 9 || k === 5) {
 			for (const x of k === 9 ? [.22, .5, .78] : [.35, .65]) {
-				panel(x - .1, .17, .2, .61, 0x091530, 1)
-				line(loc(x - .1, .17), loc(x - .1, .78), ice, 2, fade, 0)
+				panel(x - .1, .17, .2, .61, ground, 1)
+				line(loc(x - .1, .17), loc(x - .1, .78), ink, 2, fade, 0)
 			}
 		} else {
-			panel(.27, .025, .46, .95, 0x020818, .94)
+			panel(.27, .025, .46, .95, ground, .94)
 			const f = seven ? fresh : 0, bevel = size * (.068 + .034 * f)
-			line(loc(.45, .68), loc(.89, .68), 0x030419, size * .16, fade)
-			line(loc(.45, .65), loc(.89, .65), white, bevel, .8 * fade, 0)
-			for (let i = 1; i <= 3; i++) arc(loc(.5, .43), size * .05 * i, glowInk, 1.4, fade, size * .05 * i, -.42 * i, 4.9)
-			glow(loc(.28, .42), size * .36, ice, fade * (.16 + .62 * f))
+			line(loc(.45, .68), loc(.89, .68), ground, size * .16, fade)
+			line(loc(.45, .65), loc(.89, .65), edge, bevel, .8 * fade, 0)
+			for (let i = 1; i <= 3; i++) arc(loc(.5, .43), size * .05 * i, accent, 1.4, fade, size * .05 * i, -.42 * i, 4.9)
 		}
-		glow(loc(.27, .82), .54 * size, amber, .63 * fade, 8)
 		if (seven) {
-			for (let j = 0; j < 4; j++) line(frame[j], frame[(j + 1) % 4], glowInk, 5, opacity * (.3 + .4 * change + .3 * fresh))
-			glow(p, 135, glowInk, .18 * (change + fresh + hot))
-			const flash = smooth(T.dock, T.shot, t) * (1 - smooth(T.shot, T.shot + .7, t))
-			glow(p, 160, white, .74 * flash, 70); glow(p, 254, white, flash, 6)
+			for (let j = 0; j < 4; j++) line(frame[j], frame[(j + 1) % 4], paper, 2, opacity)
 		}
 	})
-	glow(ws, 60, current, lift * .55); glow(ws, 220, white, lift * .74, 3)
 }
 world.page(S, {
-	...NIGHT, etch, ln: '#91b5dc', pt: '#e9efff',
+	...NIGHT, etch, ln: '#91b5dc', pt: '#e9efff', glow: 0,
 	style: { uPtSize: [28, 20, 24, 12, 6, 12], uLnWidth: [0.9, 1.5, 2.4, 1.6], uLnAlpha: [0.6, 0.95, 0.95, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2100, 4400), uFogMax: 0.6, uDof: 3 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames

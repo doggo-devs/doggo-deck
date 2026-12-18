@@ -81,7 +81,7 @@ const cam = t => {
 	return { pos: V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * (1 + 0.15 * (1 - e))), look, fov: 30, shift: [0, 200] }
 }
 world.page(S, {
-	...NIGHT,
+	...NIGHT, glow: 0,
 	style: { uPtSize: [22, 15, 12, 9, 20, 11], uLnWidth: [1, 1, 1, 2.2], uLnAlpha: [0.5, 0.7, 0.9, 1], uFog: new THREE.Vector2(REF + 1200, REF + 3000), uFogMax: 0.4 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 0.2, 1.8)

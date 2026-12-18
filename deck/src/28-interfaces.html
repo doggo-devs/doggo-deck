@@ -25,7 +25,7 @@
 </section>
 
 <style>
-#s-28 .lab.fresh small { color: inherit; margin-left: 0; }
+#s-28 .lab.fresh small { color: inherit; margin-left: 0; -webkit-text-stroke: 4px var(--night); paint-order: stroke fill; }
 /* English: the user label ends where the Chinese one does, clear of its node */
 :lang(en) #s-28 .lab.me { translate: calc(60px - 100%) 0; }
 </style>
@@ -38,7 +38,7 @@ const TONE = [7, 4, 5, 8, 6, 9]
 const GAP = [[3, 7], [1, 6], [2, 6, 8], [2, 5, 7], [2, 5], [3, 9]]
 const NEW = [[1, 1], [4, 2], [3, 5], [2, 6], [0, 7], [5, 9], [2, 8]] // 自研 IM, 自研模型, 自写技能, 内部 ERP, 产线终端, 审批模块, 工单系统: all on the side facing us, spread round the hub
 // where each one's name stands from it in stage pixels: in the copy, inside the frame; in the big sphere, clear of the lines
-const NAME = [[[-104, -20], [-104, -20]], [[14, 10], [18, 10]], [[14, 4], [14, 4]], [[-40, 16], [18, -14]], [[-48, 14], [-18, 22]], [[14, -34], [22, -40]], [[18, -24], [20, -42]]]
+const NAME = [[[-104, -20], [28, 29]], [[14, 10], [18, 10]], [[14, 4], [14, 4]], [[-40, 16], [18, -14]], [[-48, 14], [-18, 22]], [[14, -34], [22, -40]], [[18, -24], [20, -42]]]
 // the copy: doggo's dashed line reaches the frame's corner, the pen draws the frame from there, the copy's rings unroll inside
 const DASH = 1.6, PEN = 1.85, UNROLL = 2.05, SPELL = 0.35
 // 自研 IM drops into the copy and a user tries it until 4.0; each later one is tried by a round trip of LEG s a way and flies out as the next drops in
@@ -126,64 +126,56 @@ for (const el of document.querySelectorAll(`${S} .lab:not([data-node])`)) {
 	el.dataset.node = m ?? (el.dataset.fresh ? tag[+el.dataset.fresh] : r.slots[k][j])
 }
 const IN = 1.4, ease = x => 1 - (1 - x) ** 4
-// The six belts keep the colour of their own category, down to the moving crest on each belt.
+// Broad translucent belts follow the same joints as the six routes, in both instances.
 const inks = TONE.map(i => parseInt(NIGHT.series[i - 4].slice(1), 16))
-const etch = ({ pin, pt, quad, mix, line, glow, arc }, t) => {
+const etch = ({ pin, project, tri, quad, mix, line }, t) => {
 	if (t < .45) return
-	const hub = pin(r.hub), copy = pin(s.hub), open = smooth(.45, 1.5, t), preview = smooth(UNROLL, UNROLL + SPELL, t)
-	const g = seg(t, .3, .3 + IN * 1.2), eye = cam(t), sight = eye.pos.sub(eye.look).normalize()
-	const ice = 0x8db7ff, white = 0xfff9d1
-	glow(hub, 550, 0x264596, .52 * open)
-	glow(hub, 342, 0x080c22, .85 * open)
-	if (preview) {
-		const [a, b, d, e] = corner.map(pin)
-		quad(a, b, d, e, 0x5377dc, .22 * preview, .025 * preview)
-		glow(copy, 185, 0x395aa4, .45 * preview)
-		for (const p of [a, b, d, e]) {
-			line(p, p.clone().add(pt(20 * Math.sign(copy.x - p.x), 0)), ice, 2, preview)
-			line(p, p.clone().add(pt(0, 20 * Math.sign(copy.y - p.y))), ice, 2, preview)
+	const ink = 0x96b5e7, edge = 0xdeedff
+	const g = seg(t, .3, .3 + IN * 1.2), eye = cam(t), sight = eye.pos.clone().sub(eye.look).normalize()
+	const preview = smooth(UNROLL, UNROLL + SPELL, t)
+	if (preview) quad(...corner.slice(0, 4).map(pin), ink, .12 * preview, .015 * preview)
+	// Project the circle where rays from the eye touch the sphere.
+	function shell(center, radius, alpha) {
+		const view = eye.pos.clone().sub(center), k = radius / view.length(), r = radius * Math.sqrt(1 - k * k)
+		const normal = view.normalize(), x = V(normal.z, 0, -normal.x).normalize(), y = normal.clone().cross(x)
+		const origin = center.clone().addScaledVector(normal, k * radius), mid = project(origin)
+		let p, inner
+		for (let i = 0; i <= 120; i++) {
+			const u = i * Math.PI / 60, q = project(origin.clone().addScaledVector(x, r * Math.cos(u)).addScaledVector(y, r * Math.sin(u)))
+			const next = mix(mid, q, .8)
+			if (i) {
+				tri(mid, p, q, ink, .01 * alpha, .035 * alpha, .035 * alpha)
+				quad(inner, next, q, p, ink, 0, .085 * alpha)
+				line(p, q, edge, 1, .52 * alpha * Math.max(0, Math.sin(u - .8)) ** 4)
+			}
+			p = q; inner = next
 		}
 	}
-	FROM.forEach(([k, start], n) => {
-		const color = inks[k], dir = n % 2 ? -1 : 1, elapsed = t - 2 - .3 * n, lead = start + dir * elapsed * RUN
-		const big = r.joints[k].map(pin), small = preview && s.joints[k].map(pin)
-		big.forEach((p, j) => {
-			const u = (j + 1) % 60, q = big[u], depth = at(F, r.joints[k][j]).sub(C).dot(sight) / R
-			const opacity = smooth(0, .1, g - Math.min(j + 1, 60 - j) * .6 / 31) * (.17 + .83 * smooth(-.52, .45, depth))
-			if (opacity <= 0) return
-			const distance = (60 + (dir * (lead - j - .5) % 60)) % 60
-			const wake = smooth(0, .25, elapsed) * (1 - smooth(0, 10, distance) + smooth(57, 60, distance))
-			quad(p, q, mix(hub, q, 1.067), mix(hub, p, 1.067), color, (.29 + .25 * wake) * opacity, 0)
-			line(p, q, color, 3.8, opacity * (.78 + .22 * wake))
-			line(mix(hub, p, .969), mix(hub, q, .969), color, 1, opacity * .55)
-			line(p, mix(hub, p, j % 3 ? 1.025 : 1.053), color, .9, .88 * opacity)
-			if (wake > 0) glow(p, 46, color, .36 * opacity * wake)
-			if (preview) line(small[j], small[u], color, 2.6, opacity * smooth(Math.min(j + 1, 60 - j) / 30, 1.1, (t - UNROLL) / SPELL) * .79)
+	shell(C, R, smooth(1.05, 1.85, t))
+	if (preview) shell(CS, R / 3 * NEAR, preview)
+	function belts(instance, reveal) {
+		const hub = pin(instance.hub)
+		instance.joints.forEach((ids, k) => {
+			const belt = ids.map(pin), color = inks[k]
+			const inner = belt.map(p => mix(hub, p, .85))
+			belt.forEach((p, j) => {
+				const on = smooth(0, .1, reveal - Math.min(j + 1, 60 - j) * .6 / 31)
+				if (!on) return
+				const u = (j + 1) % belt.length, q = belt[u]
+				const depth = at(F, r.joints[k][j]).sub(C).dot(sight) / R
+				const alpha = on * (.18 + .82 * smooth(-.6, .5, depth))
+				quad(p, q, inner[u], inner[j], color, .49 * alpha, .035 * alpha)
+				line(p, q, color, 1.8, .83 * alpha)
+				line(inner[j], inner[u], edge, 1, .36 * alpha)
+				line(p, inner[j], color, .85, .46 * alpha, 0)
+			})
 		})
-	})
-	let beat = 0
-	NEW.forEach(([k, j], i) => {
-		if (t < DROP[i]) return
-		const p = pin(fresh[i]), color = inks[k], on = smooth(DROP[i], DROP[i] + .3, t)
-		const flight = t - FLY[i], arrival = smooth(.3, .6, flight), reply = t - DONE[i]
-		const hot = reply < 0 ? 0 : Math.exp(-3.2 * reply)
-		beat = Math.max(beat, hot)
-		if (flight > 0 && flight < .78) {
-			const trail = 1 - smooth(.2, .78, flight), tail = mix(pin(s.gaps[k][j]), p, 1 - trail)
-			line(tail, p, color, 32, 0, .18 * trail); line(tail, p, color, 3, 0, .86 * trail)
-		}
-		if (arrival) {
-			const touch = mix(p, hub, seg(flight, .35, .35 + WIRE[i]))
-			line(p, touch, color, 7, arrival * .3, 0)
-		}
-		glow(p, 74, color, on * (.35 + .5 * hot)); glow(p, 36, white, on * .78, 2)
-	})
-	glow(hub, 124, ice, open * (.54 + beat * .32)); glow(hub, 202, white, open * .6, 3)
-	glow(hub, 23, 0x0c0b1a, open); glow(copy, 12, 0x0c0b1a, preview)
-	arc(hub, 29 + beat * 9, ice, 1.2, open * .41)
+	}
+	belts(r, g)
+	if (preview) belts(s, preview)
 }
 world.page(S, {
-	...NIGHT, etch, pt: '#deedff', ln: '#96b5e7',
+	...NIGHT, etch, pt: '#deedff', ln: '#96b5e7', glow: 0,
 	style: { uPtSize: [22, 15, 12, 9, 5, 11], uLnWidth: [0.7, 1.0, 1, 1.4], uLnAlpha: [0.42, 0.7, 0.95, 1], uFog: new THREE.Vector2(REF - 80, REF + 360), uFogMax: 0.85 },
 	pose(t, prev) {
 		const c = cam(t)

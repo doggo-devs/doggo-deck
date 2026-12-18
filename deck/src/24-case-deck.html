@@ -402,71 +402,47 @@ const ui = t => {
 	box.style.opacity = picking && t >= 3.3 ? 1 : 0
 	Object.assign(box.style, { left: `${(C.left - F.left) / s}px`, top: `${(C.top - F.top) / s}px`, width: `${C.width / s}px`, height: `${C.height / s}px` })
 }
-// The picked rectangles light their own stays. A reply finds two more copies of the price card; the reload exposes all three together.
-function etch({ pin, pt, mix, tri, quad, line, glow }, t) {
-	if (t < .88) return
-	const ice = 0x7ecaff, amber = 0xffb257, violet = 0x668dff, white = 0xfff3d9
-	const read = smooth(T.read, T.edit, t), write = smooth(T.edit, T.lit, t), show = smooth(T.lit, T.done, t)
-	const reload = show * (1 - smooth(T.back, T.back + .6, t))
-	const post = pin(k0.agent), preview = pin(k0.server), card = pin(k0.card)
-	glow(pt(552, 773), 625, 0x364baf, .45 * smooth(.9, 1.8, t), 286)
-	line(post, card, ice, 16, .08 * smooth(.9, 1.4, t))
-	line(post, card, ice, 4, .58 * smooth(.9, 1.4, t))
-	if (read && !write) glow(mix(card, post, read), 85, white, .7, 26)
-	glow(preview, 59, ice, smooth(T.card, T.card + .5, t) * .5)
+// Each annotation lifts a sheet from its page; the three copies share one warm tint.
+function etch({ pin, pt, mix, quad, line, ribbon }, t) {
+	if (t < .92) return
+	const ink = 0x88b2f6, edge = 0xc4e7ff, shared = 0x956650, hot = 0xf3efe6
+	const reload = smooth(T.lit, T.done, t) * (1 - smooth(T.back, T.back + .6, t))
 	k0.panels.forEach((ids, i) => {
 		const on = smooth(.92 + i * .06, 1.24 + i * .06, t)
-		if (on <= 0) return
-		const [a, b, c, d] = ids.map(pin), side = p => pt(p.x, p.y + 10 * on)
-		quad(a, b, c, d, 0x0b102c, on)
-		quad(a, b, c, d, 0x3f70cb, (.36 + .29 * reload) * on, .1 * on)
-		quad(d, c, side(c), side(d), violet, .55 * on, .07 * on)
-		quad(b, c, side(c), side(b), ice, .35 * on, .12 * on)
-		line(a, b, ice, 2.2, .28 * on, on)
-		line(d, c, ice, 2, .4 * on)
-		for (let j = 0; j < 3; j++) glow(mix(mix(a, b, .856 + .038 * j), mix(d, c, .856 + .038 * j), .074), 4, ice, on)
-		if (write && !show) {
-			const u = seg(write, i / 13, i / 13 + .52), v = Math.sin(Math.PI * u)
-			line(mix(b, a, u), mix(c, d, u), ice, 20, v * .56)
-		}
+		if (!on) return
+		const [a, b, c, d] = ids.map(pin), side = p => pt(p.x, p.y + 9 * on)
+		quad(a, b, c, d, ink, .21 * on, .04 * on)
+		quad(d, c, side(c), side(d), ink, .24 * on, .06 * on)
+		quad(b, c, side(c), side(b), ink, .16 * on, .03 * on)
+		line(a, b, edge, 1.2, .14 * on, .8 * on)
 	})
 	const selection = (ids, time, color) => {
-		const [a, b, c, d] = ids.map(pin), center = mix(a, c, .5), k = smooth(time, time + .38, t)
-		quad(a, b, c, d, color, k * (.36 + .4 * reload), k * .1)
-		glow(center, 95, color, k * (.33 + .42 * reload), 77)
-		glow(center, 126, white, .85 * reload, 3.4)
-		return [a, b, c, d]
+		const [a, b, c, d] = ids.map(pin), k = smooth(time, time + .38, t)
+		if (color === shared) {
+			quad(a, b, c, d, shared, .45 * k, .2 * k)
+			quad(a, b, c, d, hot, k * (.25 + .16 * reload), 0)
+			line(a, b, hot, 1.8, k)
+			line(a, d, hot, 1.8, k, 0)
+		} else quad(a, b, c, d, color, k * (.36 + .19 * reload), k * .08)
+		return [a, b]
 	}
 	k0.stays.forEach((ids, n) => {
-		const sent = n === 2 ? T.sent : T.pick[n] + .25, color = n === 2 ? amber : ice
 		if (t < T.pick[n]) return
-		const [a, b, c, d] = selection(ids, T.pick[n], color), person = pin(k0[`p${n === 3 ? 4 : n}`])
-		const k = smooth(sent, sent + .3, t), tip = mix(a, person, k)
-		const phase = seg(t, T.done, T.back), reflect = Math.sin(Math.PI * phase)
-		if (k > 0) {
-			tri(tip, a, b, color, .025 * k, .34 * k, 0)
-			tri(tip, d, c, color, 0, .15 * k, .025 * k)
-			for (let j = 0; j <= 10; j++) {
-				const p = mix(a, b, j / 10)
-				line(tip, p, color, j ? .85 : 2.8, .03 * k, (.26 + reload * .48) * k)
-				if (reflect > 0) glow(mix(p, person, phase), 3 + j % 3, white, reflect)
-			}
-			glow(tip, 36, color, Math.sin(Math.PI * k))
-		}
+		const sent = n === 2 ? T.sent : T.pick[n] + .25, color = n === 2 ? shared : ink
+		const [a, b] = selection(ids, T.pick[n], color), person = pin(k0[`p${n === 3 ? 4 : n}`])
+		const k = smooth(sent, sent + .45, t)
+		if (k) ribbon(a, b, mix(mix(a, b, .5), person, k), .08, color, k)
 	})
+	const k = smooth(T.reply + .45, T.reply + .75, t)
+	if (!k) return
 	for (const j of [0, 2]) {
-		const ids = k0.frames[j], a = pin(k0.frames[1][j ? 0 : 1]), b = pin(ids[j ? 1 : 3])
-		const k = seg(t, T.reply + .45, T.reply + .75)
-		if (k) {
-			line(a, mix(a, b, k), amber, 6, .32 * k)
-			line(a, mix(a, b, k), amber, 2, k)
-			selection(ids, T.reply + .7, amber)
-		}
+		const a = pin(k0.frames[1][j ? 0 : 1]), b = pin(k0.frames[j][j ? 1 : 3])
+		line(a, mix(a, b, k), hot, 1.8, .72 * k)
+		selection(k0.frames[j], T.reply + .7, shared)
 	}
-	if (write) line(post, mix(post, preview, write), white, 8, write * .22)
 }
 world.page(S, {
-	...NIGHT, etch, ln: '#88b2f6', pt: '#c4e7ff',
+	...NIGHT, etch, ln: '#88b2f6', pt: '#c4e7ff', glow: 0,
 	style: { uPtSize: [24, 20, 20, 13, 6, 12], uLnWidth: [0.9, 1.5, 1.2, 3.2], uLnAlpha: [0.7, 0.95, 0.9, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 4.5], uFog: new THREE.Vector2(2400, 4400), uFogMax: 0.6, uDof: 3 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames
