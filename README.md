@@ -1,43 +1,49 @@
-# doggo 演示文稿
+# doggo deck
 
-这是一套介绍 doggo 的中文幻灯片。每页用一个三维形体演示一个产品场景，例如把任务分给多个智能体，或把设备的使用权收回。浏览器用 Three.js 画点和线，用 HTML 显示标题、标注和对话。
+English · [简体中文](README.zh-CN.md)
 
-工程版介绍协作、设备和权限设计。案例中的人物、对话和报价是演示内容。放映不需要连接 doggo 网关。
+A slide deck that introduces doggo. Each page plays one product scene on a 3D figure, such as a task that several agents share, or a device grant taken back. The browser draws the points and lines with Three.js, and the titles, labels and conversations in HTML.
 
-[在线放映工程版](https://doggo-devs.github.io/doggo-deck/)。每次推送 `main` 后，GitHub Actions 用 `pack.ts` 打包单文件 HTML 并重新发布。
+The engineering edition covers collaboration, devices and permissions. The people, conversations and prices in its cases are made up for the demo. The deck plays without a doggo gateway.
 
-本仓库按 Apache-2.0 授权，见 `LICENSE`。字体、Three.js 和图标保留各自的许可，见 `THIRD_PARTY_NOTICES.md`。
+Watch the engineering edition online in [English](https://doggo-devs.github.io/doggo-deck/) or [Chinese](https://doggo-devs.github.io/doggo-deck/zh/). On each push to `main`, GitHub Actions packs both languages into single-file HTML with `pack.ts` and publishes them again.
 
-## 本地预览
+The deck is licensed under Apache-2.0, see `LICENSE`. The fonts, Three.js and the icons keep their own licenses, see `THIRD_PARTY_NOTICES.md`.
 
-用 Git 检出仓库，保留符号链接。`deck/fonts/` 下的链接指向仓库根目录的 `fonts/`。安装 [Bun](https://bun.sh/) 1.4.5，在仓库根目录运行：
+## Preview locally
+
+Check out the repository with Git and keep its symbolic links: the links in `deck/fonts/` point to `fonts/` at the repository root. Install [Bun](https://bun.sh/) 1.4.5 and run at the repository root:
 
 ```sh
 bun install --frozen-lockfile
 bun dev.ts
 ```
 
-用支持 WebGL 2 的浏览器打开 [工程版](http://localhost:4750/)。端口占用时可运行 `bun dev.ts 5100`，并把网址中的端口改为 `5100`。
+Open the engineering edition in a browser with WebGL 2: [Chinese](http://localhost:4750/) or [English](http://localhost:4750/index.en.html). If the port is taken, run `bun dev.ts 5100` and use port `5100` in the address.
 
-- 方向键翻页，空格前进，`f` 全屏。打开 `http://localhost:4750/#3` 直接看第 3 页。
-- 修改 `deck/src/` 后预览会重新构建并刷新。预览里按 `E` 可直接编辑文案。离开输入框时，开发服务会**写回源文件**。再按 `E` 退出编辑。
+- The arrow keys turn the page, space goes on, `f` goes full screen. `http://localhost:4750/#3` opens page 3.
+- A change in `deck/src/` rebuilds and reloads the preview. In the preview, `E` lets you edit the copy in place. When the cursor leaves a text, the dev server **writes it back to the source**: the page file on a Chinese page, the page's phrase in `deck/src/lang/en.json` on an English page. `E` again ends the editing.
 
-## 构建和检查
+## Languages
+
+The pages in `deck/src/` are written in Chinese, and each page keeps one copy of its code and layout. A translation, `deck/src/lang/<lang>.json`, maps each page name to its Chinese phrases and their translations; `"*"` holds the phrases of every page, such as the chapter names. The build replaces each phrase in the page, the longest first, and writes the translation beside the Chinese file: `deck/eng.en.html` next to `deck/eng.html`. A page can adjust its English layout with `:lang(en)` rules in its own `<style>`.
+
+## Build and check
 
 ```sh
 bun build.ts
 bun slides/copy-check.ts
 ```
 
-`deck/src/editions.json` 按页名排列各版。`NN-名字.html` 中的数字标识源文件，不决定放映顺序。预览构建会跳过还没有源文件的页，并报告页名。
+`deck/src/editions.json` lists the pages of each edition by name. The number in `NN-name.html` identifies the source file and does not set the order. A preview build skips the pages that have no source file yet and reports their names. A translation that leaves Chinese on a page is reported too.
 
-文案检查器直接读取页面。用 `DECK_EDITION=eng bun slides/copy-check.ts` 只查工程版，也可以在命令后列出文件。加 `--ref <提交>` 可以和确认过的标题、副句比对。
+The copy checker reads the pages directly, in every language with its own rules. `DECK_EDITION=eng` checks one edition and `DECK_LANG=en` one language; files listed after the command are checked alone. `--ref <commit>` compares the titles and subs with a confirmed commit.
 
-`deck/index.html` 和 `deck/eng.html` 都是工程版。这些文件通过 HTTP 加载本地字体、图片和 Three.js。只复制 HTML 会缺少资源。
+`deck/index.html` and `deck/eng.html` are both the engineering edition, `deck/index.en.html` and `deck/eng.en.html` its English translation. These files load fonts, images and Three.js from the folder over HTTP: an HTML file copied alone misses them.
 
-## 导出
+## Export
 
-以下命令使用 Bash。截图、PDF 和视频需要 [Playwright](https://playwright.dev/) 和 Chromium。导出前会自动构建当前工作树的页面。视频还需要把带 `libx264` 的 FFmpeg 加入 `PATH`。
+The commands below use Bash. Screenshots, PDF and video need [Playwright](https://playwright.dev/) and Chromium. Each export builds the pages of the working tree first. Video also needs FFmpeg with `libx264` on `PATH`.
 
 ```sh
 bunx playwright install chromium
@@ -46,15 +52,16 @@ bun skill/scripts/deck.ts pdf deck
 bun skill/scripts/deck.ts video deck --slides 1-3 --jobs 1 --out deck/export/sample.mp4
 ```
 
-截图和 PDF 默认取每页 `data-still` 指定的时刻。`deck/export/deck.pdf` 是整版静帧。视频按 `data-hold` 指定的时长逐帧渲染，默认每秒 30 帧。去掉 `--slides 1-3` 可录整版。
-### 可离线打开的单文件 HTML
+Screenshots and PDF show each page at the moment its `data-still` sets. `deck/export/deck.pdf` holds the stills of the whole edition. Video renders frame by frame for each page's `data-hold`, 30 frames a second by default. Without `--slides 1-3` it records the whole edition. `DECK_LANG=en` exports the English translation.
 
-需要 Git、tar 和 [uv](https://docs.astral.sh/uv/)。首次打包时，uv 会下载 `fonts.py` 指定的 FontTools 和 Brotli。先提交要打包的修改，再运行：
+### Single-file HTML for offline use
+
+This needs Git, tar and [uv](https://docs.astral.sh/uv/). On the first pack, uv downloads the FontTools and Brotli versions that `fonts.py` names. Commit the changes to pack first, then run:
 
 ```sh
-bun pack.ts --ref HEAD --edition eng --out deck/export/eng.html
+bun pack.ts --ref HEAD --edition eng --lang en --out deck/export/eng.en.html
 ```
 
-`pack.ts` 从同一提交取出页面、资源、许可和构建工具，在临时目录里运行该提交的 `inline.ts`。只选可信的提交。默认使用 `HEAD` 和第一版；也可以设置 `DECK_EDITION` 或传 `--edition`。指定版本有缺页、重名或缺资源时打包失败。
+`pack.ts` takes the pages, assets, licenses and build tools from one commit and runs that commit's `inline.ts` in a temporary folder. Pack trusted commits only. By default it packs `HEAD`, the first edition and Chinese; `DECK_EDITION` and `DECK_LANG`, or `--edition` and `--lang`, choose others. A missing page, a duplicate name, a missing asset or Chinese left in a translation fails the pack. `--alt <URL>` adds a corner link to the same deck in the other language.
 
-生成的文件可以双击放映。按 `L` 查看第三方声明和许可全文，按 `Esc` 关闭。也可以在文件网址末尾加 `#licenses` 打开许可。
+The packed file plays on a double click. `L` shows the third-party notices and full license texts, and `Esc` closes them. `#licenses` at the end of the file's address opens them too.

@@ -1,18 +1,18 @@
-# 第三方素材和许可
+# Third-party assets and licenses
 
-- Three.js 0.187.0：见 [MIT 许可](deck/vendor/three/LICENSE)。
-- `three.core.js` 的矩阵求逆参考 [gl-matrix](https://github.com/toji/gl-matrix)，见 [MIT 许可](licenses/gl-matrix.txt)。射线到线段的距离算法移植自 Geometric Tools 的 `GteDistRaySegment.h`（David Eberly, Geometric Tools, Redmond WA 98052, Copyright (c) 1998-2018），见 [Boost Software License 1.0](licenses/BSL-1.0.txt)。
-- 霞鹜文楷屏幕阅读版、思源黑体 CN、Inter 和 JetBrains Mono：见 [fonts](fonts/) 中各自的 SIL OFL 1.1 文本。
-- 离线 HTML 内嵌上述字体的 WOFF2 子集，依次改名为 DeckKai、DeckSans、DeckLatin 和 DeckMono。字体子集仍使用 SIL OFL 1.1。
-- 页面内的部分线条图标来自 [Lucide](https://lucide.dev/)，包括源自 Feather 的图标，见 [ISC 和 MIT 许可](licenses/Lucide.txt)。
-- 制作资料和导出流程参考了 frontend-slides、claudedesignskills 和 wondelai/skills。仓库级 MIT 许可见 [licenses](licenses/)。
-- 下列三个平台标志来自 doggo 的消息来源组件。页面调整了图标的显示范围和颜色。Slack 和飞书的路径经 Iconify 重新编码。标志用于标识平台，商标归各自权利人所有。
+- Three.js 0.187.0: see its [MIT License](deck/vendor/three/LICENSE).
+- The matrix inversion in `three.core.js` follows [gl-matrix](https://github.com/toji/gl-matrix), see its [MIT License](licenses/gl-matrix.txt). The ray-to-segment distance is ported from `GteDistRaySegment.h` of Geometric Tools (David Eberly, Geometric Tools, Redmond WA 98052, Copyright (c) 1998-2018), see the [Boost Software License 1.0](licenses/BSL-1.0.txt).
+- LXGW WenKai Screen, Source Han Sans CN, Inter and JetBrains Mono: see the SIL OFL 1.1 text of each in [fonts](fonts/).
+- The offline HTML embeds WOFF2 subsets of these fonts, renamed DeckKai, DeckSans, DeckLatin and DeckMono in that order. The subsets remain under the SIL OFL 1.1.
+- Some line icons on the pages come from [Lucide](https://lucide.dev/), including icons that derive from Feather, see the [ISC and MIT licenses](licenses/Lucide.txt).
+- The production notes and the export flow draw on frontend-slides, claudedesignskills and wondelai/skills. Their repository-level MIT licenses are in [licenses](licenses/).
+- The three platform logos below come from doggo's message source component. The pages adjust the icons' view box and color. The Slack and Feishu paths were re-encoded by Iconify. The logos identify the platforms; the trademarks belong to their owners.
 
 ## Simple Icons — Discord
 
 From [simple-icons/simple-icons](https://github.com/simple-icons/simple-icons) (`icons/discord.svg`), released under [CC0 1.0 Universal](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md).
 
-[CC0 1.0 全文](licenses/CC0-1.0.txt)
+[Full text of CC0 1.0](licenses/CC0-1.0.txt)
 
 ## Bootstrap Icons — Slack
 
@@ -62,4 +62,4 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-[Apache License 2.0 全文](licenses/Apache-2.0.txt)
+[Full text of the Apache License 2.0](licenses/Apache-2.0.txt)
