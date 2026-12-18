@@ -4,6 +4,8 @@
 
 工程版介绍协作、设备和权限设计。案例中的人物、对话和报价是演示内容。放映不需要连接 doggo 网关。
 
+本仓库按 Apache-2.0 授权，见 `LICENSE`。字体、Three.js 和图标保留各自的许可，见 `THIRD_PARTY_NOTICES.md`。
+
 ## 本地预览
 
 用 Git 检出仓库，保留符号链接。`deck/fonts/` 下的链接指向仓库根目录的 `fonts/`。安装 [Bun](https://bun.sh/) 1.4.5，在仓库根目录运行：
