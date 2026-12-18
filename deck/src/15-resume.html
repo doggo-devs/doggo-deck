@@ -85,7 +85,10 @@ world.page(S, {
 	...PAPER,
 	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [1.0, 1.8, 1.3, 2.2].map(x => x * LENS), uLnAlpha: [0.7, 1, 0.95, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(FAR - 300, FAR + 900), uFogMax: 0.22 },
 	pose(t, prev) {
-		return { ...arrive(t, prev, F, cam(t)), under: band(t) }
+		const s = arrive(t, prev, F, cam(t))
+		// Draw the first call before the outgoing lines disappear.
+		if (s.move) s.time += 0.35 * (1 - smooth(0.4, 2, t))
+		return { ...s, under: band(t) }
 	},
 })
 </script>
