@@ -108,12 +108,8 @@ world.page(S, {
 	},
 	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.3, 1.2, 1.5], uLnAlpha: [0.55, 1, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2400, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
-		const c = cam(t), F0 = K[0].F
-		if (t < T.seal) {
-			const g = seg(t, 0.2, 1.6)
-			if (!prev) return { A: F0, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.65))) }
-		}
+		const c = cam(t)
+		if (t < T.seal) return arrive(t, prev, K[0].F, c, 1.6, 0.2, 0.65)
 		if (t < T.calm) {
 			const i = LEGS.findLastIndex(([a]) => a <= t)
 			return { A: K[i].F, B: K[i + 1].F, m: ease(seg(t, ...LEGS[i])), cam: c }

@@ -107,8 +107,8 @@ for (const el of document.querySelectorAll(`${S} .lab`)) {
 
 // Twin fluted walls rise from the paper, in the page's ink. Only the two ribs at the approved crossing part.
 const [ink, ground, ok] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok)
-const relief = (t, { line, face, light, node, pulses }) => {
-	const grow = smooth(0.78, 1.93, t), open = smooth(T.pick, T.open, t), raised = smooth(T.card, T.card + 0.59, t)
+const relief = (t, { line, face, light, node, pulses }, move) => {
+	const grow = smooth(move ? 0.25 : 0.78, 1.93, t), open = smooth(T.pick, T.open, t), raised = smooth(T.card, T.card + 0.59, t)
 	if (!grow) return
 	for (const { c, phase, laps } of [B, A]) {
 		const steps = 144, arc = Math.PI * 2 / steps
@@ -165,9 +165,7 @@ world.page(S, {
 	...PAPER, relief,
 	style: { uPtSize: [22, 17, 12, 9, 5, 15], uLnWidth: [1.2, 1.7, 1.0, 2.5], uLnAlpha: [0.7, 0.95, 0, 1], uLnDash: [0, 0, 0, 0], uLnDot: [3, 3, 5, 5], uDof: 5, uFog: new THREE.Vector2(2400, 4600), uFogMax: 0.36 },
 	pose(t, prev) {
-		const c = cam(t), g = seg(t, 0.4, 2.1)
-		if (!prev) return { A: F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		return arrive(t, prev, F, cam(t), 2.1, 0.4)
 	},
 })
 </script>

@@ -45,6 +45,7 @@ const bar = ({ cx, cy, w, h }, z, down, from) => run(pt(V(cx - w / 2, cy + h / 2
 const DESK = { cx: 0, cy: 0, w: 840, h: 470 }
 const [me] = F.add(1, { kind: 0 }), [pc] = F.add(1, { kind: 3, size: 2.4 })
 F.at(pc, -500, 115, 0); F.at(me, -565, 25, 0); F.stem(me, pc); F.link(pc, me, 1); F.focus = pc
+F.when(me, { on: 0.45 })
 const desk = run(pc, V(-420, 115, 0), 0)
 for (const [x, y] of [[-420, 235], [420, 235], [420, -235], [-420, -235], [-420, 115]]) desk.push(...run(desk.at(-1), V(x, y, 0), 0))
 bar(DESK, 0, 430, desk.at(-5))
@@ -156,8 +157,8 @@ const cam = t => {
 }
 // The controls stand off the glass. Their side faces stretch back to the window.
 const ln = '#91a5e3', [ink, rim, amber, green] = etchingInks(ln, NIGHT.pt, NIGHT.warn, NIGHT.ok)
-const relief = (t, { line, face, node }) => {
-	const appear = smooth(0.85, 1.65, t), split = apart(t)
+const relief = (t, { line, face, node }, move) => {
+	const appear = smooth(move ? 0.25 : 0.85, 1.65, t), split = apart(t)
 	if (!appear) return
 	const layer = ({ cx, cy, w, h }, z, color, strength, bar = 0) => {
 		const at = (u, v) => V(cx + w * (u - 0.5), cy + h * (0.5 - v), z)
@@ -212,9 +213,7 @@ world.page(S, {
 	style: { uPtSize: [26, 16, 13, 11, 5, 13].map(x => x * LENS), uLnWidth: [1.1, 1.75, 1.5, 2.2].map(x => x * LENS), uLnAlpha: [0.9, 1, 0.9, 1], uLnDot: [4, 4, 4, 4], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(3900, 4700), uFogMax: 0.3 },
 	pose(t, prev) {
 		lift(t)
-		const c = cam(t), g = seg(t, 0.45, 1.6)
-		if (!prev) return { A: F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		return arrive(t, prev, F, cam(t), 1.6)
 	},
 })
 </script>

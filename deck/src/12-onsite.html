@@ -180,8 +180,8 @@ const cam = t => {
 }
 // Shade each sheet from the crease outwards. The turning leaf twists along the spine.
 const ln = '#91a5e3', [ink, rim] = etchingInks(ln, NIGHT.pt)
-const relief = (t, { line, face, node }) => {
-	const rise = smooth(0.94, 1.68, t)
+const relief = (t, { line, face, node }, move) => {
+	const rise = smooth(move ? 0.25 : 0.94, 1.68, t)
 	if (!rise) return
 	const lock = HELD.reduce((k, [start, off]) => k + smooth(start, start + LOCK, t) - smooth(off, off + LOCK, t), 0)
 	for (const k of [0, 8, 1, 7, 2, 6, 3, 5, TURN]) {
@@ -218,11 +218,7 @@ world.page(S, {
 		// the engine also settles this page while another is on show; the icons follow only its own frames
 		if (slide.classList.contains('active')) ui(t)
 		const c = cam(t)
-		if (t < T.turn) {
-			const g = seg(t, 0.45, 1.9)
-			if (!prev) return { A: K[0].F, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: K[0].F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
-		}
+		if (t < T.turn) return arrive(t, prev, K[0].F, c, 1.9)
 		// the page turns about the spine: frames a fixed angle apart, so it keeps its width on the way over
 		const u = seg(t, T.turn, T.land), p = u * u * (3 - 2 * u) * (FRAMES - 1), i = Math.min(FRAMES - 2, Math.floor(p))
 		return { A: K[i].F, B: K[i + 1].F, m: linear(p - i), cam: c }

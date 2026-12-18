@@ -112,7 +112,7 @@ const tilt = t => (t < T.tip ? 0 : t < T.swap ? TH * (1 - ring(t - T.tip, 2, 4))
 // the camera drops from a high view to a low one and then only nods a little about the foot, so the line along the ground stays level
 const cam = t => {
 	const el = EL + (1.05 - EL) * (1 - outExpo(seg(t, 0.2, 2.6))) + 0.025 * Math.sin((t - STILL) / 4), look = V()
-	return { pos: look.clone().add(V(0, Math.sin(el), Math.cos(el)).multiplyScalar(REF)), look, fov: 30, shift: [350, 360] }
+	return { pos: look.clone().add(V(0, Math.sin(el), Math.cos(el)).multiplyScalar(REF)), look, fov: 30, shift: [350, 360], shiftYTime: 0.72 }
 }
 // the quote on the page clock, a row at its beat on the figure: the member's ask as it leaves her, the dispatch as the checks go out, the finding as the beam tips, the go-ahead as it leaves her,
 // the report as the fresh certificate passes, the schedule's edit as the beam comes level, the handover asked for, the message as the record drops to the foot, the answer as the line reaches the quote.
@@ -207,10 +207,9 @@ world.page(S, {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		const c = cam(t), g = seg(t, 0.2, 1.3)
+		const c = cam(t)
 		if (t >= 2.6) return { ...between(K.map(k => k.F), 1 + tilt(t) / TOP), cam: c }
-		if (!prev) return { A: k0.F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: k0.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		return arrive(t, prev, k0.F, c, 1.3, 0.2, 1.2)
 	},
 })
 </script>

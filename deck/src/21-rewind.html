@@ -211,11 +211,7 @@ world.page(S, {
 	style: { uPtSize: [22, 15, 15, 9, 5, 12], uLnWidth: [0.8, 1.7, 1.2, 1.8], uLnAlpha: [0.5, 0.95, 0.65, 1], uLnDash: [0, 0, 7, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		const c = cam(t), F0 = K[0].F
-		if (t < T.back) {
-			const g = seg(t, 0.3, 2.5)
-			if (!prev) return { A: F0, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
-		}
+		if (t < T.back) return arrive(t, prev, F0, c, 2.5, 0.3, 1.2)
 		if (t < T.shoot) return { A: F0, B: K[1].F, m: ease(seg(t, T.back, T.shoot - 0.1)), cam: c }
 		return { A: K[1].F, B: K[2].F, m: linear(seg(t, T.shoot, T.shoot + 1.1)), cam: c }
 	},

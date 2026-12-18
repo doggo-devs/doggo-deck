@@ -118,9 +118,7 @@ world.page(S, {
 	...PAPER, silk: armillary, hot: '#6f3519', ln: '#16264b',
 	style: { uPtSize: [20, 16, 12, 9, 5, 13], uLnWidth: [0.6, 1.5, 1.1, 1.8], uLnAlpha: [0.13, 0.9, 0.7, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.62, uDof: 3 },
 	pose(t, prev) {
-		const c = cam(t), g = seg(t, 0.2, 1.9)
-		if (!prev) return { A: F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		return arrive(t, prev, F, cam(t), 1.9, 0.2, 1.2)
 	},
 })
 </script>

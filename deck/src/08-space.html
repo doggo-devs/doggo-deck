@@ -295,7 +295,7 @@ world.page(S, {
 		F.at(user, arc(u)); restage(F)
 		Object.assign(who.dataset, side(u))
 		if (slide.classList.contains('active')) ui.at(t)
-		if (!prev) return { A: F, gA: 1, cam: CAM }
+		if (!prev || prev.sameChapter) return arrive(t, prev, F, CAM)
 		return { A: prev.F, gA: prev.g, B: F, gB: 1, m: seg(t, 0, 0.5), cam: mixCam(prev.cam, CAM, inOutExpo(seg(t, 0, 0.8))) }
 	},
 })

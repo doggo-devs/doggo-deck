@@ -128,7 +128,7 @@ for (const el of document.querySelectorAll(`${S} [data-mark]`)) el.dataset.node 
 // the camera comes down from the film's front to the height of the conversation's line, so the leader continues it level. Afterwards it only breathes in and out
 const cam = t => {
 	const e = outExpo(seg(t, 0.2, 2.6)), az = -0.5 * (1 - e), el = 0.45 * (1 - e), dist = REF * (1 + 0.25 * (1 - e) + 0.01 * Math.sin((t - STILL) / 4))
-	return { pos: V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist), look: V(), fov: 30, shift: [-200, -370] }
+	return { pos: V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist), look: V(), fov: 30, shift: [-200, -370], shiftYTime: 0.72 }
 }
 const ease = x => x * x * (3 - 2 * x)
 // the quote on the page clock, a row at its beat on the figure: the judgment as the figure stands, the go-ahead as it leaves the member, a dispatch as its worker hangs from the line;
@@ -214,10 +214,9 @@ world.page(S, {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		const c = cam(t), g = seg(t, 0.45, 1.6)
+		const c = cam(t)
 		if (t >= T.lift) return { ...between(FR, STEPS * (t < T.home ? ease(seg(t, T.lift, T.dock)) : 1 - ease(seg(t, T.home, T.in)))), cam: c }
-		if (!prev) return { A: k0.F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: k0.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.8))) }
+		return arrive(t, prev, k0.F, c, 1.6, 0.45, 0.8)
 	},
 })
 </script>

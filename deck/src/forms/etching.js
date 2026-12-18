@@ -85,7 +85,7 @@ function etching(scene, u, fresh) {
 		if (!paint) return
 		state = pose; next = 0
 		projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)
-		paint(t, pen)
+		paint(t, pen, pose.move)
 		if (next > buf.length) throw new Error(`etching: ${next / 32} facets exceed ${cap}`)
 		geo.setDrawRange(0, next / 32 * 6)
 		if (next) { data.clearUpdateRanges(); data.addUpdateRange(0, next); data.needsUpdate = true }

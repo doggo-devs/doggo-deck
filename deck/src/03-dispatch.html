@@ -233,9 +233,11 @@ world.page(S, {
 	style: { uPtSize: [24, 16, 16, 9, 5, 12], uLnWidth: [0.8, 1.2, 0.9, 1.9], uLnAlpha: [0.42, 0.8, 0.6, 1], uLnDash: [0, 0, 0, 0], uLnDot: [3, 5, 2.6, 3.4], uFog: new THREE.Vector2(1900, 3300), uFogMax: 0.8, uDof: 5 },
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ui(t)
-		const c = cam(t), g = seg(t, 0.3, 2.2), time = t < T1 + LAP ? t : T1 + (t - T1) % LAP
-		if (!prev) return { A: F, gA: g, cam: c, time }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.4))), time }
+		const s = arrive(t, prev, F, cam(t), 2.2, 0.3, 1.4)
+		// Returning from the coil, the near seats sweep past the title before the lens pulls back.
+		if (s.move) s.gB = seg(t, 0.8, 2.2)
+		s.time = t < T1 + LAP ? t : T1 + (t - T1) % LAP
+		return s
 	},
 })
 </script>

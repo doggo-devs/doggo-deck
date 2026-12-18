@@ -218,8 +218,7 @@ world.page(S, {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the rows follow only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		const c = prev ? mixCam(prev.cam, cam(t), inOutExpo(seg(t, 0, 0.7))) : cam(t), g = seg(t, 0.1, 1.0)
-		return prev ? { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: c } : { A: F, gA: g, cam: c }
+		return arrive(t, prev, F, cam(t), 1, 0.1, 0.7)
 	},
 })
 </script>

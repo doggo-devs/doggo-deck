@@ -77,7 +77,7 @@ for (const el of document.querySelectorAll(`${S} [data-mark]`)) el.dataset.node 
 // the camera drops from a high view to a low one, then sways a little about rc.3; it faces the trunk square on at the still
 const cam = t => {
 	const el = 0.95 - (0.95 - EL) * outExpo(seg(t, 0.2, 2.8)), az = 0.045 * Math.sin((t - 7.4) / 4), look = V(400, 0, 0)
-	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF / 1.2)), look, fov: 30, shift: [150, 352] }
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF / 1.2)), look, fov: 30, shift: [150, 352], shiftYTime: 0.72 }
 }
 // Branches leave an engraved impression. The retest follows the very same cuts and develops the test ribbon in green.
 function etch({ pin, pt, mix, arc, line }, t) {
@@ -139,9 +139,7 @@ world.page(S, {
 	...PAPER, etch,
 	style: { uPtSize: [28, 20, 26, 9, 7, 12], uLnWidth: [0.9, 1.5, 1, 1.6], uLnAlpha: [0.6, 0.95, 0.6, 1], uFog: new THREE.Vector2(2700, 4200), uFogMax: 0.6 },
 	pose(t, prev) {
-		const c = cam(t), g = seg(t, 0.2, 1.1)
-		if (!prev) return { A: F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		return arrive(t, prev, F, cam(t), 1.1, 0.2, 1.2)
 	},
 })
 </script>

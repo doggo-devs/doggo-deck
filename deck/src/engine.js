@@ -22,10 +22,31 @@ const seg = (t, a, b) => clamp01((t - a) / (b - a))
 const drift = t => (t < 8 ? t : 8 + 4 * (1 - Math.exp(-(t - 8) / 4)))
 const linear = p => -Math.log2(1 - clamp01(p) * 0.9990234375) / 10 // undoes the eS the shader applies to m: a morph that runs at constant speed
 const mixCam = (a, b, k) => ({ pos: a.pos.clone().lerp(b.pos, k), look: a.look.clone().lerp(b.look, k), fov: (a.fov ?? 30) + ((b.fov ?? 30) - (a.fov ?? 30)) * k, shift: [0, 1].map(c => (a.shift?.[c] ?? 0) + ((b.shift?.[c] ?? 0) - (a.shift?.[c] ?? 0)) * k) })
-// The usual entry: the particles morph from the previous page's settled figure and the camera follows; with no previous page, F grows from its stems.
-function morph(t, prev, F, cam, dur = 1.2) {
-	if (!prev) return { A: F, gA: seg(t, 0, dur * 1.5), cam }
-	return { A: prev.F, gA: prev.g, B: F, gB: 1, m: outExpo(seg(t, 0, dur)), cam: mixCam(prev.cam, cam, inOutExpo(seg(t, 0, dur + 0.2))) }
+
+// Orbit the moving target along the shorter azimuth arc, even when the cameras face each other.
+function orbitCam(a, b, t) {
+	const k = THREE.MathUtils.smootherstep(t, 0, 1.25)
+	if (k === 1) return b
+	const c = mixCam(a, b, k)
+	// When the title switches between top and bottom, move clear before the turn ends.
+	if (b.shiftYTime) c.shift[1] = lerp(a.shift?.[1] ?? 0, b.shift[1], THREE.MathUtils.smootherstep(t, 0, b.shiftYTime))
+	const polar = cam => new THREE.Spherical().setFromVector3(cam.pos.clone().sub(cam.look))
+	const p = polar(a), q = polar(b), turn = q.theta - p.theta
+	p.theta += k * Math.atan2(Math.sin(turn), Math.cos(turn))
+	p.phi += k * (q.phi - p.phi)
+	p.radius += k * (q.radius - p.radius)
+	c.pos.setFromSpherical(p).add(c.look)
+	return c
+}
+
+// Within a chapter, let the old lines travel with the camera while the next drawing grows.
+function arrive(t, prev, F, cam, end, start = 0.45, duration = 0.9) {
+	const move = prev?.sameChapter
+	const g = end ? seg(t, move ? Math.min(start, 0.15) : start, end) : 1
+	if (!prev) return { A: F, gA: g, cam }
+	const eye = move ? orbitCam(prev.cam, cam, t) : mixCam(prev.cam, cam, inOutExpo(seg(t, 0, duration)))
+	const m = move ? smooth(0, 1.35, t) : seg(t, 0, 0.4)
+	return { A: prev.F, gA: prev.g, B: F, gB: g, m, cam: eye, move }
 }
 
 // Keyframes of one continuous motion (same particles; set Fk.edges = F0.edges before seal so the lines hold steady): the pose at frame p, e.g. p = t * 2 for two frames a second.
@@ -555,8 +576,12 @@ function createWorld(canvas) {
 
 	// a pose's two clocks, as frame() runs them: the figure left behind keeps its own through the morph, so its cut lines stay cut and its pulses run on
 	const clocks = (s, t, prev) => { s.time ??= t; s.timeA = s.B && s.A === prev?.F ? prev.time + t : s.time; return s }
-	// edges: the outgoing set fades over the first 40% of the morph, the incoming one over the last 50%; keyframes of one structure share their edge list and draw once
-	const fades = (A, B, m) => (A === B || A.edges === B.edges ? [0, 1] : [Math.max(0, 1 - m / 0.4), clamp01((m - 0.5) / 0.5)])
+	// Overlap the two drawings during an orbit, clearing old lines before the title crosses them.
+	function fades(A, B, m, move) {
+		if (A.edges === B.edges) return [0, 1]
+		if (move) return [1 - seg(m, 0, 0.25), seg(m, 0.12, 0.42)]
+		return [1 - seg(m, 0, 0.4), seg(m, 0.5, 1)]
+	}
 	// An opt-in foil is drawn under the graph, from its exact particle positions. Keep the last pose for the outgoing half of a flip.
 	let foil
 	const foilAt = (P, s, t, prev) => P.foil && { draw: P.foil, t, pose: clocks(s, t, prev) }
@@ -573,7 +598,7 @@ function createWorld(canvas) {
 	for (const F of stills) F.n = N
 	const still = (P, T, prev, W = P) => {
 		const s = clocks(P.pose(T, prev), T, prev), A = s.A, B = s.B ?? A, m = s.B ? (s.m ?? 0) : 0, stag = s.stag ?? 0
-		const gA = s.gA ?? 1, gB = s.B ? (s.gB ?? 1) : gA, [fA, fB] = fades(A, B, m), onA = fA > 0, E = onA ? A : B, held = onA && A === prev?.F
+		const gA = s.gA ?? 1, gB = s.B ? (s.gB ?? 1) : gA, [fA, fB] = fades(A, B, m, s.move), onA = fA > fB, E = onA ? A : B, held = onA && A === prev?.F
 		const now = onA ? s.timeA : s.time, F = stills[prev?.F === stills[0] ? 1 : 0], ink = new Float32Array(N)
 		let free = 0 // past the last particle that shows
 		const a = {}, b = {}
@@ -605,7 +630,7 @@ function createWorld(canvas) {
 		// ceiling: a held set with more ends than the particles left over loses the rest of its lines; none comes near
 		F.edges = E.edges.flatMap((e, k) => (ink[e.a] > 0 && ink[e.b] > 0 && free < N - 1 ? [{ ...e, a: end(e.a), b: end(e.b), phase: phaseOf(e, k) }] : []))
 		seal(F)
-		return { F, g: 1, cam: s.cam, glyph: s.glyph, under: s.under, time: now, age: T, pageTime: T, look: styleAt(W, P, T), foil: foilAt(P, s, T, prev) }
+		return { F, g: 1, cam: s.cam, glyph: s.glyph, under: s.under, time: now, age: T, pageTime: T, move: s.move, look: styleAt(W, P, T), foil: foilAt(P, s, T, prev) }
 	}
 	const settled = new Map()
 	// Settled state of page j when entered from the page before it in order (the rule for jumps, so shots and video agree).
@@ -638,7 +663,7 @@ function createWorld(canvas) {
 				transfer ??= handoff(scene, u)
 				transfer.sample(prev, camera)
 			}
-			cur = { i, prev, P0, chapter }
+			cur = { i, prev: prev && { ...prev, sameChapter: !chapter, reverse: j > i }, P0, chapter }
 		},
 		frame(i, t) {
 			const P = pages.get(slides[i])
@@ -647,7 +672,7 @@ function createWorld(canvas) {
 			const s = P.pose(t, cur.prev), A = s.A, B = s.B ?? A, m = s.B ? (s.m ?? 0) : 0
 			const gA = s.gA ?? 1, gB = s.B ? (s.gB ?? 1) : gA
 			u.uA.value = A.tex; u.uB.value = B.tex; u.uGA.value = gA; u.uGB.value = gB; u.uM.value = m; u.uStag.value = s.stag ?? 0
-			const { time, timeA } = clocks(s, t, cur.prev), [fA, fB] = fades(A, B, m)
+			const { time, timeA } = clocks(s, t, cur.prev), [fA, fB] = fades(A, B, m, s.move)
 			u.uTime.value = time; u.uTimeA.value = timeA
 			// the lines of the page left behind fade where they were drawn: ink does not fly, only the particles do
 			linesA.visible = fA > 0
@@ -690,7 +715,7 @@ function createWorld(canvas) {
 			if (disc + 0.25 * rim < far && cur.prev && W.relief) {
 				const { F, g, time, pageTime } = cur.prev
 				outgoingRelief ??= etching(scene, u, false)
-				outgoingRelief(W.relief, pageTime ?? time, { A: F, gA: g, timeA: time }, camera)
+				outgoingRelief(W.relief, pageTime ?? time, { A: F, gA: g, timeA: time, move: cur.prev.move }, camera)
 			} else outgoingRelief?.(null)
 			const oldFoil = f < 1 && cur.prev?.foil
 			if (P.foil || oldFoil) foil ??= createFoil(scene, camera, u)

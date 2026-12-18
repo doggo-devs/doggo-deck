@@ -125,8 +125,8 @@ const cam = t => {
 }
 // Blocks rise from a strip in the order they commit. In flight the same block stretches into a ribbon between two filaments.
 const [ink, ground, ok, bad] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok, PAPER.bad)
-const relief = (t, { line, face, node }) => {
-	const k0 = K[0], rail = smooth(0.61, 1.5, t)
+const relief = (t, { line, face, node }, move) => {
+	const k0 = K[0], rail = smooth(move ? 0.25 : 0.61, 1.5, t)
 	if (!rail) return
 	for (const id of [k0.src0, k0.gw, k0.devA, k0.devB]) {
 		const x = node(id).x, z = NEAR - rail * (NEAR - FAR)
@@ -182,11 +182,7 @@ world.page(S, {
 	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 1.8, 1.2, 2.0].map(x => x * LENS), uLnAlpha: [0.6, 0.9, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 5], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
 	pose(t, prev) {
 		const c = cam(t)
-		if (t < DEV[1].swap) {
-			const g = seg(t, 0.45, 1.6)
-			if (!prev) return { A: K[0].F, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: K[0].F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
-		}
+		if (t < DEV[1].swap) return arrive(t, prev, K[0].F, c, 1.6)
 		// 乙's new file slides over first, then 甲's
 		const [a, b, from] = t < DEV[0].swap ? [K[0], K[1], DEV[1]] : [K[1], K[2], DEV[0]]
 		return { A: a.F, B: b.F, m: ease(seg(t, from.swap, from.home)), cam: c }

@@ -224,10 +224,14 @@ world.page(S, {
 			for (const { F } of [A, B]) { F.at(A.bg, p); for (const i of A.was) F.alpha[i] = a; restage(F) }
 			lastBend = bend
 		}
-		const c = cam(t), g = seg(t, 0.8, 2.6) // the coil grows once the camera has nearly come round from the page before, so no turn sweeps over the title
-		if (prev && t < 0.4) return { A: prev.F, gA: prev.g, B: A.F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
+		const c = cam(t)
+		if (t < at(Q0)) {
+			const s = arrive(t, prev, A.F, c, 2.6, 0.8, 1.2)
+			if (s.move && prev.reverse) s.gB = seg(t, 0.8, 2.6)
+			return s
+		}
 		// the agent keeps under the pen
-		return { A: A.F, gA: g, B: B.F, gB: g, m: linear(seg(t, at(Q0), T.stop)), cam: prev ? mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) : c }
+		return { A: A.F, B: B.F, m: linear(seg(t, at(Q0), T.stop)), cam: c }
 	},
 })
 </script>

@@ -206,11 +206,7 @@ world.page(S, {
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ticks.forEach((el, k) => { el.style.opacity = seg(t, DEV[k].swap, DEV[k].swap + 0.15) })
 		const c = cam(t), F0 = K[0].F
-		if (t < T.rise) {
-			const g = seg(t, 0.3, 1.3)
-			if (!prev) return { A: F0, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 1.2))) }
-		}
+		if (t < T.rise) return arrive(t, prev, F0, c, 1.3, 0.3, 1.2)
 		// the keystone falls faster and faster
 		return { A: F0, B: place(K[1], t), m: linear(seg(t, T.rise + 0.35, T.key) ** 2), cam: c }
 	},

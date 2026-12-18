@@ -152,9 +152,12 @@ world.page('#s-19', {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the swap follows only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		const c = prev ? mixCam(prev.cam, cam(t), inOutExpo(seg(t, 0, 0.65))) : cam(t)
+		const entry = arrive(t, prev, U1.F, cam(t), prev ? undefined : 0.45, 0, 0.65), c = entry.cam
 		// one axis at a time: line, plane, cube, three nested cubes; each step snaps and holds
-		if (t < 0.45) return prev ? { A: prev.F, gA: prev.g, B: U1.F, gB: 1, m: seg(t, 0, 0.45), cam: c } : { A: U1.F, gA: seg(t, 0, 0.45), cam: c }
+		if (t < 0.45) {
+			const u = seg(t, 0, 0.45)
+			return { ...entry, m: entry.move ? linear(smooth(u)) : u }
+		}
 		if (t < 0.8) return { A: U1.F, B: U2.F, m: seg(t, 0.45, 0.8), cam: c }
 		if (t < 1.15) return { A: U2.F, B: U3.F, m: seg(t, 0.8, 1.15), cam: c }
 		if (t < 1.6) return { A: U3.F, B: R[0], m: seg(t, 1.15, 1.6), cam: c }

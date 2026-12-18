@@ -194,8 +194,8 @@ const shell = (u, v, r) => {
 	const w = 260 + r * Math.cos(v)
 	return V(w * Math.cos(u), r * Math.sin(v), w * Math.sin(u)).applyQuaternion(tilt).add(C)
 }
-const relief = (t, { line, face, node }) => {
-	const form = smooth(0.52, 1.65, t)
+const relief = (t, { line, face, node }, move) => {
+	const form = smooth(move ? 0.25 : 0.52, 1.65, t)
 	if (!form) return
 	const steps = 128, roll = 0.1 * drift(t)
 	for (let i = 0; i < M; i++) {
@@ -227,12 +227,8 @@ world.page('#s-09', {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the tree follows only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		const c = cam(t)
 		// this person first, the loop through every platform, then everyone else round each platform's ring
-		const g = seg(t, 0, IN * 1.2)
-		if (!prev) return { A: F, gA: g, cam: c }
-		// the page before falls onto this figure's stems, then the torus grows the same way
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, IN + 0.2))) }
+		return arrive(t, prev, F, cam(t), IN * 1.2, 0, IN + 0.2)
 	},
 })
 </script>

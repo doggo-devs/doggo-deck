@@ -85,8 +85,8 @@ const cam = t => {
 const ease = u => linear(u * u * (3 - 2 * u))
 // Recessed tracks in an ink frame. The project side takes a green tint only where the owner pushes a key across.
 const [ink, ground, ok, bad] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok, PAPER.bad)
-const relief = (t, { line, face, node, light, pulses }) => {
-	const reveal = smooth(0.82, 1.76, t)
+const relief = (t, { line, face, node, light, pulses }, move) => {
+	const reveal = smooth(move ? 0.25 : 0.82, 1.76, t)
 	if (!reveal) return
 	const panel = (x0, x1, z0, z1, color, a, b = a) => face(V(x0, 0, z0), V(x1, 0, z0), V(x1, 0, z1), V(x0, 0, z1), color, reveal * a, reveal * a, reveal * b, reveal * b)
 	const L = W + 16, low = ZN + 16
@@ -144,12 +144,8 @@ world.page(S, {
 	...PAPER, relief,
 	style: { uPtSize: [26, 15, 12, 10, 5, 12], uLnWidth: [1.1, 1.7, 2.5, 2.5], uLnAlpha: [0.48, 0.85, 1, 1], uLnDash: [0, 0, 11, 0], uLnDot: [4, 3, 5, 4], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.4 },
 	pose(t, prev) {
-		const c = cam(t), F0 = K[0].F
-		if (t < T.lend) {
-			const g = seg(t, 0.45, 1.95)
-			if (!prev) return { A: F0, gA: g, cam: c }
-			return { A: prev.F, gA: prev.g, B: F0, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
-		}
+		const c = cam(t)
+		if (t < T.lend) return arrive(t, prev, K[0].F, c, 1.95)
 		// the members push their beads over one after another; later one of them pulls a bead back
 		if (t < T.in) { const p = (t - T.lend) / PUSH, i = Math.floor(p); return { A: K[i].F, B: K[i + 1].F, m: ease(p - i), cam: c } }
 		const n = GIVERS.length

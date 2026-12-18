@@ -150,9 +150,7 @@ world.page(S, {
 	},
 	style: { uPtSize: [22, 15, 12, 9, 5, 13], uLnWidth: [1.2, 1.1, 1.3, 1.45], uLnAlpha: [0.9, 0.8, 0.9, 0.85], uLnDash: [0, 0, 6, 0], uFog: new THREE.Vector2(2600, 5200), uFogMax: 0.8 },
 	pose(t, prev) {
-		const c = cam(t), g = seg(t, 0.45, 2.65)
-		if (!prev) return { A: F, gA: g, cam: c }
-		return { A: prev.F, gA: prev.g, B: F, gB: g, m: seg(t, 0, 0.4), cam: mixCam(prev.cam, c, inOutExpo(seg(t, 0, 0.9))) }
+		return arrive(t, prev, F, cam(t), 2.65)
 	},
 })
 </script>
