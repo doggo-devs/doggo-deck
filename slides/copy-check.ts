@@ -39,18 +39,20 @@ function sub(where: string, s: string, px: number) {
   if (ls.length > SUB) fail(`${where}: ${ls.length} sub lines, at most ${SUB}`);
   if (ls.some(l => l.trim().endsWith("。"))) fail(`${where}: a sub line ends with 。`);
   if (ls.some(l => units(l) * EM > px + EM / 2)) fail(`${where}: sub lines ${ls.map(u).join("+")} do not fit ${px}px (${(px / EM).toFixed(1)} a line)`);
-  words(where, s.replaceAll("/", ""));
+  words(where, s);
 }
 // typesetting: full-width punctuation, a space between Chinese and Latin
 function typeset(where: string, s: string) {
   if (/[\u4e00-\u9fff][,.;:?!()]|[,.;:?!(][\u4e00-\u9fff]/.test(s)) fail(`${where}: half-width punctuation: ${s}`);
   if (/[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(s)) fail(`${where}: no space between Chinese and Latin: ${s}`);
 }
+// words run across a line break ("/"); typesetting stays within a line
 function words(where: string, s: string) {
-  for (const w of banned) if (unallow(s).includes(w)) fail(`${where}: banned "${w}"`);
-  const hit = stock.filter(w => s.includes(w));
+  const joined = s.replaceAll("/", "");
+  for (const w of banned) if (unallow(joined).includes(w)) fail(`${where}: banned "${w}"`);
+  const hit = stock.filter(w => joined.includes(w));
   if (hit.length > 1) warn(`${where}: stock phrases ${hit.join(" ")}`);
-  typeset(where, s);
+  for (const l of s.split("/")) typeset(where, l);
 }
 
 const root = join(import.meta.dir, ".."), deck = join(root, "deck");
@@ -120,9 +122,9 @@ for (const f of files) {
   const labs = divs(sec, "lab(?! row)[^\"]*"), named = [...new Set(labs.filter(l => !/^\s*<small>[\s\S]*<\/small>\s*$/.test(l)).map(text).filter(Boolean))];
   if (named.length > most) fail(`${f}: ${named.length} labels > ${most} (${named.join("、")})`);
   for (const l of labs) typeset(`${f} .lab`, text(l));
-  // a page has at most one footnote: a <sup>1</sup> mark in its copy and its .note (shell.html draws the note's 1)
-  const notes = divs(sec, "note"), marks = [...sec.matchAll(/<sup>([^<]*)<\/sup>/g)].map(m => m[1]);
-  if (notes.length > 1 || marks.length !== notes.length || marks.some(m => m !== "1")) fail(`${f}: footnote marks ${marks.join(",") || "none"} and ${notes.length} notes; one <sup>1</sup> to one .note`);
+  // footnotes number 1..n: one <sup>k</sup> mark in the copy to each .note (shell.html draws the 1, a page draws n2 and on)
+  const notes = divs(sec, "note(?: n\\d)?"), marks = [...sec.matchAll(/<sup>([^<]*)<\/sup>/g)].map(m => m[1]);
+  if (marks.length !== notes.length || marks.some((m, i) => m !== String(i + 1))) fail(`${f}: footnote marks ${marks.join(",") || "none"} and ${notes.length} notes; one <sup>k</sup> to each .note, in order`);
   for (const n of notes) typeset(`${f} .note`, text(n));
   // the rest of the visible text; .h and .sub were checked above, and a product interface (.app, .lab.row) says what the product says
   const all = withoutApp(sec).replace(/<div class="(h|sub)"[^>]*>[\s\S]*?<\/div>/g, "").replace(/<[^>]+>/g, " ") + " " + [...sec.matchAll(/data-chapter="([^"]*)"/g)].map(m => m[1]).join(" ");
