@@ -1,25 +1,30 @@
 <section class="slide night" id="s-39" data-aside data-chapter="对比" data-hold="9.5" data-still="6.6">
 	<div class="head mid">
-		<div class="h" data-split>智能体的循环、权限和记忆<br>都在团队自己的网关里</div>
-		<div class="sub" data-split style="--steps: 1.9s 2.5s 5.1s">Orca、T3 Code 调度外部编码智能体，内部循环由对方决定<sup>1</sup><br>客户端和设备经后量子加密的链路接入网关<br>换模型、换设备，doggo 都走同一套循环和权限闸门</div>
+		<div class="h" data-split>知名 ADE 竞品对比</div>
+		<div class="sub" data-split style="--steps: 1.9s 3.7s">Orca、T3 Code 仅调度外部智能体黑盒循环<sup>1</sup><br>Codex、WorkBuddy 未完整开源，也不提供透明团队能力<sup>2</sup></div>
 	</div>
 	<div class="note" data-split>竞品按各自的官网、文档和源码核对，查于 2026-12-17；小点表示有条件或部分支持</div>
+	<div class="note n2" data-split>Codex 的 CLI 开源，桌面端和 CUA 不开源；WorkBuddy 闭源，智能体下发后每人各用一个会话，未见团队共享记忆</div>
 	<div class="lab prod" data-split data-col="0" style="--at: 900ms">doggo</div>
 	<div class="lab prod" data-split data-col="1" style="--at: 980ms">Orca</div>
 	<div class="lab prod" data-split data-col="2" style="--at: 1060ms">T3 Code</div>
 	<div class="lab prod" data-split data-col="3" style="--at: 1140ms">Codex</div>
 	<div class="lab prod" data-split data-col="4" style="--at: 1220ms">WorkBuddy</div>
-	<div class="lab dim" data-split data-row="0" style="--at: 1600ms">自己持有智能体循环</div>
-	<div class="lab dim" data-split data-row="1" style="--at: 2200ms">后量子端到端加密链路</div>
-	<div class="lab dim" data-split data-row="2" style="--at: 2800ms">调用多台设备，逐次授权</div>
-	<div class="lab dim" data-split data-row="3" style="--at: 3400ms">团队按权限共用常驻智能体</div>
-	<div class="lab dim" data-split data-row="4" style="--at: 4000ms">整套部署在自己的服务器</div>
+	<div class="lab dim" data-split data-row="0" style="--at: 1600ms">持有智能体循环</div>
+	<div class="lab dim" data-split data-row="1" style="--at: 2200ms">数据端到端加密</div>
+	<div class="lab dim" data-split data-row="2" style="--at: 2800ms">调用全平台设备</div>
+	<div class="lab dim" data-split data-row="3" style="--at: 3400ms">团队智能体集群协作</div>
+	<div class="lab dim" data-split data-row="4" style="--at: 4000ms">提供源码在内网部署</div>
 </section>
 
 <style>
 /* a product's name stands centred over its column, a row's name ends just left of its rule */
 #s-39 .lab.prod { translate: -50% -100%; }
 #s-39 .lab.dim { translate: -100% -50%; }
+/* two footnotes: the first moves up a line, the second takes its place */
+#s-39 .note { bottom: 90px; }
+#s-39 .note.n2 { bottom: 56px; }
+#s-39 .note.n2::before { content: '2'; }
 </style>
 
 <script>
@@ -29,13 +34,13 @@ const S = '#s-39'
 // 2 stated in the product's documents or source, 1 with conditions or in part, 0 not stated (or, in the first row, the loop of an outside agent); columns doggo, Orca, T3 Code, Codex, WorkBuddy
 const HAS = [
 	[2, 0, 0, 2, 2], // its own agent loop
-	[2, 1, 0, 0, 0], // an end-to-end post-quantum link
-	[2, 1, 1, 1, 0], // one agent on several devices, authorized call by call
-	[2, 1, 1, 1, 1], // a resident agent the team shares by permission
-	[2, 1, 1, 1, 1], // the whole system on one's own server
+	[2, 1, 0, 0, 0], // data encrypted end to end
+	[2, 0, 0, 0, 0], // devices of every platform
+	[2, 1, 0, 0, 0], // a team's agents working together
+	[2, 1, 1, 1, 0], // source to deploy on one's own network
 ]
-// the sheet in stage pixels at the still, around its middle (960, 740): columns 230 apart, rows 66 apart under a three-line sub; the row rules start at x 630 and the column rules at y 612
-const X = [700, 930, 1160, 1390, 1620], Y = [662, 728, 794, 860, 926], LEFT = 630, RIGHT = 1680, TOP = 612, FOOT = 952
+// the sheet in stage pixels at the still, around its middle (960, 740): columns 230 apart, rows 66 apart under a two-line sub; the row rules start at x 630 and the column rules at y 572
+const X = [700, 930, 1160, 1390, 1620], Y = [622, 688, 754, 820, 886], LEFT = 630, RIGHT = 1680, TOP = 572, FOOT = 912
 const at = (x, y) => V(x - 960, 740 - y, 0)
 const ROW = Y.map((_, r) => 1.9 + 0.6 * r), STEP = 0.08, OWN = 5.1, PEN = 0.12
 const F = figure()
