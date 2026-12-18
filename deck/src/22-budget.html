@@ -59,7 +59,7 @@ const cols = COLS.map(({ cap: top, warn, costs, calls }, i) => {
 	const grown = costs.length - calls.length, spent = costs.map((c, k) => costs.slice(0, k + 1).reduce((a, b) => a + b))
 	const dots = spent.map((h, k) => {
 		if (k >= grown) call(h, calls[k - grown])
-		const id = pt(at(h), { kind: 4, size: 3.4, tone: h >= warn ? 3 : 0 })
+		const id = pt(at(h), { kind: 4, size: 3.4 })
 		F.when(id, { on: k < grown ? t0 + k * 0.045 : calls[k - grown] + RISE })
 		return id
 	})
@@ -97,70 +97,15 @@ const LINE = 0.3, reach = T.look + 0.1 + LINE, FRAME = 0.7, RULE = 0.2
 F.link(lit, foot, 1, 0, { on: reach - LINE, pace: 1 / LINE })
 // one pen draws the frame from the foot, up past the header's corner first; then each rule, the top of a row, ends as its row's words come
 card.path([[0, FOOT], [0, 0], [1, 0], [1, 1], [0, 1]], 1, { on: reach, speed: (2 * (W + H)) / FRAME, close: true })
-const stamps = rows.map(p => parseFloat(p.style.getPropertyValue('--at')) / 1000)
-stamps.forEach((at, k) => card.line(0, FOOT + (k * ROW) / H, 1, FOOT + (k * ROW) / H, 0, { on: at - RULE, speed: W / RULE }))
+rows.forEach((p, k) => card.line(0, FOOT + (k * ROW) / H, 1, FOOT + (k * ROW) / H, 0, { on: parseFloat(p.style.getPropertyValue('--at')) / 1000 - RULE, speed: W / RULE }))
 // a row types out from its own second
 for (const p of rows) p.querySelectorAll('.ch').forEach((ch, i) => ch.style.setProperty('--i', i))
 const PAD = 24 / W, mark = { admin, foot: near.dots[0], warn: near.line[1], cap: near.cap[4], head: card.bend(PAD, 16 / H), rec: card.bend(PAD, FOOT) }
 seal(F)
 for (const el of slide.querySelectorAll('.lab')) el.dataset.node = mark[el.dataset.mark]
 
-const ln = 0x9ab8ce, ptInk = 0xebf7ff, warnInk = 0xf0a94e
 world.page(S, {
-	...NIGHT, ln, pt: ptInk, glow: 0,
-	// Each gauge fills to the height of its last landed ledger dot.
-	foil({ face, stroke, spot, eye }, t, node) {
-		const right = V(eye.z, 0, -eye.x).normalize(), front = V(-right.z, 0, right.x)
-		for (let i = cols.length - 1; i >= 0; i--) {
-			const { at, dots } = cols[i], { cap: max, warn } = COLS[i], show = smooth(T.cap + i * 0.1, T.cap + i * 0.1 + 0.6, t)
-			const r = i ? 31 : 18 // clear the front column's foot label
-			let level = 0
-			for (const id of dots) {
-				const on = F.life[id * 4]
-				if (t < on) break
-				level += (node(id).y / UNIT - level) * smooth(on, on + 0.21, t)
-			}
-			// The glass is densest at grazing angles. Keep a slight lip even at eye level.
-			const rim = (h, angle) => at(h).addScaledVector(right, r * Math.cos(angle)).addScaledVector(front, r * Math.sin(angle))
-			const tube = (lo, hi, ink, base, edge) => {
-				const density = a => base + edge * (1 - Math.sin(a)) ** 2
-				for (let k = 0; k < 12; k++) {
-					const p = k * Math.PI / 12, q = (k + 1) * Math.PI / 12
-					face(rim(lo, p), rim(hi, p), rim(hi, q), rim(lo, q), ink, density(p), density(q))
-				}
-			}
-			const lip = V(0, 0.15, 0.4)
-			if (level) {
-				tube(0, Math.min(level, warn), ln, 0.15, 0.29)
-				if (level > warn) tube(warn, level, warnInk, 0.24, 0.32)
-				spot(at(level), r, level > warn ? warnInk : ptInk, 0.43, r, right, lip)
-			}
-			tube(0, max, ln, show * 0.018, show * 0.2)
-			stroke(rim(0, 0.75), rim(max, 0.75), 1.6, ptInk, show * 0.48)
-			for (let h = 0; h < max; h += 5) {
-				const a = Math.PI * 0.84
-				stroke(rim(h, a), rim(h, a - (h % 10 ? 3 : 7) / r), 1.3, ptInk, show * (h % 10 ? 0.34 : 0.7))
-			}
-			if (i) spot(at(max), r, ln, 0.48 * show, 1.6, right, lip)
-			else {
-				// The five joints of the cap bend together when the last call hits the lid.
-				const lid = near.cap.map(node)
-				for (let k = 0; k < lid.length - 1; k++) {
-					const a = lid[k], b = lid[k + 1], depth = j => 6 * Math.sin(Math.PI * j / 4)
-					const edge = (p, h) => p.clone().add(V(0, h))
-					face(edge(a, depth(k)), edge(b, depth(k + 1)), edge(b, -depth(k + 1)), edge(a, -depth(k)), ptInk, show * 0.34, show * 0.07)
-				}
-			}
-		}
-		// Follow the selected charge to its record.
-		const read = smooth(T.look, T.look + 0.24, t), head = smooth(reach, reach + FRAME, t)
-		spot(node(lit), 34, ptInk, read, 3)
-		face(card.p(0, 0), card.p(1, 0), card.p(1, FOOT), card.p(0, FOOT), ln, 0.18 * head, 0.05 * head)
-		for (let k = 0; k < rows.length; k += 2) {
-			const y = FOOT + k * ROW / H, show = smooth(stamps[k] - RULE, stamps[k], t)
-			face(card.p(0, y), card.p(0, y + ROW / H), card.p(1, y + ROW / H), card.p(1, y), ln, show * 0.08, 0)
-		}
-	},
+	...NIGHT,
 	style: { uLnWidth: [1.3, 2.2, 1.5, 2.2], uLnAlpha: [0.7, 1, 0.95, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(1500, 4200), uFogMax: 0.25, uDof: 0.8 },
 	pose(t, prev) {
 		return arrive(t, prev, F, cam(t), 1.6)

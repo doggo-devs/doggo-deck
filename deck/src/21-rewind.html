@@ -6,7 +6,7 @@
 	<div class="note" data-split>出于性能考虑，快照不保证复原来自系统外的改动</div>
 	<div class="lab" data-split data-mark="snap" data-dx="30" data-dy="-18" style="--at: 1900ms">回合快照</div>
 	<div class="lab" data-split data-mark="file" data-dx="18" data-dy="-22" style="--at: 2200ms">改动的文件</div>
-	<div class="lab" data-split data-mark="back" data-dx="76" data-dy="-36" style="--at: 5550ms">回退节点</div>
+	<div class="lab" data-split data-mark="back" data-dx="24" data-dy="-36" style="--at: 5550ms">回退节点</div>
 	<div class="lab" data-split data-mark="fork" data-dx="24" data-dy="-14" style="--at: 3300ms">分叉智能体</div>
 	<div class="lab" data-split data-mark="ask" data-dy="-20" style="--at: 6180ms; --until: 8.45s">倒回到这里？</div>
 	<div class="lab ok" data-split data-mark="keep" data-dy="-20" style="--at: 6550ms; --until: 8.6s">同时还原文件</div>
@@ -16,11 +16,6 @@
 	<div class="lab" data-split data-mark="done" style="translate: -50% -50%; text-align: center; --at: 8800ms">已原地倒回到这里<br><small style="margin: 0">文件已恢复到那一回合之前</small></div>
 </section>
 
-<style>
-/* Leave the fourth joint's leaf clear of the longer first line. */
-:lang(en) #s-21 .h { font-size: 74px; }
-</style>
-
 <script>
 // a bamboo culm: a segment is a turn, the ring at a joint is the snapshot taken before the next turn, a leaf at a joint is a file that turn changed
 // two turns go astray, bending the culm off its arc; first another agent forks a side branch from the third joint; then an admin points at the fifth joint and a line card stands up from it to ask, with the files to be restored; the admin confirms, the card rolls down into its last row as the rewind's event line, and the rewind lands on the fifth joint: the leaves above withdraw into their joints (the files go back to the snapshot), the two segments withdraw down into the fifth joint's ring, and a new leader grows from that joint along the arc
@@ -29,7 +24,7 @@ const Q = 12, DEG = Math.PI / 180, Z = V(0, 0, 1)
 const U = { pick: 5.1, run: 8.35 }
 const T = { fork: 3.0, back: 8.45, shoot: 9.75 }, LAP = 8, PEN = 520 // PEN: the speed, px/s, at which rewound turns withdraw
 const make = stage => {
-	const F = figure(), stems = [], blades = []
+	const F = figure()
 	const [me] = F.add(1, { kind: 0 })
 	const [agent] = F.add(1, { kind: 1, size: 1.3, hot: 1 }), [other] = F.add(1, { kind: 2, size: 1.3 })
 	const bend = (p, stem) => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); F.stem(id, stem); return id }
@@ -45,19 +40,17 @@ const make = stage => {
 		const dir = V(-Math.sin(deg * DEG), Math.cos(deg * DEG), 0), n = V(dir.y, -dir.x, 0), b = joint(a.P.clone().addScaledVector(dir, len), R, dir)
 		b.ids.forEach((id, q) => F.stem(id, a.ids[q]))
 		// a later segment is drawn by a pen that runs up each side and round the ring from the right
-		const lines = [], sides = []
+		const lines = []
 		const line = (p, q, at, pen = 0) => (kept ? lines.push([p, q]) : F.link(p, q, 1, time === undefined ? 0 : pen, time === undefined ? {} : { on: at }))
 		for (const s of [1, -1]) {
 			const q = s > 0 ? 0 : Q / 2, lo = bend(a.P.clone().addScaledVector(dir, 11).addScaledVector(n, s * a.R), a.ids[q]), hi = bend(b.P.clone().addScaledVector(dir, -11).addScaledVector(n, s * R), lo)
 			line(a.ids[q], lo, time, 20); line(lo, hi, time + 0.05); line(hi, b.ids[q], time + 0.35, 20)
 			b.all.push(lo, hi)
-			sides.push([lo, hi])
 			if (s > 0) b.side = [a.ids[q], lo, hi, b.ids[q]]
 		}
 		b.ids.forEach((id, q) => (q < Q / 2 ? line(id, b.ids[q + 1], time + 0.4 + q * 0.03, 33) : line(b.ids[(q + 1) % Q], id, time + 0.4 + (Q - 1 - q) * 0.03, 33)))
 		// withdrawal order, top first: the ring's two halves from the far side back to the right, then both sides down to the joint below
 		if (kept) b.lines = [...[5, 4, 3, 2, 1, 0].map(k => [lines[6 + k], lines[17 - k]]), ...[2, 1, 0].map(k => [lines[k], lines[3 + k]])]
-		stems.push({ b, sides, time, kept })
 		return b
 	}
 	const pt = id => V().fromArray(F.pos, id * 3)
@@ -72,7 +65,6 @@ const make = stage => {
 		const from = j.ids[side > 0 ? 0 : Q / 2], base = V().fromArray(F.pos, from * 3)
 		const out = j.n.clone().multiplyScalar(side * 0.9).addScaledVector(j.dir, 0.44), across = V(-out.y, out.x, 0), LEN = 78
 		const tip = bend(base.clone().addScaledVector(out, LEN), from)
-		const edges = []
 		for (const w of [1, -1]) {
 			let last = from
 			const blade = []
@@ -81,12 +73,10 @@ const make = stage => {
 				blade.push([last, id]); last = id; j.all.push(id)
 			}
 			blade.push([last, tip])
-			edges.push(blade)
 			// a rewound leaf withdraws from its point into the joint, at half the culm's pen
 			blade.forEach(([p, q], k) => F.link(p, q, 0, on ? 16 : 0, on ? { on: on + k / 16 } : off ? { off: off + (4 - k) * (LEN / 5) / (PEN / 2), pace: PEN / 2 / pt(p).distanceTo(pt(q)) } : {}))
 		}
 		j.all.push(tip)
-		blades.push({ edges, on, off })
 		return tip
 	}
 	// the culm: each turn a little shorter, thinner and more bent than the one below; turns six and seven went astray and bend back off the arc
@@ -97,10 +87,6 @@ const make = stage => {
 	const BACK = T.back + 0.1
 	const leaves = [[-1], [-1, 1], [-1], [1, -1], [-1], [1, -1], [1]].map((sides, i) => sides.map(s => leaf(culm[i + 1], s, i >= 5 ? { off: BACK } : undefined)))
 	withdraw([...culm[7].lines, ...culm[6].lines], BACK + 0.3)
-	for (const stem of stems) if (stem.kept) {
-		const [lo, hi] = stem.sides[0], { off, pace } = F.edges.find(e => e.a === lo && e.b === hi)
-		stem.fold = [off, off + 1 / pace]
-	}
 	// the new leader from the fifth joint takes up the arc again: turns six and seven as they should have gone
 	const lead = [culm[5]], at = k => T.shoot + k * 0.55
 	;[6, 7].forEach((i, k) => { const [deg, len, R] = arc(i); lead.push(segment(lead[k], deg, len, R, { time: at(k) })) })
@@ -151,7 +137,7 @@ const make = stage => {
 		F.link(path[k], id, 0, 1 / d, { on: t, off: 0, every: LAP }); return t + d
 	}, t0)
 	run(lead.slice(1).flatMap(j => j.side), T.shoot + 3.2, 260); run(twig.slice(1).flatMap(j => j.side), T.shoot + 4.0, 260)
-	return { F, stems, blades, joint: culm[5], card, mark: { snap: culm[2].ids[0], file: leaves[3][0], back: culm[5].ids[0], fork: twig[1].ids[0], ...anchor } }
+	return { F, mark: { snap: culm[2].ids[0], file: leaves[3][0], back: culm[5].ids[0], fork: twig[1].ids[0], ...anchor } }
 }
 const K = [0, 1, 2].map(make)
 for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
@@ -166,48 +152,7 @@ const cam = t => {
 }
 const ease = x => linear(x * x * (3 - 2 * x))
 world.page(S, {
-	...PAPER, ln: '#183436',
-	// The rings contract toward the chosen joint as the two turns withdraw.
-	foil({ face, spot, stroke }, t, node) {
-		const { F, stems, blades, joint, card } = K[0], pine = 0x135046, leaf = 0x328c70, brass = 0xb57822, ash = 0x86544c
-		const rise = id => smooth(0, 0.09, seg(t, 0.3, 2.5) - F.delay[id] * (1 - GROW))
-		const chosen = smooth(U.pick + 0.4, U.pick + 1.5, t), undo = seg(t, T.back, T.shoot)
-		const sun = joint.P.clone().add(V(-78, 177, -38))
-		spot(sun, 165, 0xf0af45, 0.25 * chosen, 165)
-		spot(sun, 172, brass, 0.57 * chosen, 1.6)
-		for (let i = 0; i < 3; i++) {
-			const phase = smooth(i * 0.18, 0.64 + i * 0.18, undo)
-			spot(joint.P, 82 - 52 * phase, brass, 0.75 * Math.sin(Math.PI * phase), 1.8)
-		}
-		for (const { b, sides, time, kept, fold } of stems) {
-			const [[lo, hi], [left, top]] = sides, gone = fold ? seg(t, ...fold) : 0
-			const start = time === undefined ? rise(hi) : seg(t, time + 0.05, time + 0.35)
-			const length = start * (1 - gone), hue = kept ? ash : time ? leaf : pine
-			if (!length) continue
-			const a = node(lo), l = node(left), c = a.clone().lerp(node(hi), length), d = l.clone().lerp(node(top), length)
-			const stop = (p, q, k) => p.clone().lerp(q, k)
-			// Dry brush down the shadow side of each internode.
-			face(a, c, d, l, hue, 0.19, 0.89)
-			for (let j = 1; j < 19; j++) {
-				const k = j / 19
-				stroke(stop(a, l, k), stop(c, d, k), b.R * 0.054, j % 3 ? 0xf5efd3 : hue, 0.46, 0.05)
-			}
-			const ring = time ? smooth(time + 0.35, time + 0.53, t) : rise(b.ids[0])
-			const tint = b === joint && t > U.pick ? brass : hue
-			spot(b.P, b.R * 1.17, tint, ring * (fold ? 1 - smooth(fold[0] - 0.14, fold[0], t) : 1), b.R, b.n, Z)
-		}
-		for (const { edges, on, off } of blades) {
-			for (const [j, [a, b]] of edges[0].entries()) {
-				const [c, d] = edges[1][j]
-				const wet = on ? smooth(j / 16, (j + 1) / 16, t - on) : Math.min(rise(a), rise(b))
-				const ink = wet * (off ? 1 - smooth((4 - j) * 0.06, (5 - j) * 0.06, t - off) : 1)
-				face(node(a), node(b), node(d), node(c), off ? ash : pine, ink * 0.95, ink * 0.31)
-			}
-		}
-		const folded = smooth(T.back, T.back + 0.3, t) * 2 / 3, open = smooth(6.23, 6.55, t)
-		face(card.p(0, folded), card.p(1, folded), card.p(1, 1), card.p(0, 1), 0xffffff, open * 0.84, open * 0.46)
-		face(card.p(0, 2 / 3), card.p(0.012, 2 / 3), card.p(0.012, 1), card.p(0, 1), pine, open)
-	},
+	...PAPER,
 	style: { uPtSize: [22, 15, 15, 9, 5, 12], uLnWidth: [0.8, 1.7, 1.2, 1.8], uLnAlpha: [0.5, 0.95, 0.65, 1], uLnDash: [0, 0, 7, 0], uFog: new THREE.Vector2(2600, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		const c = cam(t), F0 = K[0].F

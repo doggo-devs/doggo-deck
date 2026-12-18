@@ -27,9 +27,9 @@
 
 <style>
 #s-16 .lab[data-stone] { width: 200px; margin-left: -100px; text-align: center; }
-#s-16 .lab[data-stone] small { margin: 0; color: var(--ink-4); }
-/* Leave the inner curve and the binary line clear in English. */
-:lang(en) #s-16 .lab[data-mark="free"] { margin-left: -54px; margin-top: 24px; font-size: 28px; }
+#s-16 .lab[data-stone] small { margin: 0; }
+/* English: labels left of their nodes end where the Chinese ones end, inside the arch and clear of the binary line */
+:lang(en) #s-16 .lab[data-mark="free"] { margin-left: -80px; }
 :lang(en) #s-16 .lab[data-mark="bin"] { margin-left: -36px; }
 /* the check that the bytes match the sha256 the gateway gave */
 #s-16 .tick { opacity: 0; text-shadow: none; }
@@ -89,14 +89,13 @@ const make = stage => {
 	slab.forEach(r => r.forEach((id, c) => F.link(id, r[(c + 1) % 4], 1)))
 	slab[0].forEach((id, c) => { F.link(id, slab[1][c], 1); F.stem(slab[1][c], id); if (c) F.stem(id, slab[0][0]) })
 	// the two feet: the front face in full, the rest light
-	const piers = [-1, 1].map(s => {
+	for (const s of [-1, 1]) {
 		const face = z => [[RE, 0], [RI, 0], [RI, PH], [RE, PH]].map(([x, y], c, a) => bend(V(s * x, y, z), c > 1 ? undefined : slab[0][0]))
 		const front = face(D / 2), back = face(-D / 2)
 		for (const f of [front, back]) { F.stem(f[2], f[1]); F.stem(f[3], f[0]) }
 		front.forEach((id, c) => { F.link(id, front[(c + 1) % 4], 1); F.link(id, back[c], 0) })
 		back.forEach((id, c) => c !== 3 && F.link(id, back[(c + 1) % 4], 0))
-		return { front, back }
-	})
+	}
 	// a stone between two joints: the pen runs up the inner curve, across the upper joint and down the outer curve; the soffit and the back are light
 	// `lift` raises the keystone until it drops; a stone beside the keystone lends its upper joint until the keystone brings its own
 	const stone = (k, t) => {
@@ -109,7 +108,7 @@ const make = stage => {
 		if (key) F.link(outer[0], inner[0], 1, PEN, { on: t + 5 / PEN })
 		for (const [a, b] of [[innerBack[0], innerBack[1]], [innerBack[1], innerBack[2]], [outerBack[0], outerBack[1]], [outerBack[1], outerBack[2]], [inner[2], innerBack[2]], [outer[2], outerBack[2]]]) F.link(a, b, 0, 0, { on: t + 0.3 })
 		if (key || k === 0 || k === N - 1) for (const [a, b] of [[inner[0], innerBack[0]], [outer[0], outerBack[0]]]) F.link(a, b, 0, 0, { on: t + 0.3 })
-		return { ids: [...inner, ...outer, ...innerBack, ...outerBack], name: bend(at((RI + RE) / 2, mid).add(lift), slab[0][0]), t }
+		return { ids: [...inner, ...outer, ...innerBack, ...outerBack], name: bend(at((RI + RE) / 2, mid).add(lift), slab[0][0]) }
 	}
 	const stones = Array.from({ length: N }, (_, k) => stone(k, k === (N - 1) / 2 ? T.rise : T.lay + Math.min(k, N - 1 - k) * 0.4))
 	// the centering: a dashed rib under the stones, on a tie and two posts; once the keystone is in, it fades from the crown outward
@@ -129,9 +128,9 @@ const make = stage => {
 		fr.forEach((id, c) => F.link(id, fr[(c + 1) % 4], 1, 0, { on: d.stand + c * 0.06, pace: 6 }))
 		const len = d.end.distanceTo(FROM)
 		F.link(end, from, 1, 0, { on: d.asked, pace: VDOT / len }); F.link(end, from, 1, VDOT / len, { on: d.asked, off: 0 })
-		return { fr, end, old: cube(d.mid, 0, { on: d.stand + 0.15, off: d.swap, pace: 0 }), bin: cube(FROM, 1, { on: d.made }) }
+		return { end, old: cube(d.mid, 0, { on: d.stand + 0.15, off: d.swap, pace: 0 }), bin: cube(FROM, 1, { on: d.made }) }
 	})
-	return { F, stones, devs, slab, piers, mark: { gate: stones[mid].ids[5 - 1], free: bend(V(0, PH + 112, 0)), host: `${slab[0][0]},${slab[0][1]}`, from, ...Object.fromEntries(devs.map((d, k) => [`dev${k}`, d.end])) } }
+	return { F, stones, devs, mark: { gate: stones[mid].ids[5 - 1], free: bend(V(0, PH + 112, 0)), host: `${slab[0][0]},${slab[0][1]}`, from, ...Object.fromEntries(devs.map((d, k) => [`dev${k}`, d.end])) } }
 }
 const K = [0, 1].map(make)
 for (const k of K) { k.F.edges = K[0].F.edges; seal(k.F) }
@@ -156,52 +155,8 @@ const place = ({ F, devs }, t) => {
 	})
 	return restage(F)
 }
-const ln = 0x96b8dc, hot = 0xf3efe6, bronze = 0x956650, pending = 0xd5aa7a, ok = 0x5cc98d
 world.page(S, {
-	...NIGHT, ln, glow: 0,
-	// The keystone sends a load through both flanks into the piers.
-	foil({ face, stroke, host, binary }, t, node) {
-		const rise = smooth(0.78, 1.28, t)
-		const { slab, piers, stones, devs } = K[0]
-		host(slab, node, ln, rise)
-		for (const { front, back } of piers) {
-			const [l, r, u, v] = front.map(node)
-			face(l, r, u, v, ln, 0.31 * rise, 0.09 * rise)
-			face(r, u, node(back[2]), node(back[1]), ln, 0.38 * rise, 0.05 * rise)
-			for (let i = 1; i < 16; i++) stroke(l.clone().lerp(r, i / 16), v.clone().lerp(u, i / 16), 1, ln, 0.5 * rise, 0)
-		}
-		stones.forEach(({ ids, t: on }, k) => {
-			const h = smooth(on + 0.16, on + 0.55, t), dist = Math.abs(k - 4)
-			if (!h) return
-			const compiling = k === PAW ? DEV.reduce((s, d) => s + smooth(d.made - 0.1, d.made, t) * (1 - smooth(d.go, d.land, t)), 0) : 0
-			const p = ids.map(node), tint = dist ? ln : bronze, relief = h * (1 + 0.4 * compiling)
-			for (let j = 0; j < 2; j++) {
-				const a = p[j + 3], b = p[j + 4]
-				face(p[j], p[j + 1], b, a, tint, relief * (dist ? 0.25 + k % 2 * 0.08 : 0.68), h * (dist ? 0.04 : 0.2))
-				face(a, b, b.clone().lerp(p[j + 1], 0.09), a.clone().lerp(p[j], 0.09), tint, relief * 0.28, 0)
-				const shade = h * (0.33 - 0.17 * p[1].x / RI)
-				face(p[j], p[j + 1], p[j + 7], p[j + 6], tint, shade, shade * 0.18)
-				stroke(p[j], p[j + 1], 2, hot, relief * 0.48)
-			}
-		})
-		// Keep the thrust line on the bevel, clear of the stone labels.
-		const travel = 21 * smooth(T.key, T.key + 0.85, t)
-		for (const side of [-1, 1]) {
-			let p = at(RE - 14, 90)
-			for (let j = 0; j < travel; j++) {
-				const u = Math.min(travel, j + 1), age = travel - j
-				const q = u <= 18 ? at(RE - 14, 90 + side * u * 5) : V(side * (RE - 14), PH * (21 - u) / 3, D / 2)
-				stroke(p, q, 1.8, hot, 0.16 + 0.68 * (1 - smooth(0, 6, age)) * (1 - smooth(T.key + 0.85, T.key + 1.2, t)))
-				p = q
-			}
-		}
-		devs.forEach(({ fr, bin }, k) => {
-			const d = DEV[k], ready = smooth(d.swap, d.done, t), made = smooth(d.made + 0.1, d.go, t)
-			face(...fr.map(node), ln, 0, smooth(d.stand, d.stand + 0.4, t) * 0.18)
-			binary(bin, node, pending, made * (1 - ready))
-			binary(bin, node, ok, ready)
-		})
-	},
+	...NIGHT,
 	style: { uPtSize: [22, 15, 12, 10, 5, 12], uLnWidth: [0.8, 1.4, 1.1, 1.6], uLnAlpha: [0.5, 1, 0.8, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2300, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		if (slide.classList.contains('active')) ticks.forEach((el, k) => { el.style.opacity = seg(t, DEV[k].swap, DEV[k].swap + 0.15) })

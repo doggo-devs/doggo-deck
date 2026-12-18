@@ -86,8 +86,7 @@ const F = figure()
 const people = F.add(3, { kind: 0 }), devices = F.add(3, { kind: 3, size: 2.2 }), agents = F.add(6, { kind: 1, size: 1.2 })
 let n = 0
 const ids = verts.map((_, v) => (ME.includes(v) ? people[ME.indexOf(v)] : OWN.includes(v) ? devices[OWN.indexOf(v)] : agents[n++]))
-const lit = verts.map((_, v) => at(v, Math.max))
-lit.forEach((on, v) => F.when(ids[v], { on }))
+verts.forEach((_, v) => F.when(ids[v], { on: at(v, Math.max) }))
 ORDER.forEach(([a, b], k) => F.link(ids[b], ids[a], 1, 0, { on: LAND[k], pace: 40 }))
 const joint = () => F.add(PIECES * 2, { kind: 4, size: 0 })
 const bar = joint(), fly = joint()
@@ -160,25 +159,16 @@ const stage = (t, c) => {
 	for (let v = 0; v < 12; v++) F.at(ids[v], ends[FIRST[v][0]][FIRST[v][1]])
 	return restage(F)
 }
-// Three landed edges seal a facet. The glass is the same as the cover, but here the body rotates.
-const crystal = makeCrystal(verts, edges), view = CAM.pos.clone().normalize()
-const landed = verts.map(() => [])
-ORDER.forEach(([a, b], k) => { landed[a][b] = landed[b][a] = LAND[k] })
-const etch = ({ pin, line, tri }, t) => {
-	if (t < LAND[0]) return
-	const weight = (a, b, c) => smooth(0, .55, t - Math.max(landed[a][b], landed[b][c], landed[c][a]))
-	const stroke = (a, b, width, ink, x, y) => line(a, b, ink, width, x, y)
-	crystal({ face: tri, stroke }, ids.map(pin), view, weight, { rotate: n => n.applyAxisAngle(Y, SPIN * (t - STILL) - FACE) })
-}
+const WASH = [{ stage: [960, 372, 640, 500], round: true, soft: 460, color: NIGHT.ln, alpha: 0.16 }]
 world.page('#s-30', {
-	...NIGHT, etch, ln: '#96c5fb', pt: '#eaf7ff', glow: 0,
+	...NIGHT,
 	style: { uPtSize: [26, 17, 12, 9, 5, 12], uLnWidth: [0.7, 1.6, 1.8, 3], uLnAlpha: [0, 0.95, 1, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2060, 2500), uFogMax: 0.6 },
 	pose(t, prev) {
 		const c = prev ? mixCam(prev.cam, CAM, inOutExpo(seg(t, 0, 1))) : CAM
 		stage(t, c)
 		// the turn: the page before gathers into the bar as it fades; at BAR the bar on the stage hands over to this one, drawn on the same pixels
-		if (prev && t < 0.9) return { A: prev.F, gA: prev.g, B: F, gB: 1, m: outExpo(seg(t, 0, 0.9)), cam: c }
-		return { A: F, cam: c }
+		if (prev && t < 0.9) return { A: prev.F, gA: prev.g, B: F, gB: 1, m: outExpo(seg(t, 0, 0.9)), cam: c, under: WASH }
+		return { A: F, cam: c, under: WASH }
 	},
 })
 </script>

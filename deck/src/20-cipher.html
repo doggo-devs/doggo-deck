@@ -22,7 +22,6 @@ const TEXT = [[6, 6], [5, 8], [4, 7], [3, 4]].flatMap(([y, n]) => Array.from({ l
 // two shears modulo N: a bijection of the lattice, so the ciphertext has the same dots on the same grid and stays inside a frame
 const shear = ([x, y]) => { const u = (x + 3 * y) % N; return [u, (y + 5 * u) % N] }
 const spot = (f, [x, y]) => V((f - 1) * SPAN + (x - (N - 1) / 2) * CELL, Y0 + (y - (N - 1) / 2) * CELL, 0)
-const spotAt = ([f, sealed], p) => spot(f, sealed ? shear(p) : p)
 // the travelling copy, stage by stage: [frame, sealed]; each leg moves it from one stage to the next: seal on the device, cross to the relay, on to the gateway, open there
 const STAGES = [[0, 0], [0, 1], [1, 1], [2, 1], [2, 0]], LEGS = [[2.2, 3.0], [3.2, 4.2], [4.5, 5.5], [5.7, 6.5]]
 const T = { seal: LEGS[0][0], relay: LEGS[1][1], home: LEGS[3][1], calm: 8 }
@@ -45,18 +44,17 @@ const make = (stage, calm) => {
 	wire.forEach((id, k) => { F.at(id, (k < 2 ? -1 : 1) * (SPAN / 2) + (k % 2 ? 1 : -1) * (SPAN / 2 - h), Y0, 0); F.stem(id, k % 2 ? wire[k - 1] : corner[k / 2][1]); if (k % 2) F.link(wire[k - 1], id, 0) })
 	;[[3, 2, 1, 0], [0, 1, 2, 3]].forEach((w, back) => [0, 2].forEach(k => F.link(wire[w[k]], wire[w[k + 1]], 0, 1 / HOP, { on: T.calm + back * PASS + LEAD + (k / 2) * (HOP + HOLD), off: 0 })))
 	// the copy that stays on the device, the one that travels, and what the relay saw
-	const kept = F.add(TEXT.length, { kind: 4, size: 2.1, tone: 7 })
-	const sent = F.add(TEXT.length, { kind: 4, size: 2.1, hot: 1, tone: STAGES[stage][1] ? 5 : 7 })
-	const seen = F.add(TEXT.length, { kind: 4, size: 2.1, alpha: 0.9, tone: 5 })
+	const kept = F.add(TEXT.length, { kind: 4, size: 2.1 }), sent = F.add(TEXT.length, { kind: 4, size: 2.1, hot: 1 }), seen = F.add(TEXT.length, { kind: 4, size: 2.1, alpha: 0.55 })
+	const [f, sealed] = STAGES[stage]
 	TEXT.forEach((p, i) => {
 		F.at(kept[i], spot(0, p)); F.stem(kept[i], corner[0][0])
-		F.at(sent[i], spotAt(STAGES[stage], p))
+		F.at(sent[i], spot(f, sealed ? shear(p) : p))
 		F.at(seen[i], spot(1, shear(p)))
 	})
 	F.when(sent, { on: T.seal - 0.2, flash: calm ? T.calm + PASS + LAND : T.home })
 	if (calm) F.when(kept, { flash: T.calm + LAND })
 	F.when(seen, { on: T.relay - 0.05 })
-	return { F, corner, wire }
+	return { F, corner }
 }
 const K = STAGES.map((_, k) => make(k)), C = make(STAGES.length - 1, true)
 for (const k of [...K, C]) { k.F.edges = K[0].F.edges; seal(k.F) }
@@ -70,42 +68,8 @@ const cam = t => {
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * (0.86 + 0.15 * (1 - e)))), look, fov: 30, shift: [200, 70] }
 }
 const ease = x => linear(x * x * (3 - 2 * x))
-// Two translucent folds wrap each wire. Their ends lie flat against the frames.
-const folds = [0, 1].map(k => {
-	const { F, wire } = K[0], a = V().fromArray(F.pos, wire[2 * k] * 3), b = V().fromArray(F.pos, wire[2 * k + 1] * 3)
-	return [-1, 1].map(side => Array.from({ length: 41 }, (_, i) => {
-		const u = i / 40, angle = Math.PI * u, p = a.clone().lerp(b, u)
-		const span = side * (128 - 58 * Math.sin(angle))
-		const edge = phase => p.clone().add(V(0, span * Math.cos(angle + phase), span * 0.55 * Math.sin(angle + phase) * Math.sin(angle)))
-		return [edge(-0.74), edge(0.74)]
-	}))
-})
-const ln = 0x91b0cd, pt = 0xdae7f8
 world.page(S, {
-	...NIGHT, ln, pt, glow: 0,
-	foil({ face, stroke, spot: dot, eye }, t, node) {
-		const { corner } = K[0], frame = smooth(0.94, 1.54, t), z = V(0, 0, -DEEP)
-		corner.forEach((ids, k) => {
-			const [a, b, c, d] = ids.map(node), tint = k === 1 ? 0x72bfb6 : 0x956650
-			face(a, b, c, d, tint, frame * 0.2, 0.01 * frame)
-			face(a, b, b.clone().add(z), a.clone().add(z), tint, 0.26 * frame, 0)
-			face(a, d, d.clone().add(z), a.clone().add(z), tint, 0.21 * frame, 0.03 * frame)
-			for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) dot(spot(k, [i, j]), 2, tint, frame * 0.35, 2)
-		})
-		// The folds unfurl on the first crossing. The wire carries subsequent messages.
-		folds.forEach((pair, k) => {
-			const end = smooth(...LEGS[k + 1], t) * (pair[0].length - 1)
-			for (const [side, strip] of pair.entries()) for (let i = 0; i < end; i++) {
-				const [a, b] = strip[i], [c, d] = strip[i + 1]
-				const u = Math.min(1, end - i), p = a.clone().lerp(c, u), q = b.clone().lerp(d, u)
-				const normal = d.clone().sub(a).cross(c.clone().sub(b)).normalize()
-				const edge = 1 - Math.abs(normal.dot(eye))
-				face(a, p, q, b, side ? ln : pt, 0.04 + 0.12 * edge, 0.21 + 0.24 * edge)
-				stroke(a, p, 1.2, ln, 0.26 + 0.38 * edge)
-				stroke(b, q, 1.6, pt, 0.35 + 0.48 * edge)
-			}
-		})
-	},
+	...NIGHT,
 	style: { uPtSize: [22, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.3, 1.2, 1.5], uLnAlpha: [0.55, 1, 0.9, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2400, 4200), uFogMax: 0.5 },
 	pose(t, prev) {
 		const c = cam(t)

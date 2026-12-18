@@ -78,10 +78,7 @@ const make = slid => {
 	const leg = (k, x0, x1, h) => Array.from({ length: ARC + 1 }, (_, j) => { const u = j / ARC; return pt(V(x0 + (x1 - x0) * u, 4 * h * u * (1 - u), z(k))) })
 	const ups = Array.from({ length: N }, (_, k) => leg(k, SRC, 0, H)), downs = Array.from({ length: N }, (_, k) => DEV.map(d => leg(k, 0, d.new, d.h)))
 	// a dot runs along the first `steps` of a leg from page second t and draws them; the leg goes at `off`
-	const flights = [], fly = (p, t, steps = ARC, off = t + FLY / 2 + 0.02) => {
-		flights.push({ p, start: t, steps, off })
-		for (let j = 0; j < steps; j++) F.link(p[j], p[j + 1], 3, 1 / STEP, { on: t + j * STEP, off })
-	}
+	const fly = (p, t, steps = ARC, off = t + FLY / 2 + 0.02) => { for (let j = 0; j < steps; j++) F.link(p[j], p[j + 1], 3, 1 / STEP, { on: t + j * STEP, off }) }
 	const half = FLY / 2
 	for (let k = 0; k < N; k++) {
 		const t = leave1(k)
@@ -104,7 +101,7 @@ const make = slid => {
 	// afterwards small files of one chunk go between the ends now and then, each way
 	const hop = (a, b, t) => { const p = Array.from({ length: ARC + 1 }, (_, j) => { const u = j / ARC, q = at(a).lerp(at(b), u); return j % ARC ? pt(q.setY((4 * H * u * (1 - u) * at(a).distanceTo(at(b))) / 220)) : j ? b : a }); for (let j = 0; j < ARC; j++) F.link(p[j], p[j + 1], 0, 1 / STEP, { on: t + j * STEP, off: 0, every: EVERY }); return t + FLY / 2 }
 	hop(gw, src0, T.idle); hop(gw, src0, hop(devA, gw, T.idle + 1.6)); hop(src0, gw, T.idle + 3.6); hop(gw, devB, T.idle + 5.2)
-	return { F, src0, gw, devA, devB, parts, flights, src: src.base[3], old: parts[1].old.top[12], part: parts[0].base[1], hop: ups[KEPT][ARC / 2], cut: mark }
+	return { F, src0, gw, devA, devB, src: src.base[3], old: parts[1].old.top[12], part: parts[0].base[1], hop: ups[KEPT][ARC / 2], cut: mark }
 }
 // the figure before any file slides over, after 乙's has, and after both have
 const K = [[0, 0], [0, 1], [1, 1]].map(make)
@@ -123,63 +120,9 @@ const cam = t => {
 	const look = V(LOOK, 0, 0)
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(DIST)), look, fov: FOV, shift: SHIFT }
 }
-// Blocks rise from a strip in the order they commit. In flight the same block stretches into a ribbon between two filaments.
-const [ink, ground, ok, bad] = etchingInks(PAPER.ln, PAPER.ground, PAPER.ok, PAPER.bad)
-const relief = (t, { line, face, node }, move) => {
-	const k0 = K[0], rail = smooth(move ? 0.25 : 0.61, 1.5, t)
-	if (!rail) return
-	for (const id of [k0.src0, k0.gw, k0.devA, k0.devB]) {
-		const x = node(id).x, z = NEAR - rail * (NEAR - FAR)
-		face(V(x - 24, 0, z), V(x + 24, 0, z), V(x + 24, 0, NEAR), V(x - 24, 0, NEAR), ink, 0.015 * rail, 0.06 * rail)
-		line(V(x - 24, 0, z), V(x - 24, 0, NEAR), 1.2, ink, 0, 0.4 * rail)
-	}
-	// shade: how dark the block's faces are, apart from how far it has risen
-	const cell = (x, k, color, strength, shade) => {
-		if (strength <= 0) return
-		const z = Z0 + k * CELL, h = TICK * strength, a = strength * shade
-		const p = (dx, dz, y = 0) => V(x + dx, y, z + dz)
-		const l = p(-20, 1, h), r = p(-20, 38, h)
-		face(p(-20, 1), p(-20, 38), r, l, color, 0.88 * a)
-		face(p(-20, 38), p(20, 38), p(20, 38, h), r, color, 0.55 * a)
-		face(l, r, p(20, 38, h), p(20, 1, h), color, 0.34 * a, 0.65 * a)
-		line(l, r, 1, ground, 0.9 * strength)
-	}
-	for (let k = 0; k < N; k++) cell(SRC, k, ink, smooth(0, 0.13, t - T.files - k * PEN), 0.55)
-	DEV.forEach((d, i) => {
-		const x = node(k0.parts[i].base[0]).x
-		for (let k = 0; k < WAS; k++) {
-			const progress = smooth(0, 0.13, t - T.files - 0.2 - i * 0.15 - k * PEN)
-			cell(d.x, k, ink, 0.61 * progress * (1 - smooth(d.swap, d.swap + 0.2, t)), 0.5)
-		}
-		for (let k = 0; k < N; k++) {
-			const kept = smooth(0, 0.16, t - count(i, k))
-			let arrived = smooth(0, 0.12, t - land(i, k))
-			if (i === 0 && k >= KEPT && k < LANDED) arrived += smooth(0, 0.12, t - leave1(k) - FLY) * (1 - smooth(T.cut, T.cut + 0.12, t))
-			cell(x, k, ok, 0.41 * arrived + 0.59 * kept, 0.8)
-		}
-	})
-	for (const { p, start, steps, off } of k0.flights) {
-		if (t < start || t > off + 0.12) continue
-		const fade = 1 - smooth(off, off + 0.12, t), head = Math.min(steps, (t - start) / STEP)
-		const side = (q, s) => q.clone().add(V(0, 0, 0.4 * CELL * s))
-		let a = node(p[0])
-		for (let j = 0; j < head; j++) {
-			const b = node(p[j]).lerp(node(p[j + 1]), Math.min(1, head - j))
-			const alpha = fade * (1 - (head - j) / (ARC + 2))
-			face(side(a, -1), side(b, -1), side(b, 1), side(a, 1), ink, 0.34 * alpha)
-			for (const s of [-1, 1]) line(side(a, s), side(b, s), 1.2, ink, 0.7 * alpha)
-			a = b
-		}
-	}
-	const down = smooth(T.cut, T.cut + 0.27, t) * (1 - smooth(DEV[0].swap, DEV[0].swap + 0.13, t))
-	if (down) {
-		const p = node(k0.parts[0].base[KEPT])
-		line(p, p.clone().lerp(node(k0.cut), down), 3, bad, down)
-	}
-}
 world.page(S, {
-	...PAPER, relief,
-	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 1.8, 1.2, 2.0].map(x => x * LENS), uLnAlpha: [0.6, 0.9, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 5], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
+	...PAPER,
+	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 2.2, 1.2, 1.1].map(x => x * LENS), uLnAlpha: [0.55, 0.95, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 3.6], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
 	pose(t, prev) {
 		const c = cam(t)
 		if (t < DEV[1].swap) return arrive(t, prev, K[0].F, c, 1.6)

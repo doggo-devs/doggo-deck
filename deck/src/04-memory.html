@@ -24,13 +24,11 @@
 </section>
 
 <style>
-/* The pen passes behind this label at the end of each turn. */
-#s-04 .lab[data-mark="agent"] .ch { paint-order: stroke fill; -webkit-text-stroke: 4px var(--paper); }
 /* English: labels centred on or ending left of their nodes as the Chinese ones do, clear of the coil and the quote */
 :lang(en) #s-04 .lab[data-mark="agent"] { margin-left: -44px; }
 :lang(en) #s-04 .lab[data-mark="next"] { margin-left: -43px; }
-:lang(en) #s-04 .lab[data-mark="hit"] { margin-left: -88px; margin-top: 8px; }
-:lang(en) #s-04 .lab[data-mark="old"] { margin-left: -70px; margin-top: -25px; }
+:lang(en) #s-04 .lab[data-mark="hit"] { margin-left: -108px; }
+:lang(en) #s-04 .lab[data-mark="old"] { margin-left: -77px; }
 </style>
 
 <script>
@@ -151,7 +149,7 @@ function make(q) {
 	const ask = T.lap + STOP * slow + 0.4
 	F.link(asker, agent, 2, 1 / 0.3, { on: ask, ...lap })
 	go(ask + 0.35, lap); come(ask + 0.7 + n * HOP, lap)
-	return { F, bg, was, coil, notes, mark: { agent, loop: coil[DONE * PER], filed: from(last), next: coil[END * PER], old: from(OLD), hit: notes[OLD], bg: now.at(-1) } } // the background agent's label stands where the ring comes to rest
+	return { F, bg, was, mark: { agent, loop: coil[DONE * PER], filed: from(last), next: coil[END * PER], old: from(OLD), hit: notes[OLD], bg: now.at(-1) } } // the background agent's label stands where the ring comes to rest
 }
 const A = make(Q0), B = make(Q1)
 B.F.edges = A.F.edges
@@ -164,57 +162,9 @@ const ROWS = [T.file, T.file + DROP, T.recall - 0.35, T.hit, T.hit + 0.25, T.bac
 slide.querySelector('.leader').style.setProperty('--at', `${T.back + BACK}s`)
 slide.querySelector('[data-mark="hit"]').style.setProperty('--at', `${T.hit}s`) // the note opens onto its source as the recall reaches it
 
-// A recording ribbon winds behind the pen. When a session closes its copper cools to blue, except where a recalled note opens the source again.
-const ribbon = (p, t) => {
-	if (t <= .8) return
-	const wet = 0xbd5729, cold = 0x116684, tip = pen(t)
-	const focus = smooth(T.hit, T.hit + .4, t) * (1 - smooth(T.back + .4, T.back + 2.2, t))
-	const grown = q => smooth(0, .18, seg(t, .8, 2.6) - .6 * A.F.delay[A.coil[q]])
-	const frame = u => {
-		// Twist from a wide, axial band to the gap between the two pens as the new session opens.
-		const twist = smooth(END - .09, END + .07, u)
-		const waist = (1 - .97 * Math.exp(-(((u - END - .35) * 15) ** 2)) - .84 * Math.exp(-(((u - OLD / K + .03) * 9) ** 2))) * smooth(0, .055, Q1 / PER - u)
-		const a = p.at(P(u)), b = p.at(P(u, R * (1 - (.08 + .09 * twist) * waist)).add(V(-72 * (1 - twist) * waist, 0, 0)))
-		const depth = smooth(-.3, 5.2, u), strength = (.17 + depth * .83) * (.7 + .28 * Math.sin(u * 2 * Math.PI + PH))
-		return { a, b, strength }
-	}
-	let last = frame(0)
-	for (let i = 1; i <= Math.ceil(tip * 2); i++) {
-		const q = i / 2, u = Math.min(q, tip) / PER, next = frame(u), { a, b } = last, { a: c, b: d } = next
-		const k = q > Q0 ? 1 : grown(Math.ceil(q)), v = next.strength * k
-		if (k === 0) break
-		const open = q > END * PER ? 1 : q <= DONE * PER ? 0 : 1 - smooth(T.turn, T.turn + .54, t)
-		const heat = Math.max(open, focus * Math.exp(-(((u - OLD / K) * 5) ** 2)))
-		p.quad(a, b, d, c, cold, .93 * v, .3 * v, .3 * v, .93 * v)
-		if (heat) p.quad(a, b, d, c, wet, heat * k, .4 * heat * k, .4 * heat * k, heat * k)
-		p.stroke(b, d, 1.4, 0x674537, .7 * v)
-		for (let j = 1; j <= 7; j++) {
-			const r = j / 9
-			p.stroke(a.clone().lerp(b, r), c.clone().lerp(d, r), j === 6 ? 2 : 1, 0xfff8d7, v * .74)
-		}
-		if (!(i % 2) && q <= tip) {
-			const scale = q % (PER / K) ? .26 : .94
-			p.stroke(c, c.clone().lerp(d, scale), 1.6, 0xfdf6db, v)
-		}
-		last = next
-	}
-	for (let j = 1; j < A.notes.length; j++) {
-		const q = j * PER / K, live = q <= Q0 ? grown(q) : smooth(0, .2, t - at(q + LAG) - DROP)
-		if (!live) continue
-		const a = p.node(A.notes[j]), r = 5 + 13 * (q / Q1) ** 2
-		p.glow(a, r * 2.2, r * 2.2, 0xfffceb, live)
-		p.ring(a, r, 1.6, cold, .8 * live * q / Q1)
-	}
-	if (focus) {
-		const a = p.node(A.mark.hit), b = p.node(A.mark.old)
-		p.stroke(a, b, 4, wet, focus * .6)
-		p.ring(b, 25 + 55 * smooth(T.hit, T.back + 1, t), 2, wet, focus * .9)
-	}
-	p.pulses(A.F, a => p.ring(a, 12, 2, wet, .76))
-}
 let lastBend
 world.page(S, {
-	...PAPER, silk: ribbon, ln: '#184762', hot: '#873d15',
+	...PAPER,
 	style: { uPtSize: SIZE, uLnWidth: [0.9, 1.2, 0.8, 1.6], uLnAlpha: [0.6, 0.85, 0.5, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(1500, 3300), uFogMax: 0.8 },
 	pose(t, prev) {
 		// the background agent keeps LAG bends behind the pen; its line in the closed turn fades in 0.6 s

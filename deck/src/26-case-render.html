@@ -118,7 +118,7 @@ const make = q => {
 	F.when(fresh, { on: T.dock + 0.25, flash: T.dock + 0.3 })
 	F.kick([...seven.corners, old, fresh], { at: T.in, by: V(0, -12, 0) })
 	trip(frames.map(f => f.dots[0]), T.walk, T.walk + 1.2, { every: LAP })
-	return { F, me, lead, ws, w0: workers[0], w1: workers[1], w2: workers[2], s07: old, s01: frames[0].dots[0], s10: frames[9].dots[0], frames }
+	return { F, me, lead, ws, w0: workers[0], w1: workers[1], w2: workers[2], s07: old, s01: frames[0].dots[0], s10: frames[9].dots[0] }
 }
 const K = Array.from({ length: STEPS + 1 }, (_, k) => make(k / STEPS)), k0 = K[0], FR = K.map(k => k.F)
 for (const F of FR) { F.edges = k0.F.edges; seal(F) }
@@ -148,68 +148,8 @@ const ui = t => RUN.forEach(([a, b], k) => {
 	st.dataset.k = key
 	st.innerHTML = key < 0 ? '' : `<svg class="spin" viewBox="0 0 14 14"><g transform="rotate(${(key % 8) * 45} 7 7)">${spokes}</g></svg>0:${String(Math.floor((t - a) * RATE)).padStart(2, '0')}`
 })
-// Print the strip between the two rails. The empty gate stays put while the seventh exposure lifts to the workstation.
-function etch({ pin, pt, mix, quad, line, ribbon, arc }, t) {
-	if (t < .67) return
-	const ink = 0x91b5dc, edge = 0xe9efff, paper = 0xf3efe6, ground = 0x0c0b1a, warm = 0x956650
-	const film = k0.frames.map(f => f.corners.map(pin)), lift = smooth(T.lift, T.dock, t) - smooth(T.home, T.in, t)
-	const fresh = smooth(T.dock, T.shot + .2, t), change = smooth(T.back, T.back + .25, t) - fresh
-	const current = t < T.back ? ink : t < T.shot ? 0xf0785f : 0x5cc98d
-	const slot = film[5].map((p, i) => mix(p, film[7][i], .473))
-	if (lift > 0) {
-		const [a, b, c, d] = slot
-		quad(a, b, c, d, warm, .04 * lift, .44 * lift)
-		ribbon(d, c, film[6][0], -.29, warm, 1.5 * lift)
-	}
-	film.forEach((frame, k) => {
-		const opacity = smooth(.7 + k * .068, 1 + k * .068, t)
-		if (!opacity) return
-		const seven = k === 6, accent = seven ? current : ink
-		const [l, r, tr, tl] = seven ? slot : frame
-		// Perforations belong to the carrier, never to the moving exposure.
-		for (const [p, q, side] of [[tl, tr, -1], [l, r, 1]]) {
-			const dy = side * (l.y - tl.y) / 14
-			for (let j = 0; j < 5; j++) {
-				const x = mix(p, q, .006 + j * .219)
-				line(pt(x.x, x.y + dy), pt(x.x + (q.x - p.x) * .1, x.y + dy), ink, Math.abs(dy) * .92, .58 * opacity)
-			}
-		}
-		const [bl, br, ur, ul] = frame, loc = (x, y) => mix(mix(ul, ur, x), mix(bl, br, x), y)
-		const p = loc(.5, .5), size = br.x - bl.x, fade = opacity * (seven ? 1 - .52 * change : .86)
-		// The shot list in demo/world/render.ts: night skyline, hallway, reader, contact, light through the door, final lineup.
-		const panel = (x, y, w, h, color, strength) => quad(loc(x, y), loc(x + w, y), loc(x + w, y + h), loc(x, y + h), color, fade * strength, fade * .24)
-		if (seven) quad(ul, ur, br, bl, warm, .45 * opacity, .2 * opacity)
-		else quad(ul, ur, br, bl, ink, .52 * fade, .04 * fade)
-		quad(ur, br, bl, ul, paper, (seven ? .3 : .14) * fade, 0)
-		if (k === 0) {
-			for (let i = 0; i < 7; i++) {
-				const h = .32 + .4 * Math.abs(Math.sin(i * 2.6)), x = i * .136 + .035
-				panel(x, .92 - h, .115, h, ground, .96)
-				line(loc(x, .96 - h), loc(x, .9), paper, 1.6, .88 * fade, 0)
-			}
-		} else if (k === 1 || k === 7 || k === 8) {
-			for (const v of frame) line(v, p, edge, 1, .45 * fade)
-			panel(.29, .16, .43, .69, k === 7 ? paper : ground, k === 7 ? .48 : .94)
-			line(loc(.32, .16), loc(.32, .85), edge, k === 7 ? 4 : 1.5, fade)
-		} else if (k === 9 || k === 5) {
-			for (const x of k === 9 ? [.22, .5, .78] : [.35, .65]) {
-				panel(x - .1, .17, .2, .61, ground, 1)
-				line(loc(x - .1, .17), loc(x - .1, .78), ink, 2, fade, 0)
-			}
-		} else {
-			panel(.27, .025, .46, .95, ground, .94)
-			const f = seven ? fresh : 0, bevel = size * (.068 + .034 * f)
-			line(loc(.45, .68), loc(.89, .68), ground, size * .16, fade)
-			line(loc(.45, .65), loc(.89, .65), edge, bevel, .8 * fade, 0)
-			for (let i = 1; i <= 3; i++) arc(loc(.5, .43), size * .05 * i, accent, 1.4, fade, size * .05 * i, -.42 * i, 4.9)
-		}
-		if (seven) {
-			for (let j = 0; j < 4; j++) line(frame[j], frame[(j + 1) % 4], paper, 2, opacity)
-		}
-	})
-}
 world.page(S, {
-	...NIGHT, etch, ln: '#91b5dc', pt: '#e9efff', glow: 0,
+	...NIGHT,
 	style: { uPtSize: [28, 20, 24, 12, 6, 12], uLnWidth: [0.9, 1.5, 2.4, 1.6], uLnAlpha: [0.6, 0.95, 0.95, 1], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2100, 4400), uFogMax: 0.6, uDof: 3 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the screen follows only its own frames

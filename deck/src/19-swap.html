@@ -18,11 +18,11 @@
 
 <style>
 #s-19 .fb { overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; }
-#s-19 .fb .lane { stroke-width: 2; opacity: 0.55; stroke-linecap: butt; }
+#s-19 .fb .lane { stroke-width: 1.2; opacity: 0.55; stroke-linecap: butt; }
 #s-19 .fb .down { stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 6 6; stroke-linecap: butt; }
-#s-19 .fb .ses { stroke-width: 4; }
-#s-19 .fb .wire { stroke-width: 2; }
-#s-19 .fb .pulse { stroke-width: 6; }
+#s-19 .fb .ses { stroke-width: 1.6; }
+#s-19 .fb .wire { stroke-width: 1.2; }
+#s-19 .fb .pulse { stroke-width: 3; }
 #s-19 .fb .msg { stroke-width: 1.6; }
 #s-19 .fb .end { fill: currentColor; stroke: none; }
 </style>
@@ -79,16 +79,9 @@ const ON = 2.6, X0 = 170, X1 = 716, YA = 30, YS = 130, YB = 230, CUT = 465, DOWN
 const TURNS = [[280, 4.0, YA], [390, 5.3, YA], [540, 7.6, YB], [650, 9.6, YB]] // [x, sent, the lane that answers]
 const diamond = (y, cls) => el('polygon', cls, { points: `${X0},${y - 9} ${X0 + 9},${y} ${X0},${y + 9} ${X0 - 9},${y}` })
 const laneA = el('line', 'lane'), lateA = el('line', 'lane'), laneB = el('line', 'lane'), downA = el('line', 'down')
-const cutRing = el('circle', '', { cx: CUT, cy: YA, stroke: 'var(--bad)' })
-const cutPoint = el('circle', '', { cx: CUT, cy: YA, fill: 'var(--bad)', stroke: 'none' })
 const upA = diamond(YA, 'end'), offA = diamond(YA, 'msg'), onB = diamond(YB, 'end')
 offA.style.stroke = 'var(--bad)'
 const turns = TURNS.map(([x, s, y], k) => ({ x, s, y, from: k ? TURNS[k - 1][0] + RAD : X0 + 9, ses: el('line', 'ses'), wire: el('line', 'wire'), go: el('line', 'pulse'), back: el('line', 'pulse'), msg: el('circle', 'msg', { cx: x, cy: YS }), done: el('circle', 'end', { cx: x, cy: YS }) }))
-for (const turn of turns) {
-	const tint = turn.y === YA ? '#24588e' : 'var(--ok)'
-	turn.ring = el('circle', '', { cx: turn.x, cy: YS, stroke: tint, 'stroke-width': 2 })
-	for (const e of [turn.wire, turn.go, turn.back, turn.done]) e.style.color = tint
-}
 // a short stroke running from y0 to y1 over [t0, t1], hidden outside it
 const run = (e, x, t, t0, t1, y0, y1) => { const k = seg(t, t0, t1), d = Math.sign(y1 - y0) * 16, y = y0 + (y1 - y0) * k; span(e, x, t > t0 && t < t1 ? y - d * Math.min(1, k * 4) : y, x, y) }
 const ui = t => {
@@ -97,57 +90,17 @@ const ui = t => {
 	span(laneA, X0 + 9, YA, Math.min(grow, CUT), YA); span(lateA, cut, YA, Math.max(cut, grow), YA); span(downA, CUT, YA, cut, YA); span(laneB, X0 + 9, YB, grow, YB)
 	const shown = seg(t, ON, ON + 0.3)
 	set(upA, { opacity: shown * (1 - out) }); set(offA, { opacity: shown * out }); set(onB, { opacity: shown })
-	const fail = seg(t, DOWN, DOWN + 0.75)
-	set(cutRing, { r: 44 * fail, opacity: 1 - fail }); set(cutPoint, { r: 7 * out })
-	const switched = seg(t, TURNS[2][1], TURNS[2][1] + 0.4)
-	laneB.style.stroke = onB.style.color = switched ? 'var(--ok)' : 'currentColor'
-	for (const { x, s, y, from, ses, wire, go, back, msg, done, ring } of turns) {
+	for (const { x, s, y, from, ses, wire, go, back, msg, done } of turns) {
 		const y0 = YS + Math.sign(y - YS) * RAD
 		span(ses, from, YS, from + (x - RAD - from) * smooth(seg(t, s - 0.3, s)), YS)
 		set(msg, { r: RAD * outExpo(seg(t, s - 0.05, s + 0.15)) })
 		span(wire, x, y0, x, y0 + (y - y0) * smooth(seg(t, s, s + 0.3)))
 		run(go, x, t, s, s + 0.35, y0, y); run(back, x, t, s + 0.65, s + 1.0, y, y0)
 		set(done, { r: (RAD - 2) * outExpo(seg(t, s + 1.0, s + 1.15)) })
-		const beat = seg(t, s + 1, s + 1.65)
-		set(ring, { r: 48 * outExpo(beat), opacity: (1 - beat) ** 2 })
 	}
 }
 world.page('#s-19', {
 	...PAPER,
-	// Three nested sections of the fourth axis. Only the model row takes the hit and the hand-off.
-	foil({ face, stroke, spot }, t, node) {
-		const open = smooth(seg(t, 0.86, 1.2)), spread = smooth(seg(t, 1.15, 1.6))
-		const sheet = [0xc67622, 0x008990, 0x244d9b]
-		for (const l of [2, 1, 0]) {
-			const fade = l === 2 ? open : spread, ink = sheet[l]
-			if (!fade) continue
-			const points = Array.from({ length: 8 }, (_, k) => node(dot(k & 1 ? 2 : 0, k & 2 ? 2 : 0, k & 4 ? 2 : 0, l)))
-			for (const [j, order] of [[0, 1, 3, 2], [4, 0, 2, 6], [2, 3, 7, 6]].entries()) {
-				const pane = order.map(k => points[k])
-				face(...pane, ink, fade * [0.14, 0.08, 0.21][j], fade * 0.02)
-				const [a, b, c, d] = pane
-				face(a, b, b.clone().lerp(c, 0.05), a.clone().lerp(d, 0.05), ink, 0.49 * fade, 0)
-			}
-			points.forEach((p, k) => {
-				for (const axis of [1, 2, 4]) if (!(k & axis)) stroke(p, points[k | axis], 1.9, ink, 0.8 * fade, 0.34 * fade)
-				spot(p, 14, ink, fade * 0.38, 1.8)
-			})
-		}
-		const active = TURNS.findLast(([, s]) => t >= s), beat = active ? seg(t, active[1], active[1] + 1.2) : 0
-		const model = node(ends[1]), agent = node(U1.G.agents[0]), start = TURNS[2][1]
-		const ink = t < DOWN ? sheet[2] : t < start ? 0xbe222a : 0x007840
-		const energy = Math.sin(Math.PI * beat), show = smooth(seg(t, 0.54, 0.9))
-		const wire = agent.clone().lerp(model, t < DOWN ? 1 : t < start ? 1 - smooth(seg(t, DOWN, DOWN + 0.44)) : smooth(seg(t, start, start + 0.35)))
-		stroke(agent, wire, 22, ink, show * 0.2, show * (0.56 + energy * 0.2), true)
-		spot(model, 11, ink, show, 3)
-		if (beat > 0 && beat < 1) spot(agent.clone().lerp(model, Math.sin(Math.PI * beat)), 13, ink, energy, 3)
-		spot(agent, 39 + 14 * energy, ink, show, 3)
-		spot(agent, 108, ink, show * (0.19 + energy * 0.16))
-		for (const event of [DOWN, start]) {
-			const wave = seg(t, event, event + 0.8)
-			spot(agent, 184 * smooth(wave), ink, 0.9 * (1 - wave), 3)
-		}
-	},
 	style: { uPtSize: [22, 14, 12, 9, 6, 12], uLnWidth: [0.7, 1, 1, 1.5], uLnAlpha: [0.26, 0.5, 0, 0.95], uLnDash: [0, 0, 0, 0], uFog: new THREE.Vector2(2200, 2500), uFogMax: 0.7 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the swap follows only its own frames

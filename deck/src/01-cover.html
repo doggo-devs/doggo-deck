@@ -127,7 +127,7 @@ function build(stage) {
 	// once folded, messages run between projects along every fifth tie, again and again
 	ties.forEach(({ p, s, a, b }, k) => k % 5 || F.link(ids[p][a], ids[s][b], 3, 0.3, { on: T.spin + 0.06 * k, off: 0, every: 1 / 0.3 }))
 	F.focus = people[0]
-	return { F, teamAt, ids, on, mark: { user: ids[0][u], agent: ids[0][ag], device: ids[0][dv], project: pj, team: tm } }
+	return { F, teamAt, mark: { user: ids[0][u], agent: ids[0][ag], device: ids[0][dv], project: pj, team: tm } }
 }
 const [P0, P1, Q] = [0, 1, 2].map(build), mark = P0.mark
 for (const { F } of [P1, Q]) F.edges = P0.F.edges
@@ -143,27 +143,8 @@ const cam = t => {
 	const dir = FN.clone().lerp(D, k2).normalize().applyAxisAngle(Y, a)
 	return { pos: look.clone().addScaledVector(dir, dist), look, fov: 30, shift: [440, 0] }
 }
-
-// The same facets at two scales. Each face turns from a pale cut edge into the shadow of the next.
-const draw = makeCrystal(ico, ICO.edges), arrivals = Q.on.map((times, i) => i ? Math.min(...times) : 5)
-const crystal = (p, t) => {
-	const team = smooth(4.5, 5.5, t), fold = smooth(...T.fold, t)
-	const facet = (spots, times, view, weight) => draw(p, spots, view, (i, j, k) => {
-		const time = Math.max(times[i], times[j], times[k])
-		return smooth(time, time + .42, t) * weight
-	})
-	if (team < 1) facet(P0.ids[0].map(p.node), P0.on[0], p.eye.position.clone().sub(C0).normalize(), 1 - team)
-	if (team > 0) {
-		const view = p.eye.position.clone().normalize(), spots = ico.map((_, i) => p.at(centre(i)))
-		facet(spots, arrivals, view, team * (.38 + .62 * fold))
-		spots.forEach((a, i) => {
-			const front = smooth(-.6, .75, ico[i].dot(view)), k = team * smooth(0, .3, t - arrivals[i])
-			p.ring(a, (21 + 9 * front) * (1.8 - .8 * fold), 1.5, p.ink.pt, k * (.12 + .48 * front))
-		})
-	}
-}
 world.page(S, {
-	...NIGHT, silk: crystal, ln: '#94bde6', pt: '#d6e8ff', glow: 0,
+	...NIGHT,
 	style: { uPtSize: [20, 14, 12, 9, 5, 12], uLnWidth: [1.0, 1.6, 1, 1.5], uLnAlpha: [0.72, 0.9, 0.6, 1], uFog: new THREE.Vector2(2620, 4260), uFogMax: 0.7 },
 	pose(t, prev) {
 		const c = cam(t), g = seg(t, 4.2, 6.0), f = seg(t, ...T.fold)

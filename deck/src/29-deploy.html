@@ -34,14 +34,13 @@
 // a simplex grows one dimension at a time: the program that starts is the gateway (a point), it brings up this computer as the first device (an edge), the member pairs (a triangle on the ground), the agent rises from the middle and stands on all three (a tetrahedron). The first conversation runs up the member's edge and stays lit
 // beside it the setup's steps scroll up, each ticking as its point stands; an open last row says what joins later
 const L = 800, RAD = L / Math.sqrt(3), H = L * Math.sqrt(2 / 3)
-const T = { gate: 1.3, device: 2.4, member: 3.5, agent: 4.6, talk: 5.9, more: 7.8 }, MOVE = 0.6, HOP = 0.4, WORK = 0.15, LAP = 8
+const T = { gate: 1.3, device: 2.4, member: 3.5, agent: 4.6, talk: 5.9, more: 7.8 }, MOVE = 0.6, HOP = 0.4, LAP = 8
 const SIZE = [24, 15, 12, 9, 5, 12]
 const G = V(-L / 2, 0, -RAD / 2), D = V(L / 2, 0, -RAD / 2), M = V(0, 0, RAD), TOP = V(0, H, 0)
 const MID = G.clone().lerp(D, 0.5), CEN = V(0, 0, 0)
-// The camera dips as the agent rises, then settles before the conversation.
+// a low, close, wide eye: the ground triangle lies open and the fourth point has room to rise; the camera holds, the figure moves
 const cam = t => {
-	const dip = smooth(T.agent, T.agent + 0.7, t) - smooth(T.agent + 0.7, 6, t)
-	const az = -0.26 + 0.004 * drift(t), el = 0.25 - 0.05 * dip, look = V(0, H * 0.28, 0)
+	const az = -0.26 + 0.004 * drift(t), el = 0.25, look = V(0, H * 0.28, 0)
 	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.72)), look, fov: 44, shift: [230, 30] }
 }
 // a line stops at the rim of the point it runs to, as the settled camera sees it: the place on the way from `c` to `p` where a point `size` across at `c` ends
@@ -67,7 +66,7 @@ function make(k) {
 	F.at(gate, G); F.at(device, dAt); F.at(member, mAt); F.at(agent, top)
 	const hid = p => { const [id] = F.add(1, { kind: 4, size: 0 }); F.at(id, p); return id }
 	const ring = [G, dAt, mAt].map(p => hid(rimOf(top, SIZE[1] * 1.7 * 1.3 * 0.9, p))), disc = [G, dAt, top].map(p => hid(rimOf(mAt, SIZE[0], p)))
-	const call = T.talk + HOP, back = call + HOP + WORK, reply = back + HOP, end = reply + HOP
+	const call = T.talk + HOP, back = call + HOP + 0.15, reply = back + HOP, end = reply + HOP
 	F.when(device, { on: T.device, flash: call + HOP }); F.when(member, { on: T.member, flash: end }); F.when(agent, { on: T.agent })
 	F.kick([agent, ...ring], { at: T.agent + 0.35, by: V(0, 24, 0) }) // it stands, a little too far, and settles
 	// a line is there, with no length, before its far end sets out: the device pulls its line out of the gateway, the member pulls two out of that line
@@ -105,67 +104,8 @@ const ui = t => {
 	open.style.opacity = k
 }
 
-// The two faces have opposite grain. A conversation reverses the shading as it crosses the ridge.
-const FLOOR = V(-25, 0, 100), CELL = 50, SHADOW = V(750, 0, 160)
-function etch({ pin, pt, tri, line, mix, oval, arc, project, joint }, t) {
-	if (t < T.gate) return
-	const { gate, device, member, agent } = K[0].mark
-	const a = pin(gate), b = pin(device), c = pin(member), d = pin(agent)
-	const ink = 0x171635, paper = 0xf3efe6, me = 0xd6432a
-	const edge = smooth(T.device, T.device + MOVE, t), base = smooth(T.member, T.member + MOVE, t), peak = smooth(T.agent, T.agent + MOVE, t)
-	const phase = ((t - T.talk + LAP) % LAP) / HOP
-	const end = 4 + WORK / HOP, front = Math.abs(phase - end / 2) + 1 - end / 2
-	const span = smooth(T.gate, T.member + MOVE, t), on = (x, z) => project(FLOOR.clone().add(V(x, 0, z)))
-	for (let i = -10; i <= 10; i++) {
-		const strength = span * (1 - (i / 11) ** 2) * (i % 5 ? .11 : .22), k = i * CELL
-		for (const dir of [-1, 1]) {
-			line(on(0, k), on(dir * 620 * span, k), ink, 1, strength, 0)
-			line(on(k, 0), on(k, (dir > 0 ? 480 : -1300) * span), ink, 1, strength, 0)
-		}
-	}
-	const feet = [[a, smooth(T.gate, T.gate + .3, t), ink], [b, edge, ink], [c, base, me]]
-	for (const [p, k] of feet) oval(p, 80, 18, ink, k * .12, 0)
-	if (t > T.member) {
-		const far = project(SHADOW.clone().multiplyScalar(joint(agent).y / H))
-		tri(c, b, far, ink, peak * .1, peak * .08, 0)
-		tri(a, c, far, ink, peak * .05, peak * .07, 0)
-		for (let i = 0; i < 24; i++) {
-			const k = i / 24, p = mix(b, c, .18 + .67 * k)
-			line(p, mix(p, far, .55 + .4 * Math.sin(k * 3)), ink, .8, peak * .1, 0)
-		}
-		tri(a, b, c, ink, base * (.15 - .05 * peak), base * .05, base * .16) // the flat shadow's share at the gateway, until the peak casts its own
-	}
-	if (t > T.agent) {
-		tri(a, b, d, ink, .06 * peak, .04 * peak, .02 * peak)
-		tri(c, a, d, ink, .2 * peak, .13 * peak, .05 * peak)
-		tri(c, b, d, ink, .6 * peak, .4 * peak, .48 * peak)
-		for (let i = 1; i < 52; i++) {
-			const k = i / 52, left = mix(d, a, k), right = mix(d, b, k), seam = mix(d, c, k)
-			const pass = peak * Math.exp(-((front - k) ** 2) * 90)
-			line(left, seam, paper, i % 4 ? .8 : 1.6, peak * .2, peak * .75)
-			line(right, seam, ink, i % 4 ? .7 : 1.4, peak * .3, peak * .12)
-			if (pass > .01) { line(left, seam, ink, 1.4, 0, pass * .4); line(right, seam, paper, 1.4, 0, pass * .55) }
-			if (i % 2) line(d, mix(a, c, k), ink, .6, 0, peak * .16)
-		}
-		line(mix(d, a, .015), mix(c, a, .016), paper, 3, peak * .9)
-		line(mix(d, b, .014), mix(c, b, .04), ink, 2.4, peak * .4)
-	}
-	for (const [p, k, col] of feet) {
-		arc(p, 51, col, 1.4, k * .5, 13, p === a ? 0 : 1.4, p === a ? 2 * Math.PI : 2 * Math.PI - 1.4)
-	}
-	if (peak) {
-		const talk = smooth(T.talk, T.talk + HOP, t)
-		oval(d, 23, 23, paper, peak)
-		arc(d, 34, ink, 1.3, peak * .4, 34, .84, 2 * Math.PI - .84)
-		for (let i = 0; i < 30; i++) {
-			const u = i * Math.PI / 15, offset = r => d.clone().add(pt(Math.sin(u) * r, -Math.cos(u) * r))
-			if (Math.sin(u) > .67) continue
-			line(offset(38), offset(i % 5 ? 43 : 48), ink, 1.5, peak * (.19 + .51 * smooth(i, i + 1, 30 * talk)))
-		}
-	}
-}
 world.page(S, {
-	...PAPER, etch,
+	...PAPER,
 	style: { uPtSize: SIZE, uLnWidth: [0.7, 1.5, 1.4, 2.3], uLnAlpha: [0.3, 0.9, 0.85, 1], uDof: 4 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the steps follow only its own frames

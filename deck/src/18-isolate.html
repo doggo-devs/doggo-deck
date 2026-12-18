@@ -20,7 +20,7 @@
 <script>
 // one slab, the machine, with four cages standing on it: three isolated projects and the gateway's own data. The bars rise out of the slab: the operating system keeps the files apart
 // a binary drops through each project cage's top and works the files for its agent; the gateway's cage needs none
-// the first binary reaches for a file in the next cage: the call stops at its own bars and the wall bows under the impact
+// the binary in the first project reaches for a file in the next cage: the call stops at its own bars, and the bar it struck rings like a string
 const F = figure()
 const W = 210, H = 400, GAP = 70, LAP = 8, T = { reach: 4.0, work: 2.6 }
 const LAND = [2.2, 2.65, 3.1], FALL = 0.45, TOP = H + 30, HALF = 18, ABOVE = 90, ASIDE = 60 // a binary lands where the agent stood; the agent now stands above it and aside, clear of its fall
@@ -72,12 +72,10 @@ const bar = cages[0][7], [lit] = F.add(1, { kind: 4, size: 2, hot: 1 })
 F.at(lit, V().fromArray(F.pos, files[1][0] * 3)); F.when(lit, { on: T.reach - 0.3, off: T.reach + 0.45 })
 F.link(from[0], files[1][0], 2, 0, { on: T.reach - 0.3 })
 F.link(from[0], bar.mid, 3, 2.2, { on: T.reach, tone: 2 })
-const impact = T.reach + 0.45, wall = X[0] + bar.x
-const dent = age => 32 * smooth(0, 0.35, age) * (1 - smooth(0.4, 1.2, age))
+F.kick(bar.mid, { at: T.reach + 0.45, by: V(-26, 0, 0) })
 seal(F)
 // a binary falls faster and faster from above the cage to where the agent stood
 const place = t => {
-	F.at(bar.mid, wall - dent(t - impact), CROSS, 0)
 	bins.forEach((b, c) => {
 		const y = TOP + (UP - TOP) * seg(t, b.land - FALL, b.land) ** 2
 		F.at(b.centre, X[c], y, 0); b.ids.forEach((id, i) => F.at(id, X[c] + CORNERS[i].x, y + CORNERS[i].y, CORNERS[i].z))
@@ -95,52 +93,10 @@ for (const el of document.querySelectorAll(`${S} .lab`)) {
 const cam = t => {
 	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.72 - 0.004 * drift(t), el = 0.42 + 0.8 * (1 - e)
 	const look = V(0, 180, 0)
-	const pos = look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06))
-	look.lerp(pos, 0.1 * smooth(T.reach - 0.5, T.reach, t))
-	return { pos, look, fov: 30, shift: [350, -60] }
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06)), look, fov: 30, shift: [350, -60] }
 }
-const ln = 0x96acdb, pt = 0xcee0ff, bad = 0xf0785f
-const rim = Array.from({ length: 33 }, (_, i) => V(0, Math.cos(i * Math.PI / 16), Math.sin(i * Math.PI / 16)))
 world.page(S, {
-	...NIGHT, ln, pt, glow: 0,
-	// Glass partitions rise with the bars. Only the struck wall takes the refusal colour.
-	foil({ face, quad, spot, host, binary, up, right }, t, node) {
-		host(slab, node, ln, smooth(0.65, 1.15, t))
-		cages.forEach((bars, i) => {
-			const lit = smooth(0.87, 1.65, t) * (1 - 0.1 * i), glass = i === 3 ? 0xb593ef : ln
-			const floor = [0, 4, 5, 9].map(k => node(bars[k].foot)), lid = [0, 4, 5, 9].map(k => node(bars[k].top))
-			face(...floor, glass, 0.18 * lit, 0.03 * lit)
-			face(...lid, glass, 0.25 * lit, 0.02 * lit)
-			for (const k of [1, 2, 3]) {
-				const j = (k + 1) % 4
-				face(floor[k], floor[j], lid[j], lid[k], glass, (k === 1 ? 0.19 : 0.08) * lit, 0.02 * lit)
-			}
-			if (i < bins.length) {
-				const { land, ids } = bins[i]
-				binary(ids, node, pt, smooth(land - 0.32, land - 0.04, t))
-			}
-		})
-		const age = t - impact
-		if (age <= 0) return
-		const p = node(bar.mid), fade = smooth(0, 0.09, age)
-		// The slope of the smoothstep profile peaks halfway from the bar to the rim.
-		const depth = wall - p.x, radius = W / 2 * smooth(0, 0.45, age)
-		let inner = rim.map(() => p), previous = 0
-		for (let j = 1; j <= 12 && depth > 0; j++) {
-			const u = j / 12, center = V(p.x + depth * smooth(0, 1, u), CROSS, 0)
-			const slope = 6 * u * (1 - u) * depth / radius
-			const outer = rim.map(v => center.clone().addScaledVector(v, radius * u))
-			for (let k = 0; k < rim.length - 1; k++) {
-				const a = 0.4 + 0.32 * rim[k].z, b = 0.4 + 0.32 * rim[k + 1].z
-				quad(inner[k], inner[k + 1], outer[k + 1], outer[k], pt, a * previous, b * previous, b * slope, a * slope)
-			}
-			if (u === 0.5) spot(center, radius * u / 0.96, pt, depth / 40, 1.8, V(0, 0, 1), V(0, 1))
-			inner = outer
-			previous = slope
-		}
-		spot(p, 31 * fade, bad, fade, 2, V(0, 0, 1), V(0, 1))
-		spot(p.addScaledVector(up, 46), 64, 0x0c0b1a, fade, 0, right.clone().multiplyScalar(2.1), up)
-	},
+	...NIGHT,
 	style: { uPtSize: [22, 16, 12, 9, 5, 13], uLnWidth: [1.0, 1.4, 2.0, 1.6], uLnAlpha: [0.75, 1, 1, 1], uLnDash: [0, 0, 10, 0], uFog: new THREE.Vector2(1700, 3400), uFogMax: 0.6 },
 	pose(t, prev) {
 		const c = cam(t)

@@ -33,12 +33,11 @@
 #s-09 .tree .ring { stroke: var(--ink-3); stroke-width: 2.4; }
 #s-09 .tree .thing { fill: var(--ink-3); }
 #s-09 .tree .me { fill: var(--accent); }
-#s-09 .tree .halo { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+#s-09 .tree .halo { fill: var(--accent); opacity: 0.22; }
 #s-09 .tree .dot { fill: var(--paper); }
 #s-09 .tree .dot.bad { fill: var(--bad); }
 #s-09 .tree .gate { stroke: var(--paper); stroke-width: 2; }
 #s-09 .tree .gate.bad { stroke: var(--bad); }
-#s-09 .tree .wake { stroke: var(--bad); stroke-width: 1.5; }
 /* a level: three bars, the two lowest lit */
 #s-09 .tree .lv rect { fill: var(--paper); }
 #s-09 .tree .lv rect.off { fill: none; stroke: color-mix(in srgb, var(--paper) 70%, transparent); stroke-width: 2; }
@@ -138,8 +137,7 @@ const levels = ROWS.map(([, kind], r) => {
 	const g = el('g', 'lv', { transform: `translate(${LV_X} ${ry(r) + 12})` })
 	return { g, off: [10, 18, 26].map((h, k) => el('rect', k < 2 ? '' : 'off', { x: k * 11, y: -h, width: 7, height: h }, g)).at(-1) }
 })
-const pulse = el('circle', 'dot', { r: 4.5 })
-const wake = [0, 1, 2].map(() => el('path', 'wake'))
+const pulse = el('circle', 'dot', { r: 3 })
 // the labels sit after their marks, on the row's line; the denial under the rules
 for (const lab of slide.querySelectorAll('.lab[data-row]')) {
 	const r = +lab.dataset.row
@@ -170,11 +168,6 @@ const ui = t => {
 	// the rules show as the call sets out, drawn across its way
 	const half = 18 * seg(t, E.call, E.call + 0.15), gx = GATE_X + knock(t)
 	set(gate, { x1: gx, x2: gx, y1: ry(6) - half, y2: ry(6) + half, class: stopped ? 'gate bad' : 'gate', visibility: half > 0.5 ? 'visible' : 'hidden' })
-	// The failed call reflects back from the gate; nothing travels towards the key.
-	wake.forEach((g, i) => {
-		const p = seg(t - i * 0.1, E.deny, E.deny + 0.65), d = 13 + 115 * (1 - (1 - p) ** 2)
-		set(g, { d: `M${gx - d} ${ry(6) - 21}q-18 21 0 42`, opacity: p ? (1 - p) ** 2 : 0 })
-	})
 	set(rest, { x1: GATE_X + 8, x2: GATE_X + 8 + (KEY_X - GATE_X - 12) * seg(t, E.rest, E.key), visibility: t > E.rest ? 'visible' : 'hidden' })
 	set(key, { opacity: show(t, E.key) })
 	// the user's level is stamped on as the message arrives; each row takes the same bars as it appears, the call as it sets out
@@ -187,43 +180,9 @@ const ui = t => {
 	inj.style.setProperty('--box', seg(t, E[5] + 0.1, E[5] + 0.6))
 }
 const IN = 1.4
-// Eight folded ribbons wind round the accounts. Their near edges catch the light.
-const tau = 2 * Math.PI, [ink, rim] = etchingInks(NIGHT.ln, NIGHT.pt)
-const tilt = new THREE.Quaternion().setFromEuler(rot)
-const shell = (u, v, r) => {
-	const w = 260 + r * Math.cos(v)
-	return V(w * Math.cos(u), r * Math.sin(v), w * Math.sin(u)).applyQuaternion(tilt).add(C)
-}
-const relief = (t, { line, face, node }, move) => {
-	const form = smooth(move ? 0.25 : 0.52, 1.65, t)
-	if (!form) return
-	const steps = 128, roll = 0.1 * drift(t)
-	for (let i = 0; i < M; i++) {
-		const radius = 100 + (1 - form) * 70 * Math.cos(tau * i / M)
-		let l, m, r, shade
-		for (let j = 0; j <= steps; j++) {
-			const u = tau * j / steps, v = tau * i / M + 2 * u + roll
-			const a = shell(u, v, radius), b = shell(u, v + 0.18, radius + 4), c = shell(u, v + 0.7, radius)
-			const depth = 0.3 + 0.7 * smooth(-220, 210, b.z)
-			const s = form * depth * (0.32 + 0.68 * (0.5 + 0.5 * Math.cos(2 * v - u)) ** 2)
-			if (j) {
-				face(l, a, b, m, rim, 0, 0, 0.23 * s, 0.23 * shade)
-				face(m, b, c, r, ink, 0.46 * shade, 0.46 * s, 0.06 * s, 0.06 * shade)
-				line(m, b, 1.4, rim, shade, s)
-			}
-			l = a; m = b; r = c; shade = s
-		}
-	}
-	// The spokes meet on the user's one seal.
-	const bind = smooth(1.38, 1.92, t)
-	if (bind) {
-		const center = node(U[0]), ring = u => V(32 * Math.cos(u), 0, 32 * Math.sin(u)).applyQuaternion(tilt).add(center)
-		for (let i = 0; i < Q; i++) line(ring(tau * i / Q), ring(tau * (i + 1) / Q), 1.5, rim, 0.72 * bind)
-	}
-}
 world.page('#s-09', {
-	...NIGHT, relief, glow: 0,
-	style: { uPtSize: [17, 15, 12, 9, 5, 12], uLnWidth: [0.8, 1.2, 1, 2.1], uLnAlpha: [0.28, 0.6, 0, 0.94], uFog: new THREE.Vector2(1930, 2420), uFogMax: 0.62 },
+	...NIGHT,
+	style: { uPtSize: [15, 15, 12, 9, 4, 12], uLnWidth: [0.7, 0.9, 1, 1.4], uLnAlpha: [0.36, 0.5, 0, 0.75], uFog: new THREE.Vector2(1900, 2300), uFogMax: 0.8 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the tree follows only its own frames
 		if (slide.classList.contains('active')) ui(t)
