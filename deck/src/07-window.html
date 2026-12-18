@@ -158,55 +158,62 @@ const ui = (() => {
 	}
 })()
 
-// The gateway's curved faces carry fine rings of interference. One pencil of light per row; the active one turns white at the common focus.
-const pencils = conv.map(({ P, L, I, land }, i) => {
-	const path = [P, L, FOC, I], times = path.map((_, j) => land - len(path.slice(j)) / VPEN)
-	return { path, times, color: i < 3 ? 0xffb76f : i < 5 ? 0x7ceadf : 0xb9a4ff }
+// The rays fill two cones with a common focus. Fade the second cone before the chat rows.
+const rim = ring.map((_, i) => {
+	const a = i * 2 * Math.PI / ring.length
+	return V(0, R * Math.cos(a), R * Math.sin(a))
 })
 const refract = (p, t) => {
-	const k = smooth(.68, 1.07, t)
+	const k = smooth(1, 1.45, t)
 	if (!k) return
-	const o = p.node(O), focus = p.node(FOC), white = 0xfff0cc, ice = 0x75cdff
-	const burst = Math.exp(-(((t - T.gate) / .31) ** 2)), lap = t < T.lap ? 0 : (t - T.lap) % LAP
-	p.glow(o, 748, 568, 0x213f6f, .72 * k)
-	const surface = (r, a, side) => p.at(V(side * SAG * (1 - r * r), R * r * Math.cos(a), R * r * Math.sin(a)))
-	for (let i = 0; i < ring.length; i++) {
-		const a = i * Math.PI / 36, b = a + Math.PI / 36, u = p.node(ring[i]), v = p.node(ring[(i + 1) % ring.length])
-		const warm = q => smooth(-.86, .86, Math.sin(q * 2 + .65)), tint = warm(a) > .5 ? white : ice, lustre = Math.sin(a * 2 + 1.1) ** 8
-		p.face(o, u, v, 0x346cc6, .05 * k, .82 * k, .82 * k)
-		p.face(o, u, v, 0xdc9281, 0, warm(a) * k * .68, warm(b) * k * .68)
-		p.stroke(u, v, 4, tint, (.41 + .55 * lustre) * k)
-		p.glow(u, 38, 38, tint, lustre * .48 * k)
-		for (const side of [-1, 1]) for (let j = 1; j <= 23; j++) {
-			const r = 1 - (j / 25) ** 1.8, shine = k * r * (.13 + .58 * lustre + burst * .24)
-			p.stroke(surface(r, a, side), surface(r, b, side), 1.2, side > 0 ? tint : 0xc3bbff, shine)
+	const { ln, pt, hot } = p.ink, eye = p.eye.position.clone().normalize()
+	const turn = smooth(T.land, T.gate + .6, t), reach = smooth(T.ray, T.ray + 1.7, t)
+	const pane = (a, b, color) => {
+		for (let i = 0; i < rim.length; i++) {
+			const j = (i + 1) % rim.length
+			p.quad(a[i].at, a[j].at, b[j].at, b[i].at, color, a[i].alpha, a[j].alpha, b[j].alpha, b[i].alpha)
 		}
 	}
-	for (const [i, { path, times, color }] of pencils.entries()) {
-		if (t < times[0]) continue
-		const track = conv[i], points = path.map(p.node)
-		const lit = track === c ? smooth(3.75, land, t) * (1 - smooth(out, out + .32, t)) : FAN.includes(track) ? smooth(0, .14, lap) * (1 - smooth(.8, 1.2, lap)) : 0
-		const band = [4, 17, 0, 7], strength = [.15, .55, .88, .2]
-		for (let j = 0; j < 3; j++) {
-			const q = seg(t, times[j], times[j + 1])
-			if (!q) break
-			const a = points[j], b = a.clone().lerp(points[j + 1], q), width = band[j] * (1 - q) + band[j + 1] * q
-			const top = a.clone().add(V(0, -band[j])), bottom = a.clone().add(V(0, band[j]))
-			const left = b.clone().add(V(0, -width)), right = b.clone().add(V(0, width))
-			const x = strength[j] + lit * .48, y = strength[j + 1] + lit * .48
-			p.quad(a, top, left, b, color, x, 0, 0, y); p.quad(a, bottom, right, b, color, x, 0, 0, y)
-			p.stroke(top, left, 1, color, x * .44, y * .44)
-			p.stroke(a, b, 2.8, color, x * .7, y * .7)
-			if (lit) p.stroke(a, b, 3.2, white, lit * .84)
+	let last
+	for (let j = 0; j <= 16 && reach; j++) {
+		const x = j <= 8 ? f * j / 8 : f + (s2 - f) * (j - 8) / 8
+		const v = smooth(x / s2, x / s2 + .2, 1.2 * reach) * (1 - smooth(f + 85, s2 - 60, x))
+		const row = rim.map(d => {
+			const normal = d.clone().setX(R * R / f).normalize()
+			if (x > f) normal.negate()
+			const density = glassDensity(eye.dot(normal), normal.y)
+			return { at: p.at(d.clone().multiplyScalar(1 - x / f).setX(x)), alpha: v * (.03 + .2 * density ** 2) }
+		})
+		if (last) {
+			pane(last, row, ln)
+			for (let i = 0; i < row.length; i += 2) p.stroke(last[i].at, row[i].at, 1, pt, last[i].alpha * .54, row[i].alpha * .54)
 		}
-		p.glow(points[1], 70, 32, color, smooth(times[0], times[1], t) * (.55 + lit * .4))
-		p.glow(points[3], 65, 36, color, smooth(times[3], times[3] + .24, t) * (.29 + .32 * lit))
+		last = row
 	}
-	p.flare(focus, 122, white, smooth(1.95, 2.7, t) * (.62 + .64 * burst))
-	p.pulses(F, (a, e) => p.flare(a, e.cls === 3 ? 160 : 62, e.cls === 3 ? white : ice, e.cls === 3 ? 1.4 : .75))
+	// The near and far faces darken towards their shared edge. A thin bevel catches the top light.
+	for (const side of [-1, 1]) {
+		let outer
+		for (let j = 0; j <= 16; j++) {
+			const r = 1 - (j / 16) ** 1.45
+			const inner = rim.map(d => {
+				const normal = d.clone().multiplyScalar(2 * SAG * r / (R * R)).setX(side).normalize()
+				const top = (d.y + d.z * (.45 + turn)) / R
+				const alpha = .37 * glassDensity(normal.dot(eye), normal.y) + r ** 4 * (.12 + .2 * smooth(-1, 1, top))
+				return { at: p.at(d.clone().multiplyScalar(r).setX(side * SAG * (1 - r * r))), alpha: k * alpha }
+			})
+			if (outer) pane(outer, inner, side > 0 ? ln : pt)
+			if (side > 0 && j <= 4) for (let i = 0; i < inner.length; i++) {
+				const a = inner[i], b = inner[(i + 1) % inner.length]
+				if (j === 0 || j === 3) p.stroke(a.at, b.at, j ? 1 : 2.4, hot, a.alpha, b.alpha)
+				if (j > 0 && j <= (i % 6 ? 2 : 4)) p.stroke(outer[i].at, a.at, 1.5, hot, a.alpha)
+			}
+			outer = inner
+		}
+	}
+	p.ring(p.node(FOC), 8, 2, hot, .82 * reach)
 }
 world.page(S, {
-	...NIGHT, silk: refract, ln: '#91b7ee', glow: .34,
+	...NIGHT, silk: refract, ln: '#91b7ee', glow: 0,
 	style: { uPtSize: [24, 15, 12, 9, 6, 12], uLnWidth: [1.1, 1.3, 1, 2.2], uLnAlpha: [0.85, 0.8, 0.7, 1], uLnDot: [3, 3, 3, 4.5], uDof: 4 },
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the rows follow only its own frames

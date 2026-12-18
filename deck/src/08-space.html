@@ -245,7 +245,7 @@ const who = slide.querySelector('[data-mark="user"]'), side = u => ({ dx: -30 + 
 // Three coloured skeins twist on the straight record. A push travels out from the same rung in all three bundles at once.
 const dyes = { desk: 0x006f78, web: 0x363582, phone: 0xb6521e }
 const braid = (p, t) => {
-	const f = turn(t), ready = smooth(.4, .92, t), light = 0xffc167, paper = 0xfffeed
+	const f = turn(t), ready = smooth(.4, .92, t), paper = 0xfffeed
 	if (!ready) return
 	const spans = (XL - X0) / STEP, pen = Math.min(spans, (t - .2) * PEN / STEP)
 	for (const [app, th] of Object.entries(APP)) {
@@ -268,7 +268,6 @@ const braid = (p, t) => {
 			for (const [i, a] of strands.entries()) p.stroke(a, right.strands[i], i % 4 ? 1.25 : 2.2, i === 6 ? paper : color, .82 * k)
 			left = right
 		}
-		if (pen < spans) p.glow(left.o, 62, 62, color, left.k * .5)
 		if (t >= shut) {
 			const strength = smooth(shut, shut + .24, t) * (1 - .75 * Math.sin(walk(t) * Math.PI))
 			for (let j = spans; j + 1 < ids.length; j++) p.stroke(p.node(ids[j]), p.node(ids[j + 1]), 6, color, strength * .7, strength * .3)
@@ -282,11 +281,9 @@ const braid = (p, t) => {
 			p.stroke(b, a, 5, color, .12 * live, .48 * live)
 			p.glow(a, 27, 27, paper, 1.3 * live); p.ring(a, 11, 2.4, color, live)
 			p.ring(a, 13 + 19 * smooth(0, .8, age), 2, color, pulse)
-			p.glow(p.node(strand[app].ids.at(-1)), 104, 96, color, .76 * pulse)
 		}
-		p.glow(p.node(row.c), 31, 31, light, live)
 	}
-	p.pulses(F, a => { p.glow(a, 47, 47, light, .94); p.ring(a, 12, 2, 0x87401d, .85) })
+	p.pulses(F, a => p.ring(a, 12, 2, 0x87401d, .85))
 }
 world.page(S, {
 	...PAPER, silk: braid,

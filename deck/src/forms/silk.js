@@ -1,4 +1,4 @@
-/** Silk: one translucent triangle stream behind the graph for facets, filaments and light.
+/** Silk: one translucent triangle stream behind the graph for facets and filaments.
  * A page's silk(p, t) paints in stage pixels and sRGB hex; p.at projects a world point, p.node follows a particle.
  */
 function makeSilk(scene, u) {
@@ -55,10 +55,6 @@ function makeSilk(scene, u) {
 		put(x - w, y - h, color, a, -1, -1); put(x + w, y - h, color, a, 1, -1); put(x + w, y + h, color, a, 1, 1)
 		put(x + w, y + h, color, a, 1, 1); put(x - w, y + h, color, a, -1, 1); put(x - w, y - h, color, a, -1, -1)
 	}
-	function flare(o, r, color, a) {
-		glow(o, r, r, color, a * .34); glow(o, r * .34, r * .34, color, a * .64)
-		glow(o, r * 1.8, 3, color, a * .74); glow(o, 4, r * .42, color, a * .56)
-	}
 	function ring(o, r, width, color, alpha) {
 		if (alpha < .002) return
 		const steps = Math.max(24, Math.ceil(r * .5))
@@ -89,7 +85,9 @@ function makeSilk(scene, u) {
 				each(a.clone().lerp(b, k), e, a, b)
 			}
 		}
-		draw({ at, node, face, quad, stroke, glow, flare, ring, pulses, eye }, pose.time)
+		const dye = key => u[side < 0 ? key + '0' : key].value.getHex()
+		const ink = { ln: dye('uLn'), pt: dye('uPt'), hot: dye('uHot'), ground: dye('uGround'), ok: dye('uOk') }
+		draw({ at, node, face, quad, stroke, glow, ring, pulses, eye, ink }, pose.time)
 	}
 	// The camera can take the focus offstage. Keep the flecks it pulls from the old drawing in sight.
 	function handoff(t) {

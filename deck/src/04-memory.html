@@ -24,11 +24,13 @@
 </section>
 
 <style>
+/* The pen passes behind this label at the end of each turn. */
+#s-04 .lab[data-mark="agent"] .ch { paint-order: stroke fill; -webkit-text-stroke: 4px var(--paper); }
 /* English: labels centred on or ending left of their nodes as the Chinese ones do, clear of the coil and the quote */
 :lang(en) #s-04 .lab[data-mark="agent"] { margin-left: -44px; }
 :lang(en) #s-04 .lab[data-mark="next"] { margin-left: -43px; }
-:lang(en) #s-04 .lab[data-mark="hit"] { margin-left: -108px; }
-:lang(en) #s-04 .lab[data-mark="old"] { margin-left: -77px; }
+:lang(en) #s-04 .lab[data-mark="hit"] { margin-left: -88px; margin-top: 8px; }
+:lang(en) #s-04 .lab[data-mark="old"] { margin-left: -70px; margin-top: -25px; }
 </style>
 
 <script>
@@ -165,7 +167,7 @@ slide.querySelector('[data-mark="hit"]').style.setProperty('--at', `${T.hit}s`) 
 // A recording ribbon winds behind the pen. When a session closes its copper cools to blue, except where a recalled note opens the source again.
 const ribbon = (p, t) => {
 	if (t <= .8) return
-	const wet = 0xbd5729, cold = 0x116684, gilt = 0xffc763, tip = pen(t)
+	const wet = 0xbd5729, cold = 0x116684, tip = pen(t)
 	const focus = smooth(T.hit, T.hit + .4, t) * (1 - smooth(T.back + .4, T.back + 2.2, t))
 	const grown = q => smooth(0, .18, seg(t, .8, 2.6) - .6 * A.F.delay[A.coil[q]])
 	const frame = u => {
@@ -205,10 +207,10 @@ const ribbon = (p, t) => {
 	}
 	if (focus) {
 		const a = p.node(A.mark.hit), b = p.node(A.mark.old)
-		p.stroke(a, b, 7, wet, focus * .6); p.glow(b, 127, 125, gilt, focus * .75)
+		p.stroke(a, b, 4, wet, focus * .6)
 		p.ring(b, 25 + 55 * smooth(T.hit, T.back + 1, t), 2, wet, focus * .9)
 	}
-	p.pulses(A.F, a => { p.glow(a, 42, 42, gilt, .94); p.ring(a, 12, 2, wet, .76) })
+	p.pulses(A.F, a => p.ring(a, 12, 2, wet, .76))
 }
 let lastBend
 world.page(S, {

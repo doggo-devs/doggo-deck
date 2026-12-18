@@ -73,7 +73,7 @@ const armillary = (p, t) => {
 		const here = p.node(id), offset = here.clone().sub(p.at(centre)), main = id === hub
 		const scale = main ? 1 : .35, view = p.eye.position.clone().sub(centre).normalize()
 		const r = radius * scale, tint = main ? teal : ink
-		p.glow(here, r * 1.65, r * 1.65, tint, .47 * k)
+		p.glow(here, r * 1.25, r * 1.25, tint, .32 * k)
 		p.glow(here, r * .93, r * .93, ivory, k)
 		// Back halves first. One revolution of the pen inscribes each hoop, from the end of one of its axes.
 		for (const back of [true, false]) for (let j = 0; j < 3; j++) {
@@ -109,10 +109,9 @@ const armillary = (p, t) => {
 	p.glow(a, 42, 42, ivory, 1.65 * live); p.ring(a, 35, 3, brass, live)
 	p.glow(b, 26, 26, ivory, 1.5 * live); p.ring(b, 14, 2, brass, live)
 	p.ring(adminAt, 16, 2, brass, smooth(-.6, -.2, age))
-	p.glow(adminAt, 85, 85, 0xff9958, smooth(0, .1, age) * (1 - smooth(.1, .9, age)))
 	p.pulses(F, (a, e, from) => {
-		p.stroke(from, a, 11, 0xffc84a, .04, .91)
-		p.glow(a, 54, 54, 0xffad39, .87); p.ring(a, 14, 2.4, ink, .95)
+		p.stroke(from, a, 6, brass, .04, .75)
+		p.ring(a, 14, 2.4, ink, .95)
 	})
 }
 world.page(S, {

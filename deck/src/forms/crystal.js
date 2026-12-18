@@ -1,6 +1,8 @@
 /** Crystal: triangular glass facets on a convex wireframe centred at the origin.
  * Supply projected points in vertex order, a unit vector towards the eye and the current weight of each face.
  */
+const glassDensity = (facing, lit) => .08 + .065 * (1 - lit) + 1.15 * (1 - Math.abs(facing)) ** 2
+
 function makeCrystal(vertices, edges) {
 	const faces = [], ridges = edges.map(([a, b]) => ({ a, b, sides: [] }))
 	const edge = (i, j) => ridges.find(({ a, b }) => a === i && b === j || a === j && b === i)
@@ -28,8 +30,7 @@ function makeCrystal(vertices, edges) {
 		for (const { i, j, k, n, facing, lit, weight: w } of faces.sort((a, b) => a.facing - b.facing)) {
 			if (!w) continue
 			const a = points[i], b = points[j], c = points[k], [base, edge] = tint(n, i, j, k)
-			const density = .08 + .065 * (1 - lit) + 1.15 * (1 - Math.abs(facing)) ** 2
-			const shade = w * density * (1 + 2 * smooth(-.12, .12, facing)) / 3
+			const shade = w * glassDensity(facing, lit) * (1 + 2 * smooth(-.12, .12, facing)) / 3
 			p.face(a, b, c, base, .8 * shade, .26 * shade, .45 * shade)
 			p.face(a, b, c, edge, .02 * shade, .56 * shade, .09 * shade)
 			const grain = w * smooth(0, .18, facing) * (.15 + .7 * (1 - facing))

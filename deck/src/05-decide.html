@@ -123,60 +123,49 @@ for (const el of document.querySelectorAll(`${S} .lab`)) { const m = String(mark
 // the help docs' count on the page clock: 6/8 until the new version, 8/8 after
 const six = document.querySelector(`${S} [data-mark="n2"] .ch`)
 
-// The task fans out like a projector. Three lattices converge on one card, then the whole beam narrows onto the first answer.
-const prism = (p, t) => {
-	const ice = 0x9cebff, flame = 0xffc674, green = 0x46df97, blue = 0x4478dd
-	const pin = p.node(agent), foot = p.node(next), seats = people.map(p.node)
-	const rise = smooth(1.42, 2, t), open = smooth(T.card, T.card + TRIP, t), fold = smooth(T.answer, T.go, t)
-	const reveal = smooth(T.card + TRIP, SETTLE, t) * (1 - fold)
-	const update = Math.exp(-(((t - T.update) / .31) ** 2)), send = smooth(T.go, T.go + TRIP, t)
-	if (rise === 0) return
-	p.glow(V(934, 815), 960, 670, 0x233d68, rise * .75)
-	for (let i = 0; i < 3; i++) {
-		const a = seats[i], b = seats[(i + 1) % 3], tint = i === 1 ? ice : 0x96aaff
-		const k = open * (1 - .86 * fold)
-		p.face(pin, a, b, blue, k * .56, k * .04, k * .19)
-		p.face(foot, b, a, ice, reveal * .36, 0, reveal * .06)
-		for (let j = 1; j < 19; j++) {
-			const u = (j / 20) ** .68, v = u + .07 * (1 - u), q = v * v * k
-			p.stroke(pin.clone().lerp(a, v), pin.clone().lerp(b, u), 1.3, tint, q * .61, 0)
+// Two fans of bowed leaves meet at the three members. The first reply draws both fans into one path.
+const foldout = (p, t) => {
+	const open = smooth(T.card, T.card + TRIP, t), fold = smooth(T.answer, T.go, t)
+	if (!open) return
+	const { ln, pt, hot, ground, ok } = p.ink, pin = p.node(agent), foot = p.node(next), seats = people.map(p.node)
+	const spread = open * (1 - fold), reveal = smooth(T.card + TRIP, SETTLE, t) * (1 - fold)
+	const turn = smooth(T.update - TRIP, T.update, t), bend = .24 + .12 * Math.sin(Math.PI * turn)
+	function leaf(tip, a, b, tint, alpha) {
+		if (!alpha) return
+		let left = a, shade = .04 * alpha
+		for (let i = 1; i <= 36; i++) {
+			const u = i / 36, arc = 4 * u * (1 - u), right = a.clone().lerp(b, u).lerp(tip, bend * arc)
+			const v = alpha * (.14 * arc + .26 * glassDensity(1 - u * u, 1 - 2 * u))
+			p.face(tip, left, right, tint, .025 * alpha, shade, v)
+			p.stroke(left, right, 1.5, pt, alpha * (.18 + .52 * arc))
+			if (i % 2 === 0) p.stroke(tip, right, 1, tint, 0, .28 * alpha * u)
+			left = right; shade = v
 		}
-		// A change of file runs up every shaft, at the same speed as the message.
-		const v = seg(t, T.update - TRIP, T.update)
-		for (let j = 0; j <= 48; j++) {
-			const u = j / 48, target = a.clone().lerp(b, u), q = Math.abs(.5 - u) * 2
-			p.stroke(pin, target, 1, tint, k * .05, k * (.06 + .53 * q ** 6))
-			p.stroke(foot, target, 1, i ? tint : flame, reveal * .4, 0)
-			if (v > 0 && v < 1) p.glow(pin.clone().lerp(target, v), 3, 3, flame, Math.sin(v * Math.PI))
-		}
-		p.glow(a, 118, 118, 0xff8953, rise * .38)
-		p.ring(a, 26, 1.6, flame, k + (i === K ? .8 * fold : 0))
 	}
-	p.flare(pin, 132, ice, rise); p.glow(pin, 41, 41, 0x0c1323, rise)
-	// The report is lit from its foot. Its top follows the closing pen; the answered cell stays behind.
+	const tips = seats.map(a => a.clone().lerp(seats[K], fold))
+	const update = seg(t, T.update - TRIP, T.update)
+	for (let i = 0; i < 3; i++) {
+		const a = tips[i], b = tips[(i + 1) % 3]
+		leaf(pin, pin.clone().lerp(a, open), pin.clone().lerp(b, open), ln, spread)
+		leaf(foot, b, a, pt, reveal * .7)
+		if (update > 0 && update < 1) p.stroke(pin.clone().lerp(a, update), pin.clone().lerp(b, update), 2, hot, .85 * Math.sin(Math.PI * update))
+	}
+	// The pen folds the card down to the answered cell.
 	const at = (u, y) => p.at(card.p(u, y)), edge = 1 - open + LOW * seg(t, T.answer, T.go)
 	const wash = (l, r, top, bottom, color, a, b) => {
 		if (top < bottom) p.quad(at(l, top), at(r, top), at(r, bottom), at(l, bottom), color, a, a, b, b)
 	}
-	p.glow(at(.5, .5), 635, 505, 0x20447a, .72 * open * (1 - fold))
-	wash(0, 1, edge, 1, 0x07112b, open * (1 - fold), open * (1 - fold))
-	wash(0, 1, edge, 1, blue, (.52 + .2 * update) * open * (1 - fold), .04 * open * (1 - fold))
-	wash(0, POST, LOW, 1, 0x285786, .64 * fold, .24 * fold)
+	wash(0, 1, edge, 1, ground, spread, spread)
+	wash(0, 1, edge, 1, ln, .15 * spread, .02 * spread)
+	wash(0, POST, LOW, 1, ln, .16 * fold, .04 * fold)
 	for (const [j, pick] of T.pick.entries()) {
-		const q = ROW[2 * j], k = smooth(pick, pick + .18, t)
-		if (k) wash(M, 1 - M, Math.max(q, edge), q + RH, green, .19 * k * (1 - fold), .06 * k * (1 - fold))
+		const q = ROW[2 * j], k = smooth(pick, pick + .18, t) * spread
+		if (k) wash(M, 1 - M, Math.max(q, edge), q + RH, ok, .13 * k, .04 * k)
 	}
-	if (edge < 1) p.stroke(at(0, edge), at(1, edge), 3.5, ice, open * (1 - fold))
-	if (fold) {
-		p.stroke(pin, seats[K], 9, flame, .1 * fold, .63 * fold)
-		p.stroke(seats[K], foot, 10, flame, .56 * send, .15 * send)
-		p.flare(seats[K], 150, flame, fold)
-	}
-	p.flare(foot, 125, ice, open * (.85 + .8 * update))
-	p.pulses(F, a => p.flare(a, 92, flame, 1.25))
+	p.ring(seats[K], 27, 1.5, hot, .86 * fold)
 }
 world.page(S, {
-	...NIGHT, silk: prism, ln: '#85b3ea', glow: .35,
+	...NIGHT, silk: foldout, ln: '#85b3ea', glow: 0,
 	style: { uPtSize: SIZE, uLnWidth: [1.1, 1.8, 1.9, 2.7], uLnAlpha: [0.42, 0.95, 1, 1], uLnDash: [0, 0, 12, 0], uFog: new THREE.Vector2(3500, 6000), uFogMax: 0.85 },
 	pose(t, prev) {
 		six.textContent = t >= T.update ? '8' : '6'
