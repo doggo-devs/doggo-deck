@@ -627,6 +627,8 @@ function createWorld(canvas) {
 		// Entering page i after `left` seconds on the current one: a live one-page step hands over the frame on screen when it left (frame()'s t), morph and lines included; anything else counts as coming from the page before i.
 		// Capture counts a step as played to at least the page's data-hold and settles it, so a shot does not depend on the shots taken before it in the same session
 		enter(i, left) {
+			// The live page may have restaged the same figure that settledAt cached.
+			if (cur) settled.delete(cur.i)
 			const step = cur && Math.abs(i - cur.i) === 1
 			const j = step ? cur.i : i - 1, P0 = pages.get(slides[j])
 			const prev = !step ? settledAt(j) : !P0 ? cur.prev : capturing ? settle(P0, Math.max(left, holdOf(j)), cur.prev) : still(P0, REDUCED ? left + holdOf(j) : left, cur.prev, cur.prev?.look ?? cur.P0 ?? P0)
