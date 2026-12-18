@@ -23,6 +23,9 @@
 #s-22 .rec p { height: 51px; display: flex; align-items: center; }
 #s-22 .rec p > span:first-child { width: 112px; color: var(--mute); }
 #s-22 .rec .me { color: var(--accent); }
+/* English: the longer field names take a wider column; the foot label ends where the Chinese one does, clear of its dot */
+:lang(en) #s-22 .rec p > span:first-child { width: 206px; }
+:lang(en) #s-22 .lab[data-mark="foot"] { translate: calc(166px - 100%) 0; }
 </style>
 
 <script>

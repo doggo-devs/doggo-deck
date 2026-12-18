@@ -1,13 +1,18 @@
 <section class="slide paper" id="s-06" data-chapter="集群协作" data-hold="9" data-still="6.6">
 	<div class="head right">
 		<div class="h" data-split>信任域内自主通信</div>
-		<div class="sub" data-split style="--steps: 1.9s 5.3s">所有智能体均可定制其信任域与信道<br>范围内的放行，其余需管理员或对端批准</div>
+		<div class="sub" data-split style="--steps: 1.9s 5.3s; max-width: 790px">所有智能体均可定制其信任域与信道<br>范围内的放行，其余需管理员或对端批准</div>
 	</div>
 	<div class="lab" data-split data-mark="own" data-dx="-92" data-dy="-80" style="--at: 1700ms">同用户下智能体</div>
 	<div class="lab" data-split data-mark="project" data-dx="44" data-dy="-30" style="--at: 1900ms">同项目内智能体</div>
 	<div class="lab" data-split data-mark="group" data-dx="-120" data-dy="30" style="--at: 2100ms">同一平台共享范围</div>
 	<div class="lab me" data-split data-mark="admin" data-dx="-45" data-dy="-52" style="--at: 5000ms">管理员</div>
 </section>
+
+<style>
+/* English: the two-line title and the longer sub start further left to stay on the stage */
+:lang(en) #s-06 .head.right { left: 1000px; }
+</style>
 
 <script>
 // one agent at the centre of three long axes, one axis per trust relation: the same member, the same project, the same group. Each axis ends at what its agents share, and every agent on it talks to the centre at once

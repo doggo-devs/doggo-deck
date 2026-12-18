@@ -68,6 +68,10 @@ Page annotations · 1 · Chrome desktop 769×601
 <style>
 #s-24 .lab small { margin: 0; }
 #s-24 .lab.me small { margin-left: 10px; }
+/* English: a name left of its node ends where the Chinese one does, so the longer words stay clear of the node */
+:lang(en) #s-24 .lab[data-dx="-84"] { translate: calc(60px - 100%) 0; }
+:lang(en) #s-24 .lab[data-dx="-142"] { translate: calc(118px - 100%) 0; }
+:lang(en) #s-24 .lab[data-dx="-96"] { translate: calc(144px - 100%) 0; }
 /* the product's screen, dark theme (src/app/styles/tokens.css at its defaults), drawn at 1177×702 and scaled into the frame */
 #s-24 .app {
 	--chrome: oklch(12.5% 0.01 275); --base: oklch(18% 0.01 275); --raised: oklch(22% 0.01 275); --sunken: oklch(15% 0.01 275);

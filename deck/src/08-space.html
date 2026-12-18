@@ -33,6 +33,8 @@
 /* a message's words stand centred over the core at its rung; the phone's name stands left of its screen's top corner */
 #s-08 .lab.msg { translate: -50% -100%; }
 #s-08 .lab.left { translate: -100% 0; }
+/* English: the first message steps left, clear of the wider second one */
+:lang(en) #s-08 .lab[data-mark="m0"] { margin-left: -30px; }
 #s-08 .scr { position: absolute; overflow: hidden; opacity: 0; border-radius: 12px; box-shadow: 0 0 0 1.5px oklch(20% 0.04 283 / 0.1), 0 12px 30px -18px oklch(20% 0.04 283 / 0.35); }
 #s-08 .scr .feed { position: absolute; left: 0; right: 0; top: 48px; bottom: 0; overflow: hidden; mask-image: linear-gradient(transparent, #000 18px); }
 /* a row: the script sets its place and height; its content keeps its full height from the row's top, so a new row scrolls in from below */

@@ -1,7 +1,7 @@
 <section class="slide night" id="s-28" data-chapter="接入和部署" data-hold="10.6" data-still="10.1">
 	<div class="head low">
 		<div class="h" data-split>多维度可拓展可定制</div>
-		<div class="sub" data-split style="--steps: 1.3s 2.45s 4s">消息入口、模型、Skill、MCP、设备能力、功能模块<br>均可自举拓展<sup>1</sup>，并在自举实例由智能体快速验证<br>校验通过后根据需求决定是否热开关与更新</div>
+		<div class="sub" data-split style="--steps: 1.3s 2.45s 4s; max-width: 880px">消息入口、模型、Skill、MCP、设备能力、功能模块<br>均可自举拓展<sup>1</sup>，并在自举实例由智能体快速验证<br>校验通过后根据需求决定是否热开关与更新</div>
 	</div>
 	<div class="note" data-split>自举能力受模型能力限制</div>
 	<div class="lab t4" data-split data-slot="1:9" data-dx="34" data-dy="-22" style="--at: 1100ms">消息平台</div>
@@ -26,6 +26,8 @@
 
 <style>
 #s-28 .lab.fresh small { color: inherit; margin-left: 0; }
+/* English: the user label ends where the Chinese one does, clear of its node */
+:lang(en) #s-28 .lab.me { translate: calc(60px - 100%) 0; }
 </style>
 
 <script>

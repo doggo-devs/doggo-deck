@@ -28,6 +28,9 @@
 <style>
 #s-16 .lab[data-stone] { width: 200px; margin-left: -100px; text-align: center; }
 #s-16 .lab[data-stone] small { margin: 0; }
+/* English: labels left of their nodes end where the Chinese ones end, inside the arch and clear of the binary line */
+:lang(en) #s-16 .lab[data-mark="free"] { margin-left: -80px; }
+:lang(en) #s-16 .lab[data-mark="bin"] { margin-left: -36px; }
 /* the check that the bytes match the sha256 the gateway gave */
 #s-16 .tick { opacity: 0; text-shadow: none; }
 #s-16 .tick svg { display: block; width: 38px; height: 38px; fill: none; stroke: var(--ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

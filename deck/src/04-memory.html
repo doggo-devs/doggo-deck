@@ -23,6 +23,14 @@
 	<div class="lab" data-split data-mark="old" data-dx="-326" data-dy="-16" style="--at: 7200ms">调出以前的记录</div>
 </section>
 
+<style>
+/* English: labels centred on or ending left of their nodes as the Chinese ones do, clear of the coil and the quote */
+:lang(en) #s-04 .lab[data-mark="agent"] { margin-left: -44px; }
+:lang(en) #s-04 .lab[data-mark="next"] { margin-left: -43px; }
+:lang(en) #s-04 .lab[data-mark="hit"] { margin-left: -108px; }
+:lang(en) #s-04 .lab[data-mark="old"] { margin-left: -77px; }
+</style>
+
 <script>
 // a coil round a straight line: each turn is one session, the line is what the agent keeps. The agent walks the line under the pen that draws the session; a small ring, the background agent on a copy of the session, follows the pen a few bends behind on a thin line inside the open turn and drops the notes onto the line; where a turn ends the next one starts with no pause. A member then asks, and the agent reaches back along the line for an old note
 const R = 150, PITCH = 360, DONE = 5, END = DONE + 1, PER = 45, K = 3 // PER bends and K notes a turn

@@ -18,6 +18,11 @@
 
 <style>
 #s-14 .lab.me small { display: block; margin: 0; }
+/* English: labels left of their nodes end where the Chinese ones end, clear of the agent and the dialog; the check label clears the phone, the phone label the stage edge */
+:lang(en) #s-14 .lab[data-mark="agent"] { margin-left: -36px; }
+:lang(en) #s-14 .lab[data-mark="stop"] { margin-left: -130px; }
+:lang(en) #s-14 .lab[data-mark="pass"] { margin-left: -16px; }
+:lang(en) #s-14 .lab[data-mark="phone"] { margin-left: -70px; }
 </style>
 
 <script>

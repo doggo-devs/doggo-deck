@@ -30,6 +30,8 @@
 <style>
 /* the fix's worker has reported: its name goes quiet with it */
 #s-25.active .lab.done { color: var(--mute); transition: color 0.3s 4.4s; }
+/* English: the longer name under the test node moves down between the two lines of its branch */
+:lang(en) #s-25 .lab[data-mark="test"][data-dy="34"] { translate: -40px 24px; }
 </style>
 
 <script>

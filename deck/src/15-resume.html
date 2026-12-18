@@ -13,6 +13,13 @@
 	<div class="lab" data-split data-mark="chat" data-dx="26" data-dy="-20" style="--at: 900ms">对话 <small class="ok" style="--at: 5500ms">恢复进度</small></div>
 </section>
 
+<style>
+/* English: labels left of their nodes end where the Chinese ones end; the conversation's state goes under its name */
+:lang(en) #s-15 .lab[data-mark="shell"] { margin-left: -100px; }
+:lang(en) #s-15 .lab[data-mark="held"] { margin-left: -150px; }
+:lang(en) #s-15 .lab[data-mark="chat"] small { display: block; margin: 0; }
+</style>
+
 <script>
 // four traces as on a monitor, one behind the other, time running to the right: the gateway at the back, three tasks on devices before it. A pen draws all four at one pace, so what is drawn at one place happens at one moment. The gateway's trace goes flat while it restarts; the tasks beat on; one device tries the connection at longer and longer gaps; a build ends and keeps its result until the connection is back, then the result goes up and on to the conversation
 const F = figure(), RAD = Math.PI / 180

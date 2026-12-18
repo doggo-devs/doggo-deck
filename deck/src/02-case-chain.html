@@ -40,6 +40,11 @@
 #s-02 .quote .st { display: flex; align-items: center; gap: 8px; margin-left: 0; }
 #s-02 .quote .st:empty { display: none; }
 #s-02 .quote svg.spin { width: 20px; height: 20px; stroke: var(--acc); stroke-width: 1.6; }
+/* English: the longer labels left of their nodes end where the Chinese ones do; the footnote clears the footer */
+:lang(en) #s-02 .note { margin-left: -100px; }
+:lang(en) #s-02 .lab[data-mark="cust"] { margin-left: -86px; }
+:lang(en) #s-02 .lab[data-mark="sup"][data-dx="-80"] { margin-left: -93px; }
+:lang(en) #s-02 .lab[data-mark="sup"][data-dx="-184"] { margin-left: -87px; }
 </style>
 
 <script>

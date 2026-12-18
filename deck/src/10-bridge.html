@@ -16,6 +16,12 @@
 	<div class="lab" data-split data-mark="o2" style="translate: -50% -50%; --at: 4200ms; color: var(--mute)">拒绝</div>
 </section>
 
+<style>
+/* English: the response label ends left of the card; the options at 26px so Wire permanently fits its box */
+:lang(en) #s-10 .lab[data-mark="answer"] { margin-left: -71px; }
+:lang(en) #s-10 .lab[data-mark^="o"] { font-size: 26px; }
+</style>
+
 <script>
 // two round tables, each inside its own wall; one line joins one agent of each through a gate in either wall and a card on the way, where the far owner lets it through. A question crosses, the far team works on it round its own table, the conclusion comes back; then the two teams take turns to ask
 const F = figure()

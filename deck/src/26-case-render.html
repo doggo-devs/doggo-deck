@@ -41,6 +41,8 @@ S08  中景  未变
 @keyframes s26-open { to { grid-template-rows: 1fr; margin-top: 0; } }
 @keyframes s26-shut { from { grid-template-rows: 1fr; margin-top: 0; } to { grid-template-rows: 0fr; margin-top: -28px; } }
 #s-26 .quote .row { width: 100%; }
+/* English: the worker names fit between the stems at a smaller size */
+:lang(en) #s-26 .lab.done { font-size: 26px; translate: -4px 0; }
 /* the command is cut where the quote ends and faded there; the running clock stays at its right */
 #s-26 .quote .cut { flex: 1; min-width: 0; overflow: hidden; mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
 #s-26 .quote .st { display: flex; align-items: center; gap: 8px; margin-left: 0; color: var(--acc); }

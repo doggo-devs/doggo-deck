@@ -26,6 +26,8 @@
 #s-29 .row path { stroke: var(--ok); stroke-dasharray: 1; stroke-dashoffset: 1; }
 #s-29 .row.open { color: var(--mute); }
 #s-29 .row.open path { stroke: currentColor; stroke-dasharray: none; stroke-dashoffset: 0; }
+/* English: the gateway label ends where the Chinese one does, clear of the edge up to the agent */
+:lang(en) #s-29 .lab[data-mark="gate"] { translate: calc(60px - 100%) 0; }
 </style>
 
 <script>
