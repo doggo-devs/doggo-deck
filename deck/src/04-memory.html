@@ -175,11 +175,7 @@ world.page(S, {
 			lastBend = bend
 		}
 		const c = cam(t)
-		if (t < at(Q0)) {
-			const s = arrive(t, prev, A.F, c, 2.6, 0.8, 1.2)
-			if (s.move && prev.reverse) s.gB = seg(t, 0.8, 2.6)
-			return s
-		}
+		if (t < at(Q0)) return arrive(t, prev, A.F, c, 2.6, 0.8, 1.2)
 		// the agent keeps under the pen
 		return { A: A.F, B: B.F, m: linear(seg(t, at(Q0), T.stop)), cam: c }
 	},

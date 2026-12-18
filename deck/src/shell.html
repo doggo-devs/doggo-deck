@@ -50,7 +50,9 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 /* text entry: data-split wraps each character (Latin: each word; punctuation stays with its neighbour) in .ch with --i */
 .ch { display: inline-block; opacity: 0; transform: translateY(0.3em); }
 .slide.active .ch, .slide.leaving .ch { opacity: 1; transform: none; }
-.slide.active .ch { transition: opacity 0.8s var(--ease-out-expo), transform 0.8s var(--ease-out-expo); transition-delay: calc(var(--i) * var(--step, 28ms) + var(--at, 300ms)); }
+.slide.active .ch { transition: opacity 0.8s var(--ease-out-expo), transform 0.8s var(--ease-out-expo); transition-delay: calc(var(--i) * var(--step, 28ms) + var(--at, 300ms) + var(--turn, 0s)); }
+/* The outgoing lines clear at 0.44s. Keep the whole heading on one clock. */
+.slide.orbit .head { --turn: 150ms; }
 .sub { --at: 560ms; }
 .lab, .foot, .note { --at: 820ms; }
 
@@ -73,7 +75,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 .sub[style*='--mark'] b .ch { background: none; }
 .sub[style*='--mark'] b { padding-bottom: 1px; background: linear-gradient(var(--rule), var(--rule)) no-repeat 0 100% / 0 2px; }
 .slide.active .sub[style*='--mark'] b, .slide.leaving .sub[style*='--mark'] b { background-size: 100% 2px; }
-.slide.active .sub[style*='--mark'] b { transition: background-size 0.25s linear var(--mark); }
+.slide.active .sub[style*='--mark'] b { transition: background-size 0.25s linear calc(var(--mark) + var(--turn, 0s)); }
 /* a sub with --steps (style="--steps: 3.6s 7.1s", one second of the page per <br> line, top line first, each no earlier than the one above) lights each line at its second: the line turns to the page's ink
    and a short rule grows at its head; a lit line stays lit to avoid a jump */
 .sub .ln { display: block; position: relative; }
@@ -81,8 +83,8 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
 .slide.paper .sub { --lit: var(--ink); }
 .slide.night .sub { --lit: var(--paper); }
 .sub .ln::before { content: ''; position: absolute; left: -24px; top: 0.36em; width: 3px; height: 0.9em; background: var(--lit); transform: scaleY(0); }
-.slide:is(.active, .leaving) .sub .ln[style*='--on'] { animation: ln-lit 0.3s var(--ease-out-quart) var(--on) forwards; }
-.slide:is(.active, .leaving) .sub .ln[style*='--on']::before { animation: ln-rule 0.3s var(--ease-out-quart) var(--on) forwards; }
+.slide:is(.active, .leaving) .sub .ln[style*='--on'] { animation: ln-lit 0.3s var(--ease-out-quart) calc(var(--on) + var(--turn, 0s)) forwards; }
+.slide:is(.active, .leaving) .sub .ln[style*='--on']::before { animation: ln-rule 0.3s var(--ease-out-quart) calc(var(--on) + var(--turn, 0s)) forwards; }
 @keyframes ln-lit { to { color: var(--lit); } }
 @keyframes ln-rule { to { transform: none; } }
 .foot { left: 132px; right: 132px; bottom: 56px; display: flex; justify-content: space-between; font-size: 24px; color: var(--mute); letter-spacing: 0.04em; }

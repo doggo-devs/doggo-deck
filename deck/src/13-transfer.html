@@ -125,6 +125,11 @@ world.page(S, {
 	style: { uPtSize: [26, 15, 13, 9, 5, 12].map(x => x * LENS), uLnWidth: [1.0, 2.2, 1.2, 1.1].map(x => x * LENS), uLnAlpha: [0.55, 0.95, 0.8, 1], uLnDash: [0, 0, 7, 0], uLnDot: [3, 3, 3, 3.6], uFog: new THREE.Vector2(2600, 4300), uFogMax: 0.3 },
 	pose(t, prev) {
 		const c = cam(t)
+		// Bring the near lane in from the right, past the end of the heading.
+		if (prev?.sameChapter) {
+			c.orbit = 0.65
+			c.shift = [SHIFT[0] + 120 * (1 - smooth(0.7, 1.8, t)), SHIFT[1]]
+		}
 		if (t < DEV[1].swap) return arrive(t, prev, K[0].F, c, 1.6)
 		// 乙's new file slides over first, then 甲's
 		const [a, b, from] = t < DEV[0].swap ? [K[0], K[1], DEV[1]] : [K[1], K[2], DEV[0]]

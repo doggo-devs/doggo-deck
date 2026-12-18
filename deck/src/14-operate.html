@@ -45,7 +45,6 @@ const bar = ({ cx, cy, w, h }, z, down, from) => run(pt(V(cx - w / 2, cy + h / 2
 const DESK = { cx: 0, cy: 0, w: 840, h: 470 }
 const [me] = F.add(1, { kind: 0 }), [pc] = F.add(1, { kind: 3, size: 2.4 })
 F.at(pc, -500, 115, 0); F.at(me, -565, 25, 0); F.stem(me, pc); F.link(pc, me, 1); F.focus = pc
-F.when(me, { on: 0.45 })
 const desk = run(pc, V(-420, 115, 0), 0)
 for (const [x, y] of [[-420, 235], [420, 235], [420, -235], [-420, -235], [-420, 115]]) desk.push(...run(desk.at(-1), V(x, y, 0), 0))
 bar(DESK, 0, 430, desk.at(-5))

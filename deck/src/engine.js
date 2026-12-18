@@ -21,15 +21,14 @@ const seg = (t, a, b) => clamp01((t - a) / (b - a))
 // the clock of the camera's slow turn: the page clock for 8 s, then it dies out below 12, so a long stay never carries the figure into the text
 const drift = t => (t < 8 ? t : 8 + 4 * (1 - Math.exp(-(t - 8) / 4)))
 const linear = p => -Math.log2(1 - clamp01(p) * 0.9990234375) / 10 // undoes the eS the shader applies to m: a morph that runs at constant speed
-const mixCam = (a, b, k) => ({ pos: a.pos.clone().lerp(b.pos, k), look: a.look.clone().lerp(b.look, k), fov: (a.fov ?? 30) + ((b.fov ?? 30) - (a.fov ?? 30)) * k, shift: [0, 1].map(c => (a.shift?.[c] ?? 0) + ((b.shift?.[c] ?? 0) - (a.shift?.[c] ?? 0)) * k) })
+const mixCam = (a, b, k, pan = k) => ({ pos: a.pos.clone().lerp(b.pos, k), look: a.look.clone().lerp(b.look, k), fov: lerp(a.fov ?? 30, b.fov ?? 30, k), shift: [0, 1].map(c => lerp(a.shift?.[c] ?? 0, b.shift?.[c] ?? 0, pan)) })
 
 // Orbit the moving target along the shorter azimuth arc, even when the cameras face each other.
 function orbitCam(a, b, t) {
-	const k = THREE.MathUtils.smootherstep(t, 0, 1.25)
+	const k = THREE.MathUtils.smootherstep(t, 0, b.orbit ?? 0.95)
 	if (k === 1) return b
-	const c = mixCam(a, b, k)
-	// When the title switches between top and bottom, move clear before the turn ends.
-	if (b.shiftYTime) c.shift[1] = lerp(a.shift?.[1] ?? 0, b.shift[1], THREE.MathUtils.smootherstep(t, 0, b.shiftYTime))
+	// Frame the new drawing before the orbit ends, clear of the incoming title.
+	const c = mixCam(a, b, k, THREE.MathUtils.smootherstep(t, 0, 0.62))
 	const polar = cam => new THREE.Spherical().setFromVector3(cam.pos.clone().sub(cam.look))
 	const p = polar(a), q = polar(b), turn = q.theta - p.theta
 	p.theta += k * Math.atan2(Math.sin(turn), Math.cos(turn))
@@ -42,11 +41,13 @@ function orbitCam(a, b, t) {
 // Within a chapter, let the old lines travel with the camera while the next drawing grows.
 function arrive(t, prev, F, cam, end, start = 0.45, duration = 0.9) {
 	const move = prev?.sameChapter
-	const g = end ? seg(t, move ? Math.min(start, 0.15) : start, end) : 1
+	const g = end ? seg(t, move ? 0 : start, end) : 1
 	if (!prev) return { A: F, gA: g, cam }
 	const eye = move ? orbitCam(prev.cam, cam, t) : mixCam(prev.cam, cam, inOutExpo(seg(t, 0, duration)))
 	const m = move ? smooth(0, 1.35, t) : seg(t, 0, 0.4)
-	return { A: prev.F, gA: prev.g, B: F, gB: g, m, cam: eye, move }
+	// A timed pen with no stem growth needs a head start too. Rejoin the page clock before its first message.
+	const time = move && !end ? t + 0.2 * (1 - smooth(0.4, 1.3, t)) : t
+	return { A: prev.F, gA: prev.g, B: F, gB: g, m, cam: eye, move, time }
 }
 
 // Keyframes of one continuous motion (same particles; set Fk.edges = F0.edges before seal so the lines hold steady): the pose at frame p, e.g. p = t * 2 for two frames a second.
@@ -578,7 +579,7 @@ function createWorld(canvas) {
 	// Overlap the two drawings during an orbit, clearing old lines before the title crosses them.
 	function fades(A, B, m, move) {
 		if (A.edges === B.edges) return [0, 1]
-		if (move) return [1 - seg(m, 0, 0.25), seg(m, 0.12, 0.42)]
+		if (move) return [1 - seg(m, 0.1, 0.25), seg(m, 0.07, 0.34)]
 		return [1 - seg(m, 0, 0.4), seg(m, 0.5, 1)]
 	}
 	const pages = new Map() // slide element -> page def
@@ -658,7 +659,8 @@ function createWorld(canvas) {
 				transfer ??= handoff(scene, u)
 				transfer.sample(prev, camera)
 			}
-			cur = { i, prev: prev && { ...prev, sameChapter: !chapter, reverse: j > i }, P0, chapter }
+			slides[i].classList.toggle('orbit', step && !chapter && !REDUCED)
+			cur = { i, prev: prev && { ...prev, sameChapter: !chapter }, P0, chapter }
 		},
 		frame(i, t) {
 			const P = pages.get(slides[i])

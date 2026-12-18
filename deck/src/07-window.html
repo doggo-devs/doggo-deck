@@ -164,7 +164,7 @@ world.page(S, {
 	pose(t, prev) {
 		// the engine also settles this page while another is on show; the rows follow only its own frames
 		if (slide.classList.contains('active')) ui(t)
-		return arrive(t, prev, F, cam(t), 1, 0.1, 0.7)
+		return arrive(t, prev, F, cam(t), prev?.sameChapter ? 0.65 : 1, 0.1, 0.7)
 	},
 })
 </script>
