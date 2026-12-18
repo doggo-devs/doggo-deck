@@ -138,11 +138,11 @@ world.page('#s-19', {
 		const ink = t < DOWN ? sheet[2] : t < start ? 0xbe222a : 0x007840
 		const energy = Math.sin(Math.PI * beat), show = smooth(seg(t, 0.54, 0.9))
 		const wire = agent.clone().lerp(model, t < DOWN ? 1 : t < start ? 1 - smooth(seg(t, DOWN, DOWN + 0.44)) : smooth(seg(t, start, start + 0.35)))
-		stroke(agent, wire, 34, ink, show * 0.26, show * (0.72 + energy * 0.28), true)
+		stroke(agent, wire, 22, ink, show * 0.2, show * (0.56 + energy * 0.2), true)
 		spot(model, 11, ink, show, 3)
 		if (beat > 0 && beat < 1) spot(agent.clone().lerp(model, Math.sin(Math.PI * beat)), 13, ink, energy, 3)
 		spot(agent, 39 + 14 * energy, ink, show, 3)
-		spot(agent, 142, ink, show * (0.27 + energy * 0.38))
+		spot(agent, 108, ink, show * (0.19 + energy * 0.16))
 		for (const event of [DOWN, start]) {
 			const wave = seg(t, event, event + 0.8)
 			spot(agent, 184 * smooth(wave), ink, 0.9 * (1 - wave), 3)

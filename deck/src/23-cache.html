@@ -142,11 +142,11 @@ world.page(S, {
 			const u = (every ? (t - on) % every : t - on) * flow
 			if (u >= 1) continue
 			const head = node(a).lerp(node(b), u)
-			spot(head, 46, gold, 0.75); spot(head, 18, gold, 1, 4)
+			spot(head, 18, gold, 1, 4)
 		}
 		const boot = smooth(T.meet, T.meet + 0.32, t) - smooth(T.down, T.down + 0.32, t) + smooth(T.up, T.up + 0.32, t)
 		spot(GATE, 22, silk[0], boot, 3)
-		spot(GATE.clone().lerp(node(old[0].ids[HUB]), seg(t, T.up + 0.1, T.up + 0.35)), 46, gold, smooth(T.up, T.up + 0.1, t) * (1 - smooth(T.up + 0.35, T.up + 0.64, t)))
+		spot(GATE.clone().lerp(node(old[0].ids[HUB]), smooth(T.up + 0.1, T.up + 0.35, t)), 18, gold, smooth(T.up, T.up + 0.1, t) * (1 - smooth(T.up + 0.35, T.up + 0.64, t)), 4)
 	},
 	style: { uPtSize: [22, 15, 12, 9, 5, 13], uLnWidth: [1.2, 1.1, 1.3, 1.45], uLnAlpha: [0.9, 0.8, 0.9, 0.85], uLnDash: [0, 0, 6, 0], uFog: new THREE.Vector2(2600, 5200), uFogMax: 0.8 },
 	pose(t, prev) {

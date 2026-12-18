@@ -1,7 +1,7 @@
-/** Foil: a page paints translucent facets and light on the back of its figure with foil(pen, t, node).
+/** Foil: a page paints translucent facets behind its figure with foil(pen, t, node).
  * One streamed mesh for both sides of the page turn. Positions and radii are world units; inks are sRGB hex.
  */
-function createFoil(scene, camera, { uFlip, uPR, uRes, uGround }) {
+function createFoil(scene, camera, { uFlip, uPR }) {
 	const limit = 4096, stride = 11, data = new Float32Array(limit * 4 * stride)
 	const buffer = new THREE.InterleavedBuffer(data, stride).setUsage(THREE.DynamicDrawUsage)
 	const geo = new THREE.BufferGeometry(), indices = new Uint16Array(limit * 6)
@@ -45,11 +45,14 @@ function createFoil(scene, camera, { uFlip, uPR, uRes, uGround }) {
 		data[n++] = (color >> 16) / 255; data[n++] = (color >> 8 & 255) / 255; data[n++] = (color & 255) / 255
 		data[n++] = a; data[n++] = x; data[n++] = y; data[n++] = mode; data[n++] = fresh
 	}
+	function quad(a, b, c, d, ink, oa, ob, oc, od, mode = 0) {
+		if (Math.max(oa, ob, oc, od) < 0.001) return
+		vertex(a, ink, oa, -1, -1, mode); vertex(b, ink, ob, 1, -1, mode)
+		vertex(c, ink, oc, 1, 1, mode); vertex(d, ink, od, -1, 1, mode)
+	}
 	// Alpha runs from edge ab to edge dc. A point repeated twice makes a triangle.
 	function face(a, b, c, d, ink, start, end = start, mode = 0) {
-		if (Math.max(start, end) < 0.001) return
-		vertex(a, ink, start, -1, -1, mode); vertex(b, ink, start, 1, -1, mode)
-		vertex(c, ink, end, 1, 1, mode); vertex(d, ink, end, -1, 1, mode)
+		quad(a, b, c, d, ink, start, start, end, end, mode)
 	}
 	const right = V(), up = V(), eye = V(), delta = V(), a = V(), b = V(), c = V(), d = V()
 	// A stroke always presents its width to the camera. A soft stroke falls to zero on either side of its spine.
@@ -67,32 +70,20 @@ function createFoil(scene, camera, { uFlip, uPR, uRes, uGround }) {
 		d.copy(p).addScaledVector(u, -radius).addScaledVector(v, radius)
 		face(a, b, c, d, ink, alpha, alpha, width > 0 ? 3 + Math.max(0, 0.96 - width / radius) : 1)
 	}
-	const pen = { face, stroke, spot, right, up }
-	// An engraved wave follows the advancing edge of the page, slipping into the incoming ground.
-	function iris(t) {
-		if (t >= 0.55 || t <= 0) return
-		const { x, y, z } = uFlip.value, res = uRes.value, dark = uGround.value.r < 0.5
-		const origin = V(x * 2 / res.x - 1, y * 2 / res.y - 1, 0).unproject(camera), dir = origin.sub(camera.position)
-		const center = camera.position.clone().addScaledVector(dir, -540 * camera.projectionMatrix.elements[5] / dir.dot(eye))
-		const alpha = (1 - smooth(0.12, 0.55, t)) * (dark ? 0.64 : 0.43)
-		for (let k = 0; k < 4; k++) {
-			const u = seg(t, k * 0.034, 0.55), r = z / uPR.value * (1 - (1 - u) ** 3)
-			if (r < 1) continue
-			const pigment = k === 1 ? 0xc28b47 : dark ? 0x7bbfe4 : 0x244972
-			const vertexAt = j => {
-				const angle = Math.PI * j / 72, w = Math.sin(2 * angle + k - 3 * t)
-				const radius = r * (1 + w * 0.036 + Math.sin(3 * angle - k) * 0.013)
-				return center.clone().addScaledVector(right, radius * Math.cos(angle)).addScaledVector(up, radius * Math.sin(angle))
-			}
-			let p = vertexAt(0)
-			for (let j = 1; j <= 144; j++) {
-				const q = vertexAt(j), sheen = (1 + Math.cos(Math.PI * j / 24 + k)) / 2
-				stroke(p, q, 1 + 6 * sheen, pigment, alpha * (0.25 + 0.75 * sheen))
-				if (k === 1) stroke(p, q, 60 * sheen, pigment, alpha * 0.44, alpha * 0.44, true)
-				p = q
-			}
-		}
+	// The source and isolation diagrams use the same host slab and binary.
+	function host([top, bottom], node, ink, alpha) {
+		const [a, b, c, d] = top.map(node)
+		face(a, b, c, d, ink, 0.22 * alpha, 0.03 * alpha)
+		face(a, b, node(bottom[1]), node(bottom[0]), ink, 0.12 * alpha, 0.03 * alpha)
 	}
+	function binary(ids, node, ink, alpha) {
+		if (!alpha) return
+		const p = ids.map(node)
+		face(p[4], p[5], p[7], p[6], ink, 0.24 * alpha, 0.48 * alpha)
+		face(p[5], p[1], p[3], p[7], ink, 0.18 * alpha)
+		face(p[6], p[7], p[3], p[2], ink, 0.66 * alpha, 0.42 * alpha)
+	}
+	const pen = { face, quad, stroke, spot, host, binary, right, up, eye }
 	function paint(layer, side) {
 		if (!layer) return
 		fresh = side
@@ -102,7 +93,6 @@ function createFoil(scene, camera, { uFlip, uPR, uRes, uGround }) {
 		n = 0
 		right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); eye.setFromMatrixColumn(camera.matrixWorld, 2)
 		paint(old, 0); paint(now, 1)
-		if (now) iris(now.t)
 		mesh.visible = n > 0
 		if (!n) return
 		if (n > data.length) throw new Error(`foil: ${n / (4 * stride)} facets exceed ${limit}`)

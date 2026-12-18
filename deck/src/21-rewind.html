@@ -6,7 +6,7 @@
 	<div class="note" data-split>出于性能考虑，快照不保证复原来自系统外的改动</div>
 	<div class="lab" data-split data-mark="snap" data-dx="30" data-dy="-18" style="--at: 1900ms">回合快照</div>
 	<div class="lab" data-split data-mark="file" data-dx="18" data-dy="-22" style="--at: 2200ms">改动的文件</div>
-	<div class="lab" data-split data-mark="back" data-dx="24" data-dy="-36" style="--at: 5550ms">回退节点</div>
+	<div class="lab" data-split data-mark="back" data-dx="76" data-dy="-36" style="--at: 5550ms">回退节点</div>
 	<div class="lab" data-split data-mark="fork" data-dx="24" data-dy="-14" style="--at: 3300ms">分叉智能体</div>
 	<div class="lab" data-split data-mark="ask" data-dy="-20" style="--at: 6180ms; --until: 8.45s">倒回到这里？</div>
 	<div class="lab ok" data-split data-mark="keep" data-dy="-20" style="--at: 6550ms; --until: 8.6s">同时还原文件</div>
@@ -15,6 +15,11 @@
 	<div class="lab ok" data-split data-mark="go" style="translate: -50% -50%; --at: 8100ms; --until: 8.45s">倒回</div>
 	<div class="lab" data-split data-mark="done" style="translate: -50% -50%; text-align: center; --at: 8800ms">已原地倒回到这里<br><small style="margin: 0">文件已恢复到那一回合之前</small></div>
 </section>
+
+<style>
+/* Leave the fourth joint's leaf clear of the longer first line. */
+:lang(en) #s-21 .h { font-size: 74px; }
+</style>
 
 <script>
 // a bamboo culm: a segment is a turn, the ring at a joint is the snapshot taken before the next turn, a leaf at a joint is a file that turn changed
@@ -81,7 +86,7 @@ const make = stage => {
 			blade.forEach(([p, q], k) => F.link(p, q, 0, on ? 16 : 0, on ? { on: on + k / 16 } : off ? { off: off + (4 - k) * (LEN / 5) / (PEN / 2), pace: PEN / 2 / pt(p).distanceTo(pt(q)) } : {}))
 		}
 		j.all.push(tip)
-		blades.push({ edges, on, off, tip })
+		blades.push({ edges, on, off })
 		return tip
 	}
 	// the culm: each turn a little shorter, thinner and more bent than the one below; turns six and seven went astray and bend back off the arc
@@ -162,7 +167,7 @@ const cam = t => {
 const ease = x => linear(x * x * (3 - 2 * x))
 world.page(S, {
 	...PAPER, ln: '#183436',
-	// Each file has two washes of ink. The two withdrawn turns shed their ink back into the chosen joint.
+	// The rings contract toward the chosen joint as the two turns withdraw.
 	foil({ face, spot, stroke }, t, node) {
 		const { F, stems, blades, joint, card } = K[0], pine = 0x135046, leaf = 0x328c70, brass = 0xb57822, ash = 0x86544c
 		const rise = id => smooth(0, 0.09, seg(t, 0.3, 2.5) - F.delay[id] * (1 - GROW))
@@ -170,9 +175,9 @@ world.page(S, {
 		const sun = joint.P.clone().add(V(-78, 177, -38))
 		spot(sun, 165, 0xf0af45, 0.25 * chosen, 165)
 		spot(sun, 172, brass, 0.57 * chosen, 1.6)
-		for (let i = 0; i < 7; i++) {
-			const phase = seg(undo, i * 0.065, 0.6 + i * 0.065)
-			spot(joint.P, 30 + 194 * (1 - phase), brass, 0.55 * Math.sin(Math.PI * phase), 2)
+		for (let i = 0; i < 3; i++) {
+			const phase = smooth(i * 0.18, 0.64 + i * 0.18, undo)
+			spot(joint.P, 82 - 52 * phase, brass, 0.75 * Math.sin(Math.PI * phase), 1.8)
 		}
 		for (const { b, sides, time, kept, fold } of stems) {
 			const [[lo, hi], [left, top]] = sides, gone = fold ? seg(t, ...fold) : 0
@@ -191,18 +196,12 @@ world.page(S, {
 			const tint = b === joint && t > U.pick ? brass : hue
 			spot(b.P, b.R * 1.17, tint, ring * (fold ? 1 - smooth(fold[0] - 0.14, fold[0], t) : 1), b.R, b.n, Z)
 		}
-		for (const { edges, on, off, tip } of blades) {
+		for (const { edges, on, off } of blades) {
 			for (const [j, [a, b]] of edges[0].entries()) {
 				const [c, d] = edges[1][j]
 				const wet = on ? smooth(j / 16, (j + 1) / 16, t - on) : Math.min(rise(a), rise(b))
 				const ink = wet * (off ? 1 - smooth((4 - j) * 0.06, (5 - j) * 0.06, t - off) : 1)
 				face(node(a), node(b), node(d), node(c), off ? ash : pine, ink * 0.95, ink * 0.31)
-			}
-			if (!off || !undo || undo === 1) continue
-			for (let i = 0; i < 24; i++) {
-				const phase = seg(undo, i / 80, 0.7 + i / 80), wind = Math.sin(Math.PI * phase)
-				const p = node(tip).lerp(joint.P, phase).addScaledVector(V(Math.sin(i * 74), Math.cos(i * 23), 0), wind * 74)
-				spot(p, 1 + i % 4, brass, wind * 0.7, 4)
 			}
 		}
 		const folded = smooth(T.back, T.back + 0.3, t) * 2 / 3, open = smooth(6.23, 6.55, t)

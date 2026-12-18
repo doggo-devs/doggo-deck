@@ -28,8 +28,8 @@
 <style>
 #s-16 .lab[data-stone] { width: 200px; margin-left: -100px; text-align: center; }
 #s-16 .lab[data-stone] small { margin: 0; color: var(--ink-4); }
-/* English: labels left of their nodes end where the Chinese ones end, inside the arch and clear of the binary line */
-:lang(en) #s-16 .lab[data-mark="free"] { margin-left: -80px; }
+/* Leave the inner curve and the binary line clear in English. */
+:lang(en) #s-16 .lab[data-mark="free"] { margin-left: -54px; margin-top: 24px; font-size: 28px; }
 :lang(en) #s-16 .lab[data-mark="bin"] { margin-left: -36px; }
 /* the check that the bytes match the sha256 the gateway gave */
 #s-16 .tick { opacity: 0; text-shadow: none; }
@@ -156,51 +156,50 @@ const place = ({ F, devs }, t) => {
 	})
 	return restage(F)
 }
+const ln = 0x96b8dc, hot = 0xf3efe6, bronze = 0x956650, pending = 0xd5aa7a, ok = 0x5cc98d
 world.page(S, {
-	...NIGHT, ln: '#96b8dc',
-	// The keystone sends a load down both sides. A request lights the build stone; each finished cube carries its gold back out.
-	foil({ face, spot, stroke }, t, node) {
-		const ice = 0x7ccded, blue = 0x4381bb, gold = 0xffc478, mint = 0x62dea3
-		const rise = smooth(0.78, 1.28, t), strike = t - T.key
+	...NIGHT, ln, glow: 0,
+	// The keystone sends a load through both flanks into the piers.
+	foil({ face, stroke, host, binary }, t, node) {
+		const rise = smooth(0.78, 1.28, t)
 		const { slab, piers, stones, devs } = K[0]
-		const [a, b, c, d] = slab[0].map(node)
-		spot(V(0, 170), 690, blue, 0.19 * rise)
-		face(a, b, c, d, ice, 0.25 * rise, 0.02 * rise)
-		face(a, b, node(slab[1][1]), node(slab[1][0]), blue, 0.55 * rise, 0.04 * rise)
+		host(slab, node, ln, rise)
 		for (const { front, back } of piers) {
-			const [l, r, u, v] = front.map(node), power = rise * (1 + 1.7 * Math.exp(-((strike - 0.58) ** 2) * 65))
-			face(l, r, u, v, blue, 0.66 * power, 0.13 * power)
-			face(r, u, node(back[2]), node(back[1]), ice, 0.36 * power, 0.04 * power)
-			for (let i = 0; i <= 16; i++) stroke(l.clone().lerp(r, i / 16), v.clone().lerp(u, i / 16), 1, ice, 0.48 * power, 0)
-			spot(l.clone().lerp(r, 0.5), 170, ice, 0.55 * power)
+			const [l, r, u, v] = front.map(node)
+			face(l, r, u, v, ln, 0.31 * rise, 0.09 * rise)
+			face(r, u, node(back[2]), node(back[1]), ln, 0.38 * rise, 0.05 * rise)
+			for (let i = 1; i < 16; i++) stroke(l.clone().lerp(r, i / 16), v.clone().lerp(u, i / 16), 1, ln, 0.5 * rise, 0)
 		}
 		stones.forEach(({ ids, t: on }, k) => {
 			const h = smooth(on + 0.16, on + 0.55, t), dist = Math.abs(k - 4)
 			if (!h) return
-			const wave = Math.exp(-((strike - 0.11 * dist) ** 2) * 76)
 			const compiling = k === PAW ? DEV.reduce((s, d) => s + smooth(d.made - 0.1, d.made, t) * (1 - smooth(d.go, d.land, t)), 0) : 0
-			const light = h * (0.32 + 0.68 * wave + 0.54 * compiling), tint = dist ? ice : gold
-			const p = ids.map(node)
+			const p = ids.map(node), tint = dist ? ln : bronze, relief = h * (1 + 0.4 * compiling)
 			for (let j = 0; j < 2; j++) {
-				face(p[j], p[j + 1], p[j + 4], p[j + 3], dist ? blue : gold, light * (1.3 + k % 2 * 0.5), light * 0.22)
-				face(p[j], p[j + 1], p[j + 7], p[j + 6], tint, light * 1.9, light * 0.2)
-				stroke(p[j], p[j + 1], 28, tint, light, light, true)
-				stroke(p[j + 3], p[j + 4], 3, tint, light * 2)
+				const a = p[j + 3], b = p[j + 4]
+				face(p[j], p[j + 1], b, a, tint, relief * (dist ? 0.25 + k % 2 * 0.08 : 0.68), h * (dist ? 0.04 : 0.2))
+				face(a, b, b.clone().lerp(p[j + 1], 0.09), a.clone().lerp(p[j], 0.09), tint, relief * 0.28, 0)
+				const shade = h * (0.33 - 0.17 * p[1].x / RI)
+				face(p[j], p[j + 1], p[j + 7], p[j + 6], tint, shade, shade * 0.18)
+				stroke(p[j], p[j + 1], 2, hot, relief * 0.48)
 			}
-			stroke(p[2], p[5], 13, tint, light, 0, true)
-			spot(p[1], 118, gold, wave * 0.8 + compiling * 0.6)
 		})
+		// Keep the thrust line on the bevel, clear of the stone labels.
+		const travel = 21 * smooth(T.key, T.key + 0.85, t)
+		for (const side of [-1, 1]) {
+			let p = at(RE - 14, 90)
+			for (let j = 0; j < travel; j++) {
+				const u = Math.min(travel, j + 1), age = travel - j
+				const q = u <= 18 ? at(RE - 14, 90 + side * u * 5) : V(side * (RE - 14), PH * (21 - u) / 3, D / 2)
+				stroke(p, q, 1.8, hot, 0.16 + 0.68 * (1 - smooth(0, 6, age)) * (1 - smooth(T.key + 0.85, T.key + 1.2, t)))
+				p = q
+			}
+		}
 		devs.forEach(({ fr, bin }, k) => {
 			const d = DEV[k], ready = smooth(d.swap, d.done, t), made = smooth(d.made + 0.1, d.go, t)
-			const tile = fr.map(node), from = node(M.from), box = bin.map(node), core = box[0].clone().lerp(box[7], 0.5)
-			face(...tile, blue, 0, smooth(d.stand, d.stand + 0.4, t) * 0.32)
-			if (t < d.made) return
-			stroke(from, core, 16, gold, 0, made * 0.74 * (1 - ready), true)
-			const ink = ready ? mint : gold
-			face(box[4], box[5], box[7], box[6], ink, made * 0.85, made * 0.28)
-			face(box[5], box[1], box[3], box[7], ink, made, made * 0.6)
-			spot(core, 106, ink, made * 0.56)
-			spot(d.mid, 57 * ready, mint, 1 - smooth(d.done, d.done + 0.45, t), 2)
+			face(...fr.map(node), ln, 0, smooth(d.stand, d.stand + 0.4, t) * 0.18)
+			binary(bin, node, pending, made * (1 - ready))
+			binary(bin, node, ok, ready)
 		})
 	},
 	style: { uPtSize: [22, 15, 12, 10, 5, 12], uLnWidth: [0.8, 1.4, 1.1, 1.6], uLnAlpha: [0.5, 1, 0.8, 1], uLnDash: [0, 0, 8, 0], uFog: new THREE.Vector2(2300, 4200), uFogMax: 0.5 },

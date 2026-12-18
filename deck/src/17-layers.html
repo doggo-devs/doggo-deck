@@ -155,12 +155,12 @@ world.page(S, {
 				const p = node(j === 2 && override ? own2 : line[k]), land = override ? t - (j === 0 ? T1 + (k === A ? 0.75 : 0) : T2) : age
 				if (k < A && !(j === 2 && t >= T2)) {
 					const q = p.clone().lerp(node(line[k + 1]), seg(land, override ? 0.15 : 0, override ? 0.775 : HOP))
-					stroke(p, q, override ? 46 : 26, hue, 0.11, 0.53, true)
+					stroke(p, q, override ? 28 : 18, hue, 0.08, 0.3, true)
 					stroke(p, q, override ? 6 : 3, hue, 0.48)
 				}
 				const size = (k === A || k === FROM[j] || override) ? 25 : 16
 				spot(p, size, hue, smooth(0, 0.18, age), 5, x, z)
-				spot(p, size * 2.8, hue, 0.53 * smooth(0, 0.3, age), 0, x, z)
+				spot(p, size * 2, hue, 0.3 * smooth(0, 0.3, age), 0, x, z)
 				spot(p, 73 * smooth(0, 0.68, land), hue, 0.85 * (1 - smooth(0.22, 0.68, land)), 3, x, z)
 			}
 		})
