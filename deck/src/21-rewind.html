@@ -148,7 +148,9 @@ for (const el of document.querySelectorAll(`${S} .lab`)) el.dataset.node = K[0].
 const cam = t => {
 	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.1 - 0.004 * drift(t), el = 0.12 + 1.05 * (1 - e)
 	const look = V(-170, 588, 0)
-	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.815)), look, fov: 30, shift: [330, 0] }
+	// Give the first leaves room to open beside the title, then clear the footer.
+	const shift = document.documentElement.lang === 'en' ? [314 + 64 * (1 - smooth(0.7, 1.6, t)), -56] : [330, 0]
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 0.815)), look, fov: 30, shift }
 }
 const ease = x => linear(x * x * (3 - 2 * x))
 world.page(S, {

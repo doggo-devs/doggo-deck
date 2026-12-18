@@ -93,7 +93,7 @@ for (const el of document.querySelectorAll(`${S} .lab`)) {
 const cam = t => {
 	const e = outExpo(seg(t, 0.1, 2.4)), az = 0.72 - 0.004 * drift(t), el = 0.42 + 0.8 * (1 - e)
 	const look = V(0, 180, 0)
-	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06)), look, fov: 30, shift: [350, -60], orbit: 0.65 }
+	return { pos: look.clone().add(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(REF * 1.06)), look, fov: 30, shift: [350, document.documentElement.lang === 'en' ? -100 : -60], orbit: 0.65 }
 }
 world.page(S, {
 	...NIGHT,
