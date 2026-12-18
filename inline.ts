@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { $ } from 'bun'
 import { build, output, SOURCE } from './build.ts'
 
-const [edition, lang, out] = process.argv.slice(2)
+const [edition, lang, out, alt] = process.argv.slice(2)
 if (!edition || !lang || !out) throw new Error('run bun pack.ts')
 const root = import.meta.dir, deck = join(root, 'deck')
 build(deck, edition, true, lang)
@@ -62,7 +62,13 @@ const notices = ['THIRD_PARTY_NOTICES.md', 'deck/vendor/three/LICENSE',
 	...['Apache-2.0', 'BSL-1.0', 'CC0-1.0', 'Lucide', 'claudedesignskills', 'frontend-slides', 'gl-matrix', 'wondelai-skills'].map(f => `licenses/${f}.txt`),
 ].map(file => `${file}\n\n${readFileSync(join(root, file), 'utf8')}`).join('\n\n')
 const [label, close] = lang === SOURCE ? ['第三方许可', '关闭'] : ['Third-party licenses', 'Close']
-html = html.replace('</body>', () => `<dialog id="licenses" aria-label="${label}" style="margin:auto;max-width:80vw;max-height:80vh;padding:1.5rem">
+// --alt: the same deck in the other language, a faint corner link that full screen hides; it keeps the open page
+// ceiling: two languages; a third would need a list of them here
+const other = alt ? `<a id="alt" href="${Bun.escapeHTML(alt)}" style="position:fixed;top:12px;right:16px;z-index:9;font:14px sans-serif;color:#888;text-decoration:none">${lang === SOURCE ? 'English' : '中文'}</a>
+<style>:root:fullscreen #alt { display: none; }</style>
+<script>document.getElementById('alt').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.hash = deck.index + 1 })</script>
+` : ''
+html = html.replace('</body>', () => `${other}<dialog id="licenses" aria-label="${label}" style="margin:auto;max-width:80vw;max-height:80vh;padding:1.5rem">
 <form method="dialog" style="position:sticky;top:0;text-align:right"><button style="padding:.4rem 1rem">${close}</button></form><pre style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:text">${Bun.escapeHTML(notices)}</pre>
 </dialog>
 <script>
